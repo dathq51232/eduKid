@@ -1,7 +1,13 @@
 /* Bản đồ kiến thức dạng cảnh đảo (tiền tố bdi-) — Trang của em (KnowledgeMap compact).
    Máy rộng (≥ 821px): tranh nền /brand/map/ban-do-dao.webp (Canva AI, 16:9), 4 vùng đặt đúng lên 4 đảo theo %.
    Máy hẹp: đảo xếp dọc, dải lâu đài cắt từ tranh nền ở đầu. Không hoạt ảnh. */
-.bdi { --bdi-ink: #1e2b4a; color: #fff; }
+.bdi { --bdi-ink: #1e2b4a; color: #fff;
+  /* bảng kiến thức (bdk-panel) dùng chung bộ màu của bản đồ đầy đủ: khai báo lại vì ở đây không nằm trong .bdk */
+  --bk-ink: #1e2b4a; --bk-muted: #46536e; --bk-blue: #2457c5; --bk-yellow: #ffc83d; --bk-coral: #e5484d; --bk-coral-soft: #ffe4e1;
+  --bk-green: #16a34a; --bk-line: #b7c4dd; }
+/* bảng nền trắng: chữ tối, không ăn màu chữ trắng của trang xanh đêm */
+.bdi .bdk-panel { color: var(--bk-ink); font-size: 16px; }
+.bdi .bdk-panel h2, .bdi .bdk-panel h3 { color: var(--bk-ink); }
 .bdi-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: 12px; }
 .bdi-title { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 21px; font-weight: 900; color: #fff; }
 .bdi-pin { width: 26px; height: 26px; color: #fff; fill: #ff5a5f; }
