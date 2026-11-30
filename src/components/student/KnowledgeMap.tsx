@@ -6,11 +6,12 @@
 // Dùng ở trang của em (tiến độ thật) và trang demo (tiến độ mẫu).
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { BookOpen, ChevronRight, Lightbulb, Play, Volume2, X } from 'lucide-react';
+import { BookOpen, Check, ChevronRight, Lightbulb, Lock, MapPin, Play, Volume2, X } from 'lucide-react';
 import { LEVEL_NAMES, MAP_H, MAP_W, type MapDef, type MapNode, type MapState, type NodeState } from './knowledge-map-types';
 import { MAPS } from './knowledge-maps';
 import { speakText } from '@/lib/speech';
 import '@/styles/bdk.css';
+import '@/styles/bdi.css';
 
 const NONE: NodeState = { level: 0 };
 
@@ -83,6 +84,66 @@ export default function KnowledgeMap({ grade, state, hrefs, compact }: Props) {
     const d = l.c ? `M${a.x} ${a.y} Q${l.c[0]} ${l.c[1]} ${b.x} ${b.y}` : `M${a.x} ${a.y} L${b.x} ${b.y}`;
     return { key: `${l.from}-${l.to}`, d, on: sa.level >= 3 && sb.level >= 3, weak: !!sa.weak, focus: !!openId && (l.from === openId || l.to === openId) };
   }), [openId, state, LINKS, byId]);
+
+  // Trang của em: cảnh đảo (tranh nền Canva AI, 4 đảo quanh lâu đài) — thẻ trạm HTML đặt lên từng đảo
+  if (compact) {
+    return (
+      <div className="bdi">
+        <header className="bdi-top">
+          <h2 className="bdi-title"><MapPin className="bdi-pin" aria-hidden="true" /> Bản đồ kiến thức – {def.title}</h2>
+          <span className="bdi-stat"><b>{lit}</b>/{total} mắt xích sáng{weakCount > 0 && <> · <em>{weakCount} cần ôn</em></>}</span>
+          <ul className="bdi-legend" aria-label="Chú thích">
+            <li><i className="is-strong"><Check strokeWidth={3} /></i>Đã vững</li>
+            <li><i className="is-learning"><Play /></i>Đang học</li>
+            <li><i className="is-weak">!</i>Cần ôn</li>
+            <li><i className="is-new"><Lock /></i>Chưa học</li>
+          </ul>
+        </header>
+
+        <div className="bdi-scene">
+          {REGIONS.map((r) => {
+            const list = NODES.filter((n) => n.region === r.id).sort((a, b) => a.y - b.y || a.x - b.x);
+            const strong = list.filter((n) => st(n.id).level >= 3).length;
+            return (
+              <section key={r.id} className={`bdi-isle is-${r.id}${list.length > 3 ? ' is-many' : ''}`} aria-label={r.name}>
+                <h3 className="bdi-ribbon"><RegionIcon id={r.id} grade={def.grade} /> {r.name}</h3>
+                <p className="bdi-sub">{strong}/{list.length} trạm đã vững</p>
+                <div className="bdi-nodes">
+                  {list.map((n) => {
+                    const s = st(n.id);
+                    const cls = stateClass(s);
+                    return (
+                      <button key={n.id} type="button" className={`bdi-node ${cls}`} onClick={() => setOpenId(n.id)}
+                        aria-label={`${n.name}: ${s.level ? `mức L${s.level} ${LEVEL_NAMES[s.level]}` : 'chưa học'}${s.weak ? ', cần ôn' : ''}${s.current ? ', bài đang học' : ''}`}>
+                        <img src={n.icon} alt="" />
+                        <b>{n.name}</b>
+                        <i className="bdi-badge" aria-hidden="true">
+                          {cls === 'is-strong' ? <Check strokeWidth={3} /> : cls === 'is-weak' ? '!' : cls === 'is-new' ? <Lock /> : <Play />}
+                        </i>
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+            );
+          })}
+        </div>
+
+        <section className="bdi-milo" aria-label="Milo gợi ý">
+          <img src="/brand/milo-professor.webp" alt="" className="bdi-milo-img" />
+          <p className="bdi-bubble">{miloLine}</p>
+          <button type="button" className="bdi-speak" onClick={() => say(miloLine)} aria-label="Nghe Milo nói"><Volume2 aria-hidden="true" /></button>
+          {suggest && (
+            <button type="button" className="bdi-cta" onClick={() => setOpenId(suggest.id)}>
+              <Play aria-hidden="true" /> {st(suggest.id).weak ? 'Ôn' : 'Mở'} {suggest.name}
+            </button>
+          )}
+        </section>
+
+        {open && <NodePanel def={def} byId={byId} node={open} state={state} href={hrefs?.[open.id]} onClose={() => setOpenId(null)} onGo={setOpenId} />}
+      </div>
+    );
+  }
 
   return (
     <div className={`bdk${compact ? ' is-compact' : ''}`}>
@@ -254,4 +315,12 @@ function Chips({ list, state, onGo }: { list: MapNode[]; state: MapState; onGo: 
       ))}
     </div>
   );
+}
+
+/** Biểu tượng từng vùng trên dải ruy băng */
+function RegionIcon({ id, grade }: { id: string; grade: number }) {
+  if (id === 'ps') return <span className="bdi-ric is-text" aria-hidden="true">+−</span>;
+  if (id === 'tk' && grade > 1) return <span className="bdi-ric is-text" aria-hidden="true">📊</span>;
+  const src = id === 'so' ? 'abacus' : id === 'hinh' ? 'red-triangle-pointed-up' : 'alarm-clock';
+  return <img className="bdi-ric" src={`/emoji/f3d/${src}.webp`} alt="" />;
 }
