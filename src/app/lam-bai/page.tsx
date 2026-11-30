@@ -39,7 +39,7 @@ import { knowledgeFor } from '@/lib/content/knowledge';
 import { LEVELS, LEVEL_LIST, SPEED_BONUS, formatDuration, questionPoints, rankFor } from '@/lib/levels';
 import { addPoints, readTotalPoints, saveAttempt, saveMucLesson } from '@/lib/progress';
 import { syncEnabled, syncLessonResult, writeSyncStatus } from '@/lib/progress-sync';
-import { MUC, MUC_LIST, parseMuc, type Muc } from '@/lib/sets';
+import { COUNT_LIST, DEFAULT_COUNT, MUC_LIST, mucTable, parseCount, parseMuc, type Muc } from '@/lib/sets';
 import { totals } from '@/lib/scoring';
 import { TIMER_SOUND_MODES, playSound, readTimerSound, saveTimerSound, timerSoundFor, type TimerSoundMode } from '@/lib/sound';
 import { isPracticeId, newSeed } from '@/lib/practice/core';
@@ -114,15 +114,18 @@ function LamBaiContent() {
   // seed nằm trên địa chỉ trang nên tải lại trang vẫn giữ đúng bộ câu đó.
   const practice = isPracticeId(lessonId);
   const muc = parseMuc(searchParams.get('muc'));
+  // số câu của bộ mới (10 / 15 / 20 / 30), nằm trên địa chỉ trang như seed
+  const soCau = parseCount(searchParams.get('n'));
+  const MUC = mucTable(lessonId);
   const wantsNewSet = searchParams.get('doi') === '1';
   const seedParam = Number(searchParams.get('seed'));
   const seed = Number.isInteger(seedParam) && seedParam > 0 ? seedParam : undefined;
   // tru = bộ câu đang có ("goc" hoặc seed): bộ mới sẽ không lặp lại câu nào của bộ đó
   const truParam = searchParams.get('tru');
   const newSetHref = useCallback(
-    (m: Muc, from?: string) =>
-      `/lam-bai?lessonId=${lessonId}&subject=${subjectCode}&grade=${grade}&muc=${m}&seed=${newSeed()}&tru=${from ?? (seed ? String(seed) : 'goc')}`,
-    [lessonId, subjectCode, grade, seed],
+    (m: Muc, from?: string, n: number = soCau) =>
+      `/lam-bai?lessonId=${lessonId}&subject=${subjectCode}&grade=${grade}&muc=${m}${n !== DEFAULT_COUNT ? `&n=${n}` : ''}&seed=${newSeed()}&tru=${from ?? (seed ? String(seed) : 'goc')}`,
+    [lessonId, subjectCode, grade, seed, soCau],
   );
   const originalHref = `/lam-bai?lessonId=${lessonId}&subject=${subjectCode}&grade=${grade}`;
   const needSeed = !seed && (practice || muc > 1 || wantsNewSet);
@@ -136,7 +139,7 @@ function LamBaiContent() {
 
   const lesson = getLesson(lessonId);
   // Câu dễ trước, câu khó sau (sắp ổn định: cùng cấp độ giữ thứ tự của bài)
-  const questionSet = useMemo(() => getQuestionSet(lessonId, seed, muc, truParam), [lessonId, seed, muc, truParam]);
+  const questionSet = useMemo(() => getQuestionSet(lessonId, seed, muc, truParam, soCau), [lessonId, seed, muc, truParam, soCau]);
   const setNote = questionSet.note;
   // "Câu của cô": câu thầy cô lớp em bật cho lớp luyện ở Kho câu hỏi (chỉ học sinh đã đăng nhập; chấm ở máy chủ).
   // Chỉ trộn khi em còn ở màn chuẩn bị — đang làm bài thì không đổi bộ câu.
@@ -621,8 +624,8 @@ function LamBaiContent() {
               <summary className="intro-settings-summary">
                 <Settings2 size={20} aria-hidden="true" />
                 <div>
-                  <strong>Tuỳ chỉnh Mức độ, Thời gian, Âm thanh đồng hồ &amp; Cách tính điểm</strong>
-                  <small>Đang bật: Mức {MUC[muc].name} · Thời gian: {timeLabel(timeSet)} · Âm thanh: {activeSoundLabel} · +{SPEED_BONUS} điểm thưởng làm nhanh</small>
+                  <strong>Tuỳ chỉnh Mức độ, Số câu, Thời gian, Âm thanh đồng hồ &amp; Cách tính điểm</strong>
+                  <small>Đang bật: Mức {MUC[muc].name} · {order.length} câu · Thời gian: {timeLabel(timeSet)} · Âm thanh: {activeSoundLabel} · +{SPEED_BONUS} điểm thưởng làm nhanh</small>
                 </div>
               </summary>
               <div className="intro-settings-body">
@@ -659,6 +662,16 @@ function LamBaiContent() {
                   <p className="intro-seed">
                     {seed ? <>Đang dùng: <strong>bộ câu mới, mức {MUC[muc].name}</strong>. Bấm “Đổi bộ câu hỏi” để lấy bộ khác — không trùng câu nào với bộ đang làm.</> : <>Đang dùng: <strong>bộ câu gốc của bài</strong>.</>}
                   </p>
+                  <p className="set-panel-title">Số câu hỏi</p>
+                  <div className="muc-picker count-picker" role="radiogroup" aria-label="Số câu của bộ câu hỏi">
+                    {COUNT_LIST.map((n) => (
+                      <button key={n} type="button" role="radio" aria-checked={!!seed && n === soCau} className="muc-option"
+                        onClick={() => router.replace(newSetHref(muc, undefined, n))}>
+                        <strong>{n} câu</strong>
+                        <small>{n === DEFAULT_COUNT ? 'Bộ chuẩn' : n >= 30 ? 'Bộ dài, như đề ôn thi' : 'Luyện thêm'}</small>
+                      </button>
+                    ))}
+                  </div>
                   {setNote && <p className="set-note">{setNote}</p>}
                   {rawOrder.some((x) => x.byTeacher) && <p className="set-note">Bộ câu này có {rawOrder.filter((x) => x.byTeacher).length} câu thầy cô lớp em gửi cho Milo.</p>}
                 </div>

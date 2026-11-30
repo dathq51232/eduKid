@@ -15,8 +15,8 @@ import type { ContentLesson, Level } from './content/types';
 import { generateOne, isPracticeId, practiceIdFor, signature, type GeneratedQuestion } from './practice/core';
 import { makeRng, type Rng } from './practice/rng';
 
-import { MUC, type Muc } from './basics';
-export { MUC, MUC_LIST, parseMuc, type Muc } from './basics';
+import { DEFAULT_COUNT, mucTable, scaleQuota, type Muc } from './basics';
+export { MUC, MUC_LIST, MUC_NC, mucTable, COUNT_LIST, DEFAULT_COUNT, parseCount, parseMuc, type Muc } from './basics';
 export const SET_SIZE = 10;
 
 export type SetPick = { kind: 'demo'; id: string } | { kind: 'gen'; q: GeneratedQuestion };
@@ -92,12 +92,13 @@ const generatorOnly = (lessonId: string) => isPracticeId(lessonId) || /^toan\d-k
 // ---------------------------------------------------------------------------
 // Tạo bộ câu
 // ---------------------------------------------------------------------------
-export function buildSet(lessonId: string, seed: number, muc: Muc, avoid: Avoid = NO_AVOID): BuiltSet {
+export function buildSet(lessonId: string, seed: number, muc: Muc, avoid: Avoid = NO_AVOID, n: number = DEFAULT_COUNT): BuiltSet {
   const r = makeRng((seed ^ hash(`${lessonId}|${muc}`)) >>> 0);
-  const quota = MUC[muc].quota;
+  const plan = mucTable(lessonId)[muc];
+  const quota = scaleQuota(plan.quota, n);
   const gen = generatorFor(lessonId);
   if (gen && generatorOnly(lessonId)) return generatedSet(r, gen, quota, avoid);
-  return mixedSet(r, lessonId, muc, gen, avoid);
+  return mixedSet(r, lessonId, { ...plan, quota }, gen, avoid);
 }
 
 const REPEAT_NOTE = 'Bài này còn ít dạng câu nên có vài câu giống bộ trước.';
@@ -134,7 +135,7 @@ function generatedSet(r: Rng, gen: string, quota: Partial<Record<Level, number>>
  * Trộn: mỗi cấp độ lấy khoảng một nửa từ kho câu soạn sẵn (ưu tiên câu của chính bài), còn lại sinh mới.
  * Kho soạn sẵn thiếu câu khó (thường gặp ở tuần/unit đầu) thì bộ sinh bù đủ, nên mức Khá/Giỏi luôn đúng cấp độ.
  */
-function mixedSet(r: Rng, lessonId: string, muc: Muc, gen: string | null, avoid: Avoid): BuiltSet {
+function mixedSet(r: Rng, lessonId: string, plan: { name: string; minLevel: Level; quota: Partial<Record<Level, number>> }, gen: string | null, avoid: Avoid): BuiltSet {
   // Câu soạn sẵn của bộ trước không dùng lại
   const pool = eligiblePool(lessonId).filter((e) => !avoid.ids.has(e.id) && !avoid.prompts.has(e.prompt) && !avoid.cores.has(e.core));
   const picks: SetPick[] = [];
@@ -157,7 +158,7 @@ function mixedSet(r: Rng, lessonId: string, muc: Muc, gen: string | null, avoid:
     return null;
   };
   for (const lv of LEVELS) {
-    const need = MUC[muc].quota[lv] ?? 0;
+    const need = plan.quota[lv] ?? 0;
     if (!need) continue;
     const own = r.shuffle(pool.filter((e) => e.level === lv && e.own));
     const other = r.shuffle(pool.filter((e) => e.level === lv && !e.own));
@@ -190,11 +191,11 @@ function mixedSet(r: Rng, lessonId: string, muc: Muc, gen: string | null, avoid:
   }
   if (deficit <= 0) return { picks };
   // Vẫn thiếu: bù bằng câu mức thấp hơn (có ghi chú)
-  const min = MUC[muc].minLevel;
+  const min = plan.minLevel;
   let added = 0;
   for (const lv of [...LEVELS].reverse()) {
     if (deficit <= 0) break;
-    if (lv >= min && (MUC[muc].quota[lv] ?? 0) > 0) continue;
+    if (lv >= min && (plan.quota[lv] ?? 0) > 0) continue;
     for (const e of r.shuffle(pool.filter((x) => x.level === lv))) {
       if (deficit <= 0) break;
       if (seenPrompt.has(e.prompt) || seenSig.has(e.core)) continue;
@@ -219,7 +220,7 @@ function mixedSet(r: Rng, lessonId: string, muc: Muc, gen: string | null, avoid:
     }
   }
   const notes = [
-    added && min > 1 ? `Bài này chưa có đủ câu khó theo mức ${MUC[muc].name}, nên có thêm ${added} câu mức thấp hơn.` : '',
+    added && min > 1 ? `Bài này chưa có đủ câu khó theo mức ${plan.name}, nên có thêm ${added} câu mức thấp hơn.` : '',
     repeated ? REPEAT_NOTE : '',
   ].filter(Boolean);
   return { picks, note: notes.join(' ') || undefined };

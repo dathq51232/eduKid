@@ -47,7 +47,7 @@ export function getQuestions(lessonId: string, seed?: number): Question[] {
  *  - prev ("goc" hoặc seed của bộ đang có): bộ mới KHÔNG lặp lại câu nào của bộ đó (và của bộ trước nữa).
  * Bộ đã tạo được ghi nhớ trên trình duyệt (src/lib/set-history.ts), nên tải lại trang vẫn đúng bộ cũ.
  */
-export function getQuestionSet(lessonId: string, seed?: number, muc: Muc = 1, prev?: string | null): { questions: Question[]; note?: string } {
+export function getQuestionSet(lessonId: string, seed?: number, muc: Muc = 1, prev?: string | null, n?: number): { questions: Question[]; note?: string } {
   if (!seed) return { questions: isPracticeId(lessonId) ? [] : getQuestions(lessonId) };
   // Bộ đã có: dựng lại đúng các câu đã hiện
   const saved = readSetEntry(lessonId, seed);
@@ -55,7 +55,7 @@ export function getQuestionSet(lessonId: string, seed?: number, muc: Muc = 1, pr
     const qs = saved.ids.map((id) => questionFromId(id, lessonId));
     if (qs.every(Boolean)) return { questions: qs as Question[] };
   }
-  const built = buildSet(lessonId, seed, muc, avoidFrom(lessonId, prev, muc));
+  const built = buildSet(lessonId, seed, muc, avoidFrom(lessonId, prev, muc), n);
   const byId = new Map(demoQuestions().map((q) => [q.id, q]));
   const questions = built.picks.flatMap((p) => {
     if (p.kind === 'gen') return [practiceToQuestion(p.q, lessonId)];
