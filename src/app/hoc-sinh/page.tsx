@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import LearnHeader from '@/components/LearnHeader';
-import KidWorld from '@/components/learn/KidWorld';
 import NotConfigured from '@/components/classroom/NotConfigured';
 import StudentHomeView, { type StudentResult } from '@/components/student/StudentHomeView';
 import { mapHrefs, mapOfGrade, mapState } from '@/components/student/knowledge-map-progress';
@@ -86,7 +85,6 @@ export default async function StudentHome({ searchParams }: { searchParams: Prom
   return (
     <>
       <LearnHeader />
-      <KidWorld />
       <StudentHomeView
         firstName={firstName}
         classLabel={cls ? `Lớp ${(cls as { name: string }).name}` : `Lớp ${grade}`}
