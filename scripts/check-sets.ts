@@ -12,7 +12,8 @@ import '../src/lib/content';
 import '../src/lib/practice';
 import { demoQuestions } from '../src/lib/demo-data';
 import { isPracticeId, questionById, signature } from '../src/lib/practice';
-import { coreSig, MUC_LIST } from '../src/lib/sets';
+import { coreSig, COUNT_LIST, MUC_LIST } from '../src/lib/sets';
+import { ADV_TOPICS } from '../src/lib/practice/advanced/lessons';
 
 /** Lõi câu (đề + hình + đáp án): cùng lõi = cùng một câu với học sinh dù lựa chọn nhiễu khác */
 const coreOf = (q: { id: string; prompt: string }) => {
@@ -56,6 +57,20 @@ for (const lesson of CONTENT) {
     prevSets = [];
   }
 }
+// Trong MỘT bộ không được có hai câu giống nhau (kể cả câu sắp xếp / nối có đề in mảnh xáo khác thứ tự):
+// mọi chuyên đề nâng cao + bộ 20, 30 câu của mọi bài.
+let inner = 0;
+const dupIn = (id: string, muc: number, n: number, seed: number) => {
+  const { questions } = getQuestionSet(id, seed, muc as 1 | 2 | 3, 'goc', n);
+  inner++;
+  const cores = questions.map(coreOf);
+  const dup = cores.findIndex((c, i) => cores.indexOf(c) !== i);
+  if (dup >= 0) problems.push(`${id} mức ${muc} bộ ${n} câu (seed ${seed}): trùng câu trong bộ — ${questions[dup].prompt.slice(0, 70)}`);
+  if (questions.length < Math.min(n, 10)) problems.push(`${id} mức ${muc} bộ ${n} câu: chỉ có ${questions.length} câu`);
+};
+for (const t of ADV_TOPICS) for (const g of t.grades) for (const muc of MUC_LIST) for (const n of COUNT_LIST) for (const seed of [11, 4242, 90001]) dupIn(`nc${g}-${t.slug}`, muc, n, seed + n);
+for (const lesson of CONTENT) for (const muc of MUC_LIST) for (const n of COUNT_LIST.filter((x) => x > 10)) dupIn(lesson.id, muc, n, 777 + n + muc);
+console.log(`Đã kiểm ${inner} bộ (chuyên đề nâng cao + bộ 20/30 câu) không có câu trùng trong bộ.`);
 console.log(`Đã thử ${sets} lần "Đổi bộ câu hỏi" (${CONTENT.length} bài × 3 mức × ${CHAIN} lần đổi liên tiếp).`);
 if (notes.size) console.log(`Bài còn ít câu, có lặp (đã ghi chú cho học sinh): ${[...notes.entries()].map(([k, v]) => `${k} (${v})`).join(', ')}`);
 if (problems.length) {

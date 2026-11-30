@@ -139,9 +139,11 @@ export function getReplacement(lessonId: string, current: Question, excludeIds: 
   const fromGenerator = () => {
     if (!gen) return null;
     const avoid = new Set(used.map(signature));
+    // lõi câu đang có trong bộ (câu sắp xếp / nối: so theo đáp án, không theo đề in mảnh đã xáo)
+    const usedCores = new Set(used.map((u) => coreSig(questionById(u.id) ?? { prompt: u.prompt, key: demoQuestions().find((d) => d.id === u.id)?.answerKey })));
     for (let i = 0; i < 25; i++) {
       const g = generateOne(gen, newSeed(), current.level);
-      if (g && !avoid.has(signature(practiceToQuestion(g, lessonId)))) return practiceToQuestion(g, lessonId);
+      if (g && !avoid.has(signature(practiceToQuestion(g, lessonId))) && !usedCores.has(coreSig(g))) return practiceToQuestion(g, lessonId);
     }
     return null;
   };
