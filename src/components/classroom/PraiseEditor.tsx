@@ -22,7 +22,10 @@ type Sel = { kind: 'block'; key: BlockKey } | { kind: 'item'; id: string } | nul
 type Tab = 'text' | 'sticker' | 'emoji' | 'shape' | 'image';
 type Drag = { mode: 'move' | 'size' | 'rot'; sx: number; sy: number; cx: number; cy: number; before: PraiseDesign; orig: BlockAdj | DesignItem };
 
-const FONTS: { key: FontKey; label: string }[] = [{ key: 'baloo', label: 'Tròn (Baloo)' }, { key: 'oswald', label: 'Đứng (Oswald)' }, { key: 'script', label: 'Viết tay' }];
+const FONTS: { key: FontKey; label: string }[] = [
+  { key: 'baloo', label: 'Tròn (Baloo)' }, { key: 'oswald', label: 'Đứng (Oswald)' }, { key: 'script', label: 'Viết tay' },
+  { key: 'serif', label: 'Có chân (Playfair)' }, { key: 'hand', label: 'Viết tay hoa mỹ' }, { key: 'ball', label: 'Chữ lượn (Playball)' },
+];
 const BLOCKS: BlockKey[] = ['title', 'body', 'sign'];
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const clone = (d: PraiseDesign): PraiseDesign => JSON.parse(JSON.stringify(d)) as PraiseDesign;

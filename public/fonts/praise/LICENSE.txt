@@ -1,5 +1,5 @@
 Phông chữ dùng cho mẫu thư khen (chỉ tải khi giáo viên mở trang Thư khen).
-Baloo 2, Oswald, Dancing Script — giấy phép SIL Open Font License 1.1, lấy từ gói @fontsource (bộ ký tự latin + vietnamese).
+Baloo 2, Oswald, Dancing Script, Playfair Display, Great Vibes, Playball — giấy phép SIL Open Font License 1.1, lấy từ gói @fontsource (bộ ký tự latin + vietnamese).
 
 Copyright 2019 The Baloo 2 Project Authors (https://github.com/EkType/Baloo2)
 
