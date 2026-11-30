@@ -7,7 +7,7 @@
   --hsm-ink: #f4f6ff;
   --hsm-mute: #c7cff5;
   --hsm-gold: #ffd23f;
-  position: relative; z-index: 1;
+  position: relative;
   width: min(1180px, calc(100% - 24px)); margin-inline: auto; padding: 14px 0 90px;
   color: var(--hsm-ink);
 }
