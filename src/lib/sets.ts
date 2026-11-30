@@ -29,7 +29,14 @@ const NO_AVOID: Avoid = { ids: new Set(), prompts: new Set(), sigs: new Set(), c
  * (vd. "\"bag\" nghĩa là gì?" chỉ khác lựa chọn sai) nên không được lặp. Câu cùng đề chung ("Tranh vẽ gì?")
  * nhưng khác tranh/đáp án thì khác lõi.
  */
-export const coreSig = (q: { prompt: string; figure?: unknown; key?: unknown }) => JSON.stringify([q.prompt, q.figure ?? null, q.key ?? null]);
+export const coreSig = (q: { prompt: string; figure?: unknown; key?: unknown }) => {
+  // Sắp xếp / nối / xếp nhóm: đề thường in sẵn các mảnh theo thứ tự đã xáo ("… : vào chủ nhật. / Cả nhà / …"),
+  // nên cùng một câu lại ra đề khác chữ → so theo NỘI DUNG đáp án (thứ tự đúng, các cặp), không theo đề.
+  const k = q.key as { order?: unknown[]; pairs?: Record<string, unknown> } | undefined;
+  if (k && Array.isArray(k.order)) return JSON.stringify(['ord', k.order, q.figure ?? null]);
+  if (k && k.pairs && typeof k.pairs === 'object') return JSON.stringify(['pairs', Object.entries(k.pairs).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)), q.figure ?? null]);
+  return JSON.stringify([q.prompt, q.figure ?? null, q.key ?? null]);
+};
 
 const LEVELS: Level[] = [1, 2, 3, 4, 5];
 const demoId = (lessonId: string, index: number) => `${lessonId}-q${index + 1}`; // trùng cách đặt mã ở demo-data.ts
@@ -128,7 +135,23 @@ function generatedSet(r: Rng, gen: string, quota: Partial<Record<Level, number>>
       }
     }
   }
-  return { picks, note: repeated ? REPEAT_NOTE : undefined };
+  // Bộ sinh còn ít câu khác nhau ở một cấp độ (vd. xếp câu lớp 1, bộ 20–30 câu): bù bằng câu KHÔNG TRÙNG ở cấp kề bên
+  const want = LEVELS.reduce((a, lv) => a + (quota[lv] ?? 0), 0);
+  for (let tries = 0; picks.length < want && tries < 400; tries++) {
+    const lv = LEVELS[tries % LEVELS.length];
+    if (!quota[lv] && !quota[(lv - 1) as Level] && !quota[(lv + 1) as Level]) continue;
+    const q = generateOne(gen, r.int(1, 2147483646), lv);
+    if (!q) continue;
+    const sig = signature(q);
+    const core = coreSig(q);
+    if (seen.has(sig) || seen.has(core)) continue;
+    seen.add(sig);
+    seen.add(core);
+    picks.push({ kind: 'gen', q });
+  }
+  picks.sort((a, b) => (a.kind === 'gen' ? a.q.level : 0) - (b.kind === 'gen' ? b.q.level : 0));
+  const notes = [repeated ? REPEAT_NOTE : '', picks.length < want ? `Chủ đề này hiện có ${picks.length} câu khác nhau, nên bộ có ${picks.length} câu (không lặp câu nào).` : ''].filter(Boolean);
+  return { picks, note: notes.join(' ') || undefined };
 }
 
 /**
@@ -137,7 +160,9 @@ function generatedSet(r: Rng, gen: string, quota: Partial<Record<Level, number>>
  */
 function mixedSet(r: Rng, lessonId: string, plan: { name: string; minLevel: Level; quota: Partial<Record<Level, number>> }, gen: string | null, avoid: Avoid): BuiltSet {
   // Câu soạn sẵn của bộ trước không dùng lại
-  const pool = eligiblePool(lessonId).filter((e) => !avoid.ids.has(e.id) && !avoid.prompts.has(e.prompt) && !avoid.cores.has(e.core));
+  // Chuyên đề nâng cao: chỉ lấy câu soạn sẵn của CHÍNH chuyên đề (không bù câu bài thường khác chủ đề)
+  const advanced = /^nc[1-5]-/.test(lessonId);
+  const pool = eligiblePool(lessonId).filter((e) => (!advanced || e.own) && !avoid.ids.has(e.id) && !avoid.prompts.has(e.prompt) && !avoid.cores.has(e.core));
   const picks: SetPick[] = [];
   const seenPrompt = new Set<string>();
   const seenSig = new Set<string>();
@@ -206,10 +231,17 @@ function mixedSet(r: Rng, lessonId: string, plan: { name: string; minLevel: Leve
       added++;
     }
   }
+  // Còn thiếu mà có bộ sinh: sinh thêm câu KHÔNG TRÙNG ở cấp độ bất kỳ (trước khi phải dùng câu khác chủ đề / câu cũ)
+  for (let t = 0; gen && deficit > 0 && t < 300; t++) {
+    const q = genOne(LEVELS[t % LEVELS.length]);
+    if (!q) continue;
+    picks.push({ kind: 'gen', q });
+    deficit--;
+  }
   // Hết câu mới thật sự (bài rất ít câu, không có bộ sinh): đành dùng lại câu của bộ trước để đủ bộ
   let repeated = 0;
   if (deficit > 0) {
-    for (const e of r.shuffle(eligiblePool(lessonId))) {
+    for (const e of r.shuffle(eligiblePool(lessonId).filter((x) => !advanced || x.own))) {
       if (deficit <= 0) break;
       if (seenPrompt.has(e.prompt) || seenSig.has(e.core)) continue;
       seenPrompt.add(e.prompt);
@@ -219,9 +251,23 @@ function mixedSet(r: Rng, lessonId: string, plan: { name: string; minLevel: Leve
       repeated++;
     }
   }
+  // Vẫn thiếu: sinh câu được phép giống bộ TRƯỚC (vẫn không trùng câu nào trong bộ này)
+  for (let t = 0; gen && deficit > 0 && t < 300; t++) {
+    const q = generateOne(gen, r.int(1, 2147483646), LEVELS[t % LEVELS.length]);
+    if (!q) continue;
+    const sig = signature(q);
+    const core = coreSig(q);
+    if (seenSig.has(sig) || seenSig.has(core)) continue;
+    seenSig.add(sig);
+    seenSig.add(core);
+    picks.push({ kind: 'gen', q });
+    deficit--;
+    repeated++;
+  }
   const notes = [
     added && min > 1 ? `Bài này chưa có đủ câu khó theo mức ${plan.name}, nên có thêm ${added} câu mức thấp hơn.` : '',
     repeated ? REPEAT_NOTE : '',
+    deficit > 0 ? `Chủ đề này hiện có ${picks.length} câu khác nhau, nên bộ có ${picks.length} câu (không lặp câu nào).` : '',
   ].filter(Boolean);
   return { picks, note: notes.join(' ') || undefined };
 }
