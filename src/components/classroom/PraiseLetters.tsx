@@ -12,7 +12,7 @@ import { addItem, canvasToImage, galleryError } from '@/lib/gallery/client';
 import { createClient } from '@/lib/supabase/client';
 import { isCustomized, readDesigns, writeDesigns, type PraiseDesign } from '@/lib/praise/design';
 import { DEFAULT_SLOT, PHOTO_SHAPES, PHOTO_SPOTS, deletePhoto, loadPhotos, matchFiles, prepPhoto, readSlots, saveCrop, savePhoto, slotBox, writeSlot, type PhotoSlot, type StudentPhoto } from '@/lib/praise/photos';
-import { LETTER_H, LETTER_W, PRAISE_REASONS, PRAISE_TEMPLATES, defaultTemplateFor, fillReason, templateById, type PraiseTemplateId } from '@/lib/praise/templates';
+import { LETTER_H, LETTER_W, PRAISE_REASONS, PRAISE_TEMPLATES, defaultTemplateFor, fillReason, templateById, type PraiseTemplate, type PraiseTemplateId } from '@/lib/praise/templates';
 import { ToolIcon } from '@/components/classroom/tool-icons';
 import '@/styles/adm.css';
 import '@/styles/praise.css';
@@ -27,6 +27,14 @@ type AwardRow = { student_id: string; title: string; awarded_on: string };
 type Row = { on: boolean; reason: number; extra: string };
 type Msg = { kind: 'ok' | 'error' | 'info'; text: string } | null;
 type Tab = 'mau' | 'noidung' | 'hocsinh' | 'anh';
+/** bộ lọc mẫu thư ở bước 1 */
+type TplFilter = 'fit' | 'all' | 'new' | PraiseTemplate['style'];
+const TPL_FILTERS: { id: TplFilter; label: string }[] = [
+  { id: 'fit', label: 'Hợp khối' }, { id: 'new', label: 'Mới' }, { id: 'Trang trọng', label: 'Trang trọng' },
+  { id: 'Vui nhộn', label: 'Vui nhộn' }, { id: 'Tranh vẽ', label: 'Tranh vẽ' }, { id: 'all', label: 'Tất cả' },
+];
+const tplMatch = (t: PraiseTemplate, f: TplFilter, grade: number) =>
+  f === 'all' ? true : f === 'fit' ? t.grades.includes(grade) : f === 'new' ? !!t.isNew : t.style === f;
 const DEMO = '__demo'; // ảnh thử (chỉ dùng để xem trước, không in vào thư thật)
 const FRAME_COLORS = ['#ffffff', '#f59e0b', '#ec4899', '#2457c5', '#16a34a', '#c0161b', '#7c3aed', '#111827'];
 
@@ -129,8 +137,11 @@ export default function PraiseLetters({ classId, className, grade, students, awa
   const scope = classId ?? 'mau';
   const [slots, setSlots] = useState<Record<string, PhotoSlot>>({});
   useEffect(() => { setSlots(readSlots()); }, []);
-  const slot = slots[tpl.id] ?? DEFAULT_SLOT;
-  const setSlot = useCallback((patch: Partial<PhotoSlot>) => setSlots((all) => writeSlot(all, tpl.id, { ...(all[tpl.id] ?? DEFAULT_SLOT), ...patch })), [tpl.id]);
+  // mẫu có khung ảnh gợi ý (vd Vinh danh: khung tròn viền vàng bên phải) → dùng làm mặc định
+  const slot = useMemo(() => slots[tpl.id] ?? { ...DEFAULT_SLOT, ...tpl.slot }, [slots, tpl]);
+  const setSlot = useCallback((patch: Partial<PhotoSlot>) => setSlots((all) => writeSlot(all, tpl.id, { ...(all[tpl.id] ?? { ...DEFAULT_SLOT, ...tpl.slot }), ...patch })), [tpl]);
+  // lọc mẫu ở bước 1
+  const [tplFilter, setTplFilter] = useState<TplFilter>('fit');
   const [photos, setPhotos] = useState<Record<string, StudentPhoto>>({});
   useEffect(() => { let live = true; void loadPhotos(scope).then((p) => { if (live) setPhotos(p); }); return () => { live = false; }; }, [scope]);
   const demo = photos[DEMO] ?? null;
@@ -427,15 +438,27 @@ export default function PraiseLetters({ classId, className, grade, students, awa
 
           {tab === 'mau' && (
           <section className="dash-section praise-card" role="tabpanel" id="pr-panel-mau" aria-labelledby="pr-tab-mau">
-            <h2 id="pr-step1">Chọn mẫu thư <small>· {PRAISE_TEMPLATES.length} mẫu, mẫu hợp khối {grade} hiện rõ hơn</small></h2>
+            <h2 id="pr-step1">Chọn mẫu thư <small>· đang chọn: <b>{tpl.label}</b></small></h2>
+            <div className="praise-filter" role="group" aria-label="Lọc mẫu thư">
+              {TPL_FILTERS.map((f) => {
+                const n = PRAISE_TEMPLATES.filter((t) => tplMatch(t, f.id, grade)).length;
+                return (
+                  <button key={f.id} type="button" aria-pressed={tplFilter === f.id} className={`mini-btn${tplFilter === f.id ? ' is-on' : ''}`} onClick={() => setTplFilter(f.id)}>
+                    {f.id === 'fit' ? `Hợp khối ${grade}` : f.label} <span className="praise-count">{n}</span>
+                  </button>
+                );
+              })}
+            </div>
+            {/* giữ đủ ô (ẩn bằng hidden) để hình thu nhỏ đã vẽ không mất khi đổi bộ lọc; mẫu mới xếp lên đầu */}
             <div className="praise-tpls" role="radiogroup" aria-label="Mẫu thư khen">
               {PRAISE_TEMPLATES.map((t, i) => {
                 const fit = t.grades.includes(grade);
                 return (
-                  <button key={t.id} type="button" role="radio" aria-checked={s.tpl === t.id} className={`praise-tpl${s.tpl === t.id ? ' is-on' : ''}${fit ? '' : ' is-other'}`} onClick={() => set('tpl', t.id)}>
+                  <button key={t.id} type="button" role="radio" aria-checked={s.tpl === t.id} hidden={!tplMatch(t, tplFilter, grade) && s.tpl !== t.id}
+                    className={`praise-tpl${s.tpl === t.id ? ' is-on' : ''}${fit ? '' : ' is-other'}${t.isNew ? ' is-new' : ''}`} onClick={() => set('tpl', t.id)}>
                     <canvas ref={(el) => { thumbs.current[i] = el; }} width={Math.round(LETTER_W * 0.2)} height={Math.round(LETTER_H * 0.2)} aria-hidden="true" />
-                    <strong>{t.label}</strong>
-                    <small><span className={`praise-style${t.layout === 'formal' ? ' is-formal' : ''}`}>{t.style}</span> {t.tag}{fit ? ' · hợp lớp này' : ''}</small>
+                    <strong>{t.label}{t.isNew && <span className="praise-new">Mới</span>}</strong>
+                    <small><span className={`praise-style${t.layout === 'formal' ? ' is-formal' : ''}`}>{t.style}</span> {t.tag}</small>
                     {s.tpl === t.id && <span className="praise-tick" aria-hidden="true"><Check /></span>}
                   </button>
                 );

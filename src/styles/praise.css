@@ -226,3 +226,23 @@
 :root[data-theme="dark"] .mini-btn.is-copied { background: color-mix(in srgb, #116b33 24%, var(--surface)); color: color-mix(in srgb, #116b33 40%, #fff); }
 :root[data-theme="dark"] .adm-alert.is-ok { background: color-mix(in srgb, #166534 24%, var(--surface)); color: color-mix(in srgb, #166534 40%, #fff); border-color: color-mix(in srgb, #86d3a5 35%, var(--surface)); }
 :root[data-theme="dark"] .praise-demo-tag { background: color-mix(in srgb, #8a5a00 24%, var(--surface)); color: color-mix(in srgb, #8a5a00 40%, #fff); }
+/* bước 1: lọc mẫu thư + nhãn mẫu mới (mẫu mới xếp lên đầu lưới) */
+.praise-filter { display: flex; flex-wrap: wrap; gap: 8px; }
+.praise-count { display: inline-grid; place-items: center; min-width: 22px; height: 20px; margin-left: 4px; padding: 0 6px; border-radius: 999px; background: color-mix(in srgb, currentColor 14%, transparent); font-size: 12px; }
+.praise-tpls { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+.praise-tpl.is-new { order: -1; }
+.praise-tpl[hidden] { display: none; }
+.praise-new { margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: #f59e0b; color: #fff; font-size: 11px; font-weight: 800; vertical-align: 2px; }
+/* ---- bố cục đồng bộ, không chồng lấn (12/2026) ----
+   Cột xem trước co giãn theo bề ngang (không ép cột trái quá hẹp); lưới mẫu tự chia cột theo bề rộng thẻ;
+   tên mẫu một dòng, nhãn kiểu + khối lớp không bẻ chữ giữa chừng; tiêu đề bước xuống dòng gọn. */
+.praise-layout { grid-template-columns: minmax(0, 1fr) clamp(300px, 36%, 460px); }
+.praise-card h2 { flex-wrap: wrap; row-gap: 2px; line-height: 1.25; }
+.praise-card h2 small { flex: 1 1 220px; }
+.praise-tpls { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); align-items: stretch; }
+.praise-tpl { align-content: start; grid-template-rows: auto auto 1fr; min-width: 0; }
+.praise-tpl strong { display: flex; align-items: center; gap: 4px; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; line-height: 1.3; }
+.praise-tpl small { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; line-height: 1.35; }
+.praise-style, .praise-new { white-space: nowrap; flex: none; }
+@media (max-width: 980px) { .praise-layout { grid-template-columns: 1fr; } }
+.praise-tpl .praise-tick { top: 8px; right: 8px; box-shadow: 0 0 0 3px var(--surface); }

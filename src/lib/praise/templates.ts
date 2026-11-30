@@ -7,7 +7,8 @@ export const LETTER_W = 1414;
 export const LETTER_H = 1000;
 
 export type PraiseTemplateId = 'ong-vang' | 'bau-troi' | 'vuon-hoa' | 'huy-chuong' | 'do-vang' | 'pastel' | 'vien-vang' | 'bong-bay' | 'song-xanh'
-  | 'ong-mat' | 'giai-nhat' | 'cu-meo' | 'tot-nghiep' | 'cong-chua' | 'mu-xanh' | 'sac-mau' | 'ban-be' | 'bang-go';
+  | 'ong-mat' | 'giai-nhat' | 'cu-meo' | 'tot-nghiep' | 'cong-chua' | 'mu-xanh' | 'sac-mau' | 'ban-be' | 'bang-go'
+  | 'vinh-danh' | 'hong-do';
 
 /** Chữ trang trí cố định trên ảnh nền (thay cho chữ tiếng nước ngoài trong mẫu gốc); \n để xuống dòng */
 export type PraiseLabel = { text: string; x: number; y: number; size: number; color: string; rot?: number; font?: 'baloo' | 'oswald' | 'script'; stroke?: string };
@@ -46,7 +47,7 @@ export type PraiseTemplate = {
   /** lề hai bên của khối chữ (px) — chữ luôn căn giữa trang */
   side: number;
   /** 'fun': kiểu vui nhộn (tên in hoa viền màu, ký tên bên phải); 'formal': kiểu trang trọng (tên chữ viết tay, hàng dưới: lớp – ngày | lời kết – người ký) */
-  layout: 'fun' | 'formal';
+  layout: 'fun' | 'formal' | 'card';
   /** màu đường kẻ trang trí (kiểu trang trọng) */
   accent: string;
   /** tâm 2 cột hàng dưới (kiểu trang trọng) */
@@ -55,6 +56,25 @@ export type PraiseTemplate = {
   school: boolean;
   /** tâm khối ký tên theo trục ngang */
   signX: number;
+  /** chữ tiêu đề lớn thay cho "THƯ KHEN" (vd "VINH DANH") */
+  heading?: string;
+  /** dòng danh hiệu dưới tiêu đề (kiểu trang trọng): có bg = ruy băng, không có = chữ có nét hai bên */
+  sub?: { text: string; color: string; bg?: string; edge?: string };
+  /** khung ảnh học sinh mặc định của mẫu (vd Vinh danh: bật sẵn, khung tròn trong vòng nguyệt quế bên phải) */
+  slot?: { x: number; y: number; size: number; border: string; bw?: number; on?: boolean; empty?: 'hide' | 'frame' };
+  /** kiểu thẻ ngang: vị trí cố định từng dòng chữ, khớp với hình trang trí */
+  card?: {
+    cx: number;
+    school: { y: number; size: number; color: string; maxW: number };
+    heading: { y: number; size: number; color: string; font: 'ball' | 'serif' | 'hand'; weight: string; gold?: boolean };
+    sub?: { y: number; size: number; color: string; weight: string; spacing: number; maxW: number };
+    lead: { y: number; size: number; color: string; weight: string };
+    name: { y: number; size: number; color: string; font: 'ball' | 'serif' | 'hand'; weight: string; maxW: number };
+    lines: { y: number; size: number; color: string; wish: string; maxW: number };
+    sign: { x: number; y: number; w: number; color: string; nameFont: 'serif' | 'hand'; nameSize: number };
+  };
+  /** mẫu mới thêm: hiện nhãn "Mới" */
+  isNew?: boolean;
 };
 
 // ------------------------------------------------------------------ hình vẽ dùng chung
@@ -127,6 +147,120 @@ function rosette(cx: number, cy: number, r: number, ribbon = '#f5b82e', ribbon2 
     <circle cx="${cx}" cy="${cy}" r="${r * 0.9}" fill="url(#gold)"/>
     <circle cx="${cx}" cy="${cy}" r="${r * 0.66}" fill="#ffd54a" stroke="#fff6cf" stroke-width="${(r * 0.05).toFixed(1)}" stroke-dasharray="${(r * 0.12).toFixed(1)} ${(r * 0.08).toFixed(1)}"/>
   </g>`;
+}
+/** Cành nguyệt quế hai bên tiêu đề: thân cong theo cung tròn tâm (cx, cy), lá mọc đôi dọc thân */
+function laurelPair(cx: number, cy: number, R: number, c1: string, c2: string) {
+  let one = `<path d="${[163, 172, 180, 190, 199].map((a, i) => `${i ? 'L' : 'M'}${(cx + R * Math.cos((a * Math.PI) / 180)).toFixed(1)} ${(cy + R * Math.sin((a * Math.PI) / 180)).toFixed(1)}`).join(' ')}" fill="none" stroke="${c1}" stroke-width="4" stroke-linecap="round"/>`;
+  for (let i = 0; i < 8; i++) {
+    const a = 165 + i * 4.6, r = (a * Math.PI) / 180;
+    const x = cx + R * Math.cos(r), y = cy + R * Math.sin(r), tan = a + 90;
+    for (const [off, c] of [[-38, c1], [38, c2]] as const) {
+      const lx = x + 18 * Math.cos(((tan + off) * Math.PI) / 180), ly = y + 18 * Math.sin(((tan + off) * Math.PI) / 180);
+      one += `<ellipse cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" rx="9" ry="22" fill="${c}" transform="rotate(${(tan + off + 90).toFixed(1)} ${lx.toFixed(1)} ${ly.toFixed(1)})"/>`;
+    }
+  }
+  return `<g>${one}</g><g transform="translate(${2 * cx} 0) scale(-1 1)">${one}</g>`;
+}
+/** Vương miện nhỏ trên tiêu đề */
+function crown(cx: number, cy: number, k: number) {
+  return `<g transform="translate(${cx} ${cy}) scale(${k})">
+    <path d="M-60 30 L-70 -30 L-35 0 L0 -44 L35 0 L70 -30 L60 30Z" fill="url(#gold)" stroke="#b8860b" stroke-width="3" stroke-linejoin="round"/>
+    <rect x="-62" y="30" width="124" height="16" rx="4" fill="#d4a72c" stroke="#b8860b" stroke-width="3"/>
+    <circle cx="-70" cy="-34" r="8" fill="#f7c534"/><circle cx="0" cy="-48" r="9" fill="#f7c534"/><circle cx="70" cy="-34" r="8" fill="#f7c534"/>
+    <circle cx="0" cy="12" r="7" fill="#1d4f91"/><circle cx="-34" cy="16" r="5" fill="#b3121f"/><circle cx="34" cy="16" r="5" fill="#b3121f"/>
+  </g>`;
+}
+/** Chồng sách (góc trái dưới) */
+function books(x: number, y: number, cs = ['#7a1f3d', '#1f6b4a', '#1d2a5c']) {
+  const row = (dy: number, w: number, c: string, dx: number) =>
+    `<rect x="${x + dx}" y="${y + dy}" width="${w}" height="34" rx="5" fill="${c}"/><rect x="${x + dx + 10}" y="${y + dy + 6}" width="${w - 20}" height="4" fill="#e9c46a" opacity=".85"/><rect x="${x + dx + w - 10}" y="${y + dy + 4}" width="6" height="26" fill="#fff8e7"/>`;
+  return row(0, 190, cs[0], 14) + row(36, 210, cs[1], 0) + row(72, 200, cs[2], 8);
+}
+/** Cành hoa nhiều bông (góc dưới) */
+function bouquet(x: number, y: number, petal: string, center: string, k = 1) {
+  const leaves = [[-50, 30, -30], [40, 36, 30], [-20, 60, -60], [70, 0, 50]]
+    .map(([dx, dy, r]) => `<ellipse cx="${x + dx * k}" cy="${y + dy * k}" rx="${12 * k}" ry="${30 * k}" fill="#5c9a5a" transform="rotate(${r} ${x + dx * k} ${y + dy * k})"/>`).join('');
+  return leaves + [[0, 0, 34], [-58, -10, 26], [52, -22, 28], [-20, -54, 24], [30, 36, 22]]
+    .map(([dx, dy, r], i) => flower(x + dx * k, y + dy * k, r * k, petal, center, i * 23)).join('');
+}
+/** Kệ sách mờ phía sau (góc trái) */
+function shelf(x: number, y: number, tone = '#e6d6b8') {
+  let s = `<g opacity=".55"><rect x="${x}" y="${y}" width="330" height="14" rx="3" fill="${tone}"/><rect x="${x}" y="${y + 170}" width="330" height="14" rx="3" fill="${tone}"/>`;
+  const cs = ['#c9b18a', '#b9c7d8', '#d8b4b4', '#c4d3b7', '#e0c98f'];
+  for (let i = 0; i < 9; i++) s += `<rect x="${x + 12 + i * 34}" y="${y - 96 + (i % 3) * 8}" width="26" height="${96 - (i % 3) * 8}" rx="3" fill="${cs[i % 5]}"/>`;
+  for (let i = 0; i < 8; i++) s += `<rect x="${x + 20 + i * 38}" y="${y + 80 + (i % 2) * 10}" width="30" height="${90 - (i % 2) * 10}" rx="3" fill="${cs[(i + 2) % 5]}"/>`;
+  return `${s}</g>`;
+}
+/** Hai nét kẻ mảnh + trái tim ở giữa */
+function ruleHeart(cx: number, y: number, half: number, c: string) {
+  return `<path d="M${cx - half} ${y} H${cx - 18} M${cx + 18} ${y} H${cx + half}" stroke="${c}" stroke-width="2"/>
+    <path d="M${cx} ${y + 8} C${cx - 14} ${y - 2} ${cx - 10} ${y - 12} ${cx} ${y - 5} C${cx + 10} ${y - 12} ${cx + 14} ${y - 2} ${cx} ${y + 8}Z" fill="${c}"/>`;
+}
+/** Nét kẻ + quyển sách mở ở giữa */
+function ruleBook(cx: number, y: number, half: number, c: string) {
+  return `<path d="M${cx - half} ${y} H${cx - 30} M${cx + 30} ${y} H${cx + half}" stroke="${c}" stroke-width="2"/>
+    <path d="M${cx - 20} ${y - 10} q10 -5 20 2 q10 -7 20 -2 v20 q-10 -5 -20 2 q-10 -7 -20 -2Z" fill="${c}"/>`;
+}
+/** Nét kẻ + bông sen nhỏ ở giữa */
+function ruleLotus(cx: number, y: number, half: number, c: string) {
+  return `<path d="M${cx - half} ${y} H${cx - 34} M${cx + 34} ${y} H${cx + half}" stroke="${c}" stroke-width="2"/>
+    <path d="M${cx} ${y - 16} q9 10 0 22 q-9 -12 0 -22Z M${cx - 4} ${y + 6} q-16 -2 -22 -14 q14 0 22 14Z M${cx + 4} ${y + 6} q16 -2 22 -14 q-14 0 -22 14Z" fill="${c}"/>`;
+}
+/** Hoa văn uốn lượn dưới tên (hai cuộn + trái tim) */
+function flourish(cx: number, y: number, c: string) {
+  return `<g fill="none" stroke="${c}" stroke-width="3" stroke-linecap="round">
+    <path d="M${cx - 230} ${y} C${cx - 170} ${y - 16} ${cx - 90} ${y + 14} ${cx - 26} ${y}"/><path d="M${cx + 230} ${y} C${cx + 170} ${y - 16} ${cx + 90} ${y + 14} ${cx + 26} ${y}"/>
+    <path d="M${cx - 230} ${y} q-16 -14 -2 -22 q12 -4 10 10"/><path d="M${cx + 230} ${y} q16 -14 2 -22 q-12 -4 -10 10"/></g>
+    <path d="M${cx} ${y + 10} C${cx - 16} ${y - 2} ${cx - 12} ${y - 14} ${cx} ${y - 6} C${cx + 12} ${y - 14} ${cx + 16} ${y - 2} ${cx} ${y + 10}Z" fill="${c}"/>`;
+}
+/** Vòng nguyệt quế vàng quanh khung ảnh */
+function wreath(cx: number, cy: number, r: number) {
+  let s = `<circle cx="${cx}" cy="${cy}" r="${r - 22}" fill="none" stroke="url(#gl)" stroke-width="7"/>`;
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 14; i++) {
+      const a = ((98 + i * 11.5) * Math.PI) / 180;
+      const x = cx + side * r * Math.cos(a), y = cy + r * Math.sin(a);
+      const rot = side * ((98 + i * 11.5) + 90) + (side < 0 ? 180 : 0);
+      s += `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="7" ry="17" fill="${i % 2 ? '#e3c25e' : '#c9a23a'}" transform="rotate(${rot.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)})"/>`;
+    }
+  }
+  return s;
+}
+/** Nơ ruy băng (dưới khung ảnh) */
+function bow(cx: number, cy: number, c: string) {
+  return `<path d="M${cx - 8} ${cy} L${cx - 60} ${cy + 96} L${cx - 34} ${cy + 88} L${cx - 22} ${cy + 112} L${cx + 4} ${cy + 10}Z M${cx + 8} ${cy} L${cx + 60} ${cy + 96} L${cx + 34} ${cy + 88} L${cx + 22} ${cy + 112} L${cx - 4} ${cy + 10}Z" fill="${c}"/>
+    <path d="M${cx} ${cy} C${cx - 40} ${cy - 46} ${cx - 104} ${cy - 30} ${cx - 92} ${cy + 6} C${cx - 82} ${cy + 36} ${cx - 30} ${cy + 22} ${cx} ${cy}Z M${cx} ${cy} C${cx + 40} ${cy - 46} ${cx + 104} ${cy - 30} ${cx + 92} ${cy + 6} C${cx + 82} ${cy + 36} ${cx + 30} ${cy + 22} ${cx} ${cy}Z" fill="${c}"/>
+    <path d="M${cx} ${cy} C${cx - 30} ${cy - 28} ${cx - 76} ${cy - 20} ${cx - 72} ${cy + 2}" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="5"/>
+    <ellipse cx="${cx}" cy="${cy}" rx="17" ry="19" fill="${c}" stroke="#0e1535" stroke-width="2"/>`;
+}
+/** Ống bút chì */
+function cup(x: number, y: number) {
+  const pen = (dx: number, h: number, c: string, rot: number) => `<g transform="rotate(${rot} ${x + dx} ${y + 40})"><rect x="${x + dx - 6}" y="${y + 40 - h}" width="12" height="${h}" fill="${c}"/><path d="M${x + dx - 6} ${y + 40 - h} l6 -16 l6 16Z" fill="#f3d3a0"/></g>`;
+  return pen(26, 110, '#2457c5', -10) + pen(44, 130, '#e2483d', 0) + pen(62, 105, '#16a34a', 9) + pen(78, 120, '#f5b82e', 15)
+    + `<path d="M${x} ${y + 30} H${x + 104} L${x + 96} ${y + 140} H${x + 8}Z" fill="url(#gold)" stroke="#b8860b" stroke-width="2"/>`;
+}
+/** Chậu hoa vàng */
+function pot(x: number, y: number) {
+  return `<path d="M${x - 56} ${y - 20} H${x + 56} L${x + 44} ${y + 70} H${x - 44}Z" fill="url(#gold)" stroke="#b8860b" stroke-width="2"/><rect x="${x - 62}" y="${y - 30}" width="124" height="18" rx="5" fill="#d4a72c"/>`;
+}
+/** Nhành lá vàng */
+function sprig(x: number, y: number, rot: number) {
+  let s = `<path d="M0 0 C30 -10 70 -10 110 0" fill="none" stroke="#c9a23a" stroke-width="3"/>`;
+  for (let i = 0; i < 5; i++) {
+    const px = 18 + i * 20;
+    s += `<ellipse cx="${px}" cy="-12" rx="6" ry="14" fill="#d9b24a" transform="rotate(40 ${px} -12)"/><ellipse cx="${px + 8}" cy="9" rx="6" ry="14" fill="#c9a23a" transform="rotate(-40 ${px + 8} 9)"/>`;
+  }
+  return `<g transform="translate(${x} ${y}) rotate(${rot})">${s}</g>`;
+}
+/** Con dấu huy chương vàng viền răng cưa, giữa có quyển sách */
+function seal(cx: number, cy: number, r: number) {
+  const p: string[] = [];
+  for (let i = 0; i < 48; i++) { const a = (i / 48) * Math.PI * 2, rr = i % 2 ? r : r * 0.92; p.push(`${(cx + rr * Math.cos(a)).toFixed(1)},${(cy + rr * Math.sin(a)).toFixed(1)}`); }
+  return `<path d="M${p.join('L')}Z" fill="url(#gold)" stroke="#b8860b" stroke-width="2"/>
+    <circle cx="${cx}" cy="${cy}" r="${r * 0.74}" fill="none" stroke="#fff3c4" stroke-width="3"/>
+    <circle cx="${cx}" cy="${cy}" r="${r * 0.66}" fill="#e8bf4a"/>
+    ${laurelPair(cx, cy + r * 0.1, r * 0.48, '#a5781a', '#b8861f')}
+    <path d="M${cx - 30} ${cy - 12} q15 -8 30 3 q15 -11 30 -3 v32 q-15 -8 -30 3 q-15 -11 -30 -3Z" fill="#7a1f3d"/><path d="M${cx} ${cy - 9} v32" stroke="#f9e29a" stroke-width="2"/>`;
 }
 const GOLD_DEFS = `<radialGradient id="gold" cx=".38" cy=".32" r=".8"><stop offset="0" stop-color="#fff2b0"/><stop offset=".55" stop-color="#f7c534"/><stop offset="1" stop-color="#d49a10"/></radialGradient>`;
 function balloon(x: number, y: number, rx: number, color: string) {
@@ -312,6 +446,102 @@ export const PRAISE_TEMPLATES: PraiseTemplate[] = [
     stickers: [{ id: 'whale', x: 1190, y: 330, w: 150 }, { id: 'goldfish', x: 80, y: 560, w: 120 }],
   },
 
+  // ------------------------------------------------------------------ mẫu mới 12/2026, kiểu thẻ ngang: Vinh danh (navy – vàng), Hồng đô
+  {
+    id: 'vinh-danh', style: 'Trang trọng', label: 'Vinh danh', grades: [1, 2, 3, 4, 5], tag: 'Lớp 1 – 5', isNew: true,
+    heading: 'Vinh danh', sub: { text: 'HỌC SINH TIÊU BIỂU', color: '#f6d77a' },
+    slot: { on: true, empty: 'frame', x: 1236, y: 540, size: 250, border: '#d4a72c', bw: 10 },
+    ink: '#1d2a5c', title: { fill: '#b07b16', ring: '', size: 150 }, name: { fill: '#b3121f', ring: '' }, wish: '#1d2a5c',
+    top: 0, side: 0, layout: 'card', accent: '#c9a23a', school: true, signX: 0,
+    card: {
+      cx: 750,
+      school: { y: 58, size: 34, color: '#1d2a5c', maxW: 640 },
+      heading: { y: 222, size: 150, color: '#b07b16', font: 'ball', weight: '400', gold: true },
+      sub: { y: 362, size: 36, color: '#f6d77a', weight: '700', spacing: 2, maxW: 500 },
+      lead: { y: 448, size: 36, color: '#1d2a5c', weight: 'italic 600' },
+      name: { y: 555, size: 112, color: '#b3121f', font: 'hand', weight: '400', maxW: 680 },
+      lines: { y: 684, size: 27, color: '#1d2a5c', wish: '#1d2a5c', maxW: 780 },
+      sign: { x: 960, y: 806, w: 360, color: '#1d2a5c', nameFont: 'serif', nameSize: 28 },
+    },
+    art: () => svg(`<defs>${GOLD_DEFS}
+        <radialGradient id="bg" cx=".55" cy=".35" r=".9"><stop offset="0" stop-color="#fffdf7"/><stop offset=".6" stop-color="#fbf3e3"/><stop offset="1" stop-color="#efe0c3"/></radialGradient>
+        <linearGradient id="nv" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2c3f86"/><stop offset="1" stop-color="#121a42"/></linearGradient>
+        <linearGradient id="gl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b8861f"/><stop offset=".5" stop-color="#f9e29a"/><stop offset="1" stop-color="#c8952a"/></linearGradient>
+        <linearGradient id="rb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c3f86"/><stop offset="1" stop-color="#16204f"/></linearGradient></defs>
+      <rect width="1414" height="1000" fill="url(#bg)"/>
+      ${[[180, 160, 140], [1180, 120, 120], [420, 760, 110]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" opacity=".45"/>`).join('')}
+      ${shelf(30, 250)}
+      <path d="M470 30 H1384 V700" fill="none" stroke="url(#gl)" stroke-width="3"/>
+      <path d="M0 0 H620 Q360 40 190 150 Q80 220 0 330Z" fill="url(#nv)"/>
+      <path d="M620 0 Q362 42 192 152 Q84 222 0 332 V300 Q90 196 200 128 Q370 26 560 0Z" fill="url(#gl)"/>
+      <path d="M0 380 Q60 300 160 236 Q90 320 0 420Z" fill="url(#gl)" opacity=".9"/>
+      ${ruleHeart(750, 94, 150, '#1d2a5c')}
+      ${laurelPair(750, 235, 360, '#b8892a', '#e3c25e')}
+      ${crown(905, 112, 0.5)}
+      <path d="M408 326 L470 326 L452 362 L470 398 L408 398 L428 362Z" fill="#121a42"/><path d="M1092 326 L1030 326 L1048 362 L1030 398 L1092 398 L1072 362Z" fill="#121a42"/>
+      <path d="M455 318 Q750 300 1045 318 V406 Q750 388 455 406Z" fill="url(#rb)" stroke="url(#gl)" stroke-width="4"/>
+      ${ruleHeart(750, 486, 120, '#1d2a5c')}
+      ${flourish(750, 632, '#c9a23a')}
+      ${wreath(1236, 540, 168)}
+      ${crown(1236, 360, 0.75)}
+      ${bow(1236, 706, '#1d2a5c')}
+      <path d="M0 1000 V930 Q520 960 900 930 Q1180 905 1414 820 V1000Z" fill="url(#nv)"/>
+      <path d="M0 930 Q520 960 900 930 Q1180 905 1414 820 V850 Q1180 935 900 958 Q520 988 0 958Z" fill="url(#gl)"/>
+      ${books(40, 812)}
+      ${cup(300, 812)}
+      ${bouquet(520, 905, '#ffffff', '#f5c542', 0.95)}
+      ${pot(1322, 900)}
+      ${bouquet(1322, 820, '#ffffff', '#f5c542', 0.85)}
+      ${[[560, 250], [1020, 470], [520, 620], [1110, 860]].map(([x, y]) => star(x, y, 10, '#e3c25e')).join('')}`),
+    stickers: [],
+  },
+  {
+    id: 'hong-do', style: 'Trang trọng', label: 'Hồng đô', grades: [1, 2, 3, 4, 5], tag: 'Lớp 1 – 5', isNew: true,
+    sub: { text: 'HỌC SINH TIÊU BIỂU', color: '#7a1f3d' },
+    slot: { x: 1210, y: 560, size: 220, border: '#d4a72c', bw: 8 },
+    ink: '#4a2a35', title: { fill: '#7a1f3d', ring: '', size: 138 }, name: { fill: '#7a1f3d', ring: '' }, wish: '#8a3b12',
+    top: 0, side: 0, layout: 'card', accent: '#c9a23a', school: true, signX: 0,
+    card: {
+      cx: 790,
+      school: { y: 66, size: 30, color: '#7a1f3d', maxW: 640 },
+      heading: { y: 200, size: 118, color: '#7a1f3d', font: 'serif', weight: '700' },
+      sub: { y: 330, size: 40, color: '#7a1f3d', weight: '400', spacing: 4, maxW: 560 },
+      lead: { y: 440, size: 42, color: '#4a2a35', weight: '400' },
+      name: { y: 538, size: 82, color: '#7a1f3d', font: 'serif', weight: 'italic 400', maxW: 580 },
+      lines: { y: 668, size: 27, color: '#8a3b12', wish: '#8a3b12', maxW: 780 },
+      sign: { x: 1090, y: 836, w: 380, color: '#4a2a35', nameFont: 'serif', nameSize: 32 },
+    },
+    art: () => svg(`<defs>${GOLD_DEFS}
+        <radialGradient id="bg" cx=".55" cy=".4" r=".9"><stop offset="0" stop-color="#fffafb"/><stop offset=".65" stop-color="#fbeef1"/><stop offset="1" stop-color="#f3d9e0"/></radialGradient>
+        <linearGradient id="bd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9b2c50"/><stop offset="1" stop-color="#5e1730"/></linearGradient>
+        <linearGradient id="gl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b8861f"/><stop offset=".5" stop-color="#f9e29a"/><stop offset="1" stop-color="#c8952a"/></linearGradient></defs>
+      <rect width="1414" height="1000" fill="url(#bg)"/>
+      ${[[200, 180, 160], [640, 120, 90], [300, 640, 130]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" opacity=".5"/>`).join('')}
+      ${shelf(30, 230, '#e8c3cd')}
+      <rect x="28" y="28" width="1358" height="944" fill="none" stroke="url(#gl)" stroke-width="3"/>
+      <rect x="40" y="40" width="1334" height="920" fill="none" stroke="url(#gl)" stroke-width="1.2"/>
+      ${ruleBook(790, 106, 170, '#7a1f3d')}
+      <path d="M520 278 H1060" stroke="url(#gl)" stroke-width="3"/>
+      ${ruleLotus(790, 378, 170, '#c9a23a')}
+      <rect x="470" y="470" width="640" height="136" fill="#fff" fill-opacity=".55" stroke="url(#gl)" stroke-width="3"/>
+      <rect x="482" y="482" width="616" height="112" fill="none" stroke="#c9a23a" stroke-width="1.2"/>
+      ${sprig(476, 604, 160)}${sprig(1104, 472, -20)}
+      ${ruleLotus(790, 764, 120, '#c9a23a')}
+      <path d="M1000 0 H1150 L1414 300 V470Z" fill="url(#bd)"/>
+      <path d="M1150 0 H1186 L1414 258 V300Z" fill="url(#gl)"/>
+      <path d="M965 0 H1000 L1414 470 V510Z" fill="url(#gl)"/>
+      <path d="M1222 230 L1196 380 L1236 352 L1258 392 L1270 236Z" fill="#7a1f3d"/><path d="M1302 230 L1324 380 L1286 352 L1262 392 L1252 236Z" fill="#5e1730"/>
+      ${seal(1262, 168, 92)}
+      <path d="M1414 850 Q1340 930 1200 968 Q1120 988 1040 1000 H1414Z" fill="url(#bd)"/>
+      <path d="M1414 822 Q1330 912 1190 952 Q1100 978 1010 1000 H1046 Q1130 986 1206 966 Q1346 926 1414 852Z" fill="url(#gl)"/>
+      ${sprig(1330, 690, 200)}
+      ${books(40, 838, ['#c45c7c', '#f2c9d4', '#9b2c50'])}
+      ${cup(296, 840)}
+      ${bouquet(120, 760, '#f4a7bb', '#f5c542', 1.15)}
+      ${bouquet(210, 690, '#ffffff', '#f5c542', 0.9)}
+      ${[[150, 120], [1320, 640], [640, 930], [420, 300]].map(([x, y]) => star(x, y, 9, '#e3c25e')).join('')}`),
+    stickers: [],
+  },
   // ------------------------------------------------------------------ mẫu tranh vẽ (ảnh nền)
   ...[
     pic('ong-mat', 'Ong mật', [1, 2], { area: [480, 1050], top: 150, bottom: 680, footY: 718, signX: 575, signW: 280, ink: '#6b3d12', title: ['#6b3d12', '#fde68a', 100], name: ['#d9480f', '#fff3c4'],

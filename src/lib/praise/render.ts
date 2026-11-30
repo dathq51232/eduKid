@@ -24,15 +24,22 @@ export type LetterData = {
   photo?: LetterPhoto | null;
 };
 
-const F = { baloo: 'PraiseBaloo', oswald: 'PraiseOswald', script: 'PraiseScript' };
+const F = { baloo: 'PraiseBaloo', oswald: 'PraiseOswald', script: 'PraiseScript', serif: 'PraiseSerif', hand: 'PraiseHand', ball: 'PraiseBall' };
 /** Tên phông dùng khi vẽ (có phông dự phòng nếu chưa tải được) */
-export const FF = { baloo: 'PraiseBaloo, sans-serif', oswald: 'PraiseOswald, sans-serif', script: 'PraiseScript, cursive' };
+export const FF = {
+  baloo: 'PraiseBaloo, sans-serif', oswald: 'PraiseOswald, sans-serif', script: 'PraiseScript, cursive',
+  // mẫu thẻ ngang (Vinh danh, Hồng đô): Playfair Display (chữ có chân), Great Vibes (viết tay hoa mỹ), Playball (chữ Vinh danh)
+  serif: 'PraiseSerif, "Times New Roman", serif', hand: 'PraiseHand, cursive', ball: 'PraiseBall, cursive',
+};
 const RANGE_LATIN = 'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD';
 const RANGE_VI = 'U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB';
-const FONT_FILES: [family: string, file: string, weight: string][] = [
+const FONT_FILES: [family: string, file: string, weight: string, style?: 'italic'][] = [
   [F.baloo, 'baloo-2', '600'], [F.baloo, 'baloo-2', '700'], [F.baloo, 'baloo-2', '800'],
   [F.oswald, 'oswald', '500'], [F.oswald, 'oswald', '600'],
   [F.script, 'dancing-script', '600'],
+  [F.serif, 'playfair-display', '400'], [F.serif, 'playfair-display', '700'],
+  [F.serif, 'playfair-display', '400', 'italic'], [F.serif, 'playfair-display', '600', 'italic'],
+  [F.hand, 'great-vibes', '400'], [F.ball, 'playball', '400'],
 ];
 
 let fontsReady: Promise<void> | null = null;
@@ -40,10 +47,10 @@ let fontsReady: Promise<void> | null = null;
 export function loadPraiseFonts(): Promise<void> {
   if (!fontsReady) {
     fontsReady = Promise.all(
-      FONT_FILES.flatMap(([family, file, weight]) =>
+      FONT_FILES.flatMap(([family, file, weight, style = 'normal']) =>
         (['latin', 'vietnamese'] as const).map(async (sub) => {
-          const face = new FontFace(family, `url(/fonts/praise/${file}-${sub}-${weight}-normal.woff2) format('woff2')`, {
-            weight, unicodeRange: sub === 'latin' ? RANGE_LATIN : RANGE_VI,
+          const face = new FontFace(family, `url(/fonts/praise/${file}-${sub}-${weight}-${style}.woff2) format('woff2')`, {
+            weight, style, unicodeRange: sub === 'latin' ? RANGE_LATIN : RANGE_VI,
           });
           await face.load();
           document.fonts.add(face);
@@ -132,6 +139,8 @@ function ringText(ctx: Ctx, text: string, x: number, y: number, fill: string, ri
 }
 
 type Part = 'all' | 'title' | 'rest';
+/** chữ tiêu đề lớn của mẫu (mặc định THƯ KHEN) */
+const headingOf = (t: PraiseTemplate) => t.heading ?? 'THƯ KHEN';
 /** vị trí khối tiêu đề của lần vẽ gần nhất (để dời / phóng to riêng) */
 const LAY = { titleTop: 0, titleBottom: 0 };
 
@@ -160,7 +169,7 @@ function drawBody(ctx: Ctx, t: PraiseTemplate, d: LetterData, s: number, dry: bo
   const ts = t.title.size * s;
   ctx.font = `800 ${ts}px ${FF.baloo}`;
   LAY.titleTop = y;
-  if (ttl) ringText(ctx, 'THƯ KHEN', cx, y + ts * 0.55, t.title.fill, t.title.ring, 18 * s);
+  if (ttl) ringText(ctx, headingOf(t), cx, y + ts * 0.55, t.title.fill, t.title.ring, 18 * s);
   y += ts * 1.04 + (t.gap ?? 0) * s;
   LAY.titleBottom = y;
 
@@ -222,11 +231,47 @@ function drawFormalBody(ctx: Ctx, t: PraiseTemplate, d: LetterData, s: number, d
     ctx.shadowColor = 'rgba(0,0,0,.12)';
     ctx.shadowOffsetY = 4 * s;
     ctx.fillStyle = t.title.fill;
-    ctx.fillText('THƯ KHEN', cx, y + ts * 0.56);
+    ctx.fillText(headingOf(t), cx, y + ts * 0.56);
     ctx.restore();
   }
   y += ts * 1.02;
 
+  // mẫu có dòng danh hiệu (vd "HỌC SINH TIÊU BIỂU"): ruy băng / dòng chữ có nét hai bên thay cho đường kẻ hoa văn
+  if (t.sub) {
+    y += 8 * s;
+    const fs = 40 * s;
+    ctx.font = `800 ${fs}px ${FF.oswald}`;
+    const tw = ctx.measureText(t.sub.text).width;
+    const h = fs * 1.5, cy = y + h / 2;
+    if (ttl) {
+      ctx.save();
+      if (t.sub.bg) {
+        // ruy băng: thân chữ nhật + hai đuôi gấp
+        const w = tw + 90 * s, x = cx - w / 2, tail = 34 * s;
+        ctx.fillStyle = t.sub.edge ?? t.sub.bg;
+        for (const dir of [-1, 1]) {
+          const ex = dir < 0 ? x + 14 * s : x + w - 14 * s;
+          ctx.beginPath();
+          ctx.moveTo(ex, cy - h * 0.32); ctx.lineTo(ex + dir * (tail + 26 * s), cy - h * 0.32);
+          ctx.lineTo(ex + dir * 26 * s, cy + h * 0.12); ctx.lineTo(ex + dir * (tail + 26 * s), cy + h * 0.58); ctx.lineTo(ex, cy + h * 0.58);
+          ctx.closePath(); ctx.fill();
+        }
+        ctx.fillStyle = t.sub.bg;
+        ctx.beginPath(); ctx.roundRect(x, cy - h / 2, w, h, 6 * s); ctx.fill();
+        ctx.strokeStyle = t.sub.edge ?? t.accent; ctx.lineWidth = 3 * s;
+        ctx.beginPath(); ctx.roundRect(x + 7 * s, cy - h / 2 + 7 * s, w - 14 * s, h - 14 * s, 4 * s); ctx.stroke();
+      } else {
+        ctx.strokeStyle = t.accent; ctx.lineWidth = 3 * s;
+        const half = tw / 2 + 24 * s, len = 120 * s;
+        ctx.beginPath(); ctx.moveTo(cx - half - len, cy); ctx.lineTo(cx - half, cy); ctx.moveTo(cx + half, cy); ctx.lineTo(cx + half + len, cy); ctx.stroke();
+      }
+      ctx.fillStyle = t.sub.color;
+      ctx.fillText(t.sub.text, cx, cy + 2 * s);
+      ctx.restore();
+    }
+    y += h + 14 * s;
+    LAY.titleBottom = y;
+  } else {
   // đường kẻ hoa văn: hai nét thanh + hình thoi ở giữa
   y += 10 * s;
   if (ttl) {
@@ -241,6 +286,7 @@ function drawFormalBody(ctx: Ctx, t: PraiseTemplate, d: LetterData, s: number, d
   }
   y += 18 * s;
   LAY.titleBottom = y;
+  }
 
   if (t.school && d.school.trim()) lines(`600 ${46 * s}px ${FF.script}`, d.school.trim(), 46 * s, 1.3, t.ink);
   if (d.lead.trim()) { y += 4 * s; lines(`500 ${32 * s}px ${FF.oswald}`, d.lead, 32 * s, 1.35, t.ink, true); }
@@ -312,6 +358,122 @@ function drawFormalFooter(ctx: Ctx, t: PraiseTemplate, d: LetterData) {
   }
 }
 
+// ------------------------------------------------------------------ kiểu thẻ ngang (Vinh danh, Hồng đô)
+// Mọi dòng chữ đặt ở vị trí cố định khớp với hình trang trí của mẫu (ruy băng, khung tên, đường kẻ).
+type CardSpec = NonNullable<PraiseTemplate['card']>;
+const ROLE_FULL: Record<string, string> = { gvcn: 'Giáo viên chủ nhiệm', gvbm: 'Giáo viên bộ môn', ht: 'Hiệu trưởng' };
+const roleText = (r: string) => ROLE_FULL[r.trim().toLowerCase()] ?? r.trim();
+const cardFont = (k: CardSpec['heading']['font']) => (k === 'ball' ? FF.ball : k === 'hand' ? FF.hand : FF.serif);
+
+/** Chữ có giãn cách (canvas cũ không có letterSpacing thì vẽ thường) */
+function spaced(ctx: Ctx, text: string, x: number, y: number, px: number) {
+  const c = ctx as Ctx & { letterSpacing?: string };
+  if (px && 'letterSpacing' in c) { const old = c.letterSpacing; c.letterSpacing = `${px}px`; ctx.fillText(text, x + px / 2, y); c.letterSpacing = old; }
+  else ctx.fillText(text, x, y);
+}
+
+/** Vẽ phần chữ của mẫu thẻ ngang; part: title (trường, tiêu đề, danh hiệu) / body (lời dẫn, tên, lời khen) / sign (nơi ngày, chức vụ, ký tên) */
+function drawCard(ctx: Ctx, t: PraiseTemplate, d: LetterData, part: BlockKey, dry = false): number {
+  const c = t.card!;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  if (part === 'title') {
+    if (d.school.trim()) {
+      ctx.fillStyle = c.school.color;
+      fitFont(ctx, upper(d.school.trim()), '700', FF.serif, c.school.size, c.school.maxW);
+      if (!dry) spaced(ctx, upper(d.school.trim()), c.cx, c.school.y, 1.5);
+    }
+    const h = c.heading, text = t.heading ?? 'THƯ KHEN';
+    const fs = fitFont(ctx, text, h.weight, cardFont(h.font), h.size, 760);
+    if (!dry) {
+      ctx.save();
+      if (h.gold) {
+        // chữ vàng ánh kim: tô dải màu theo chiều đứng, viền nâu đậm, đổ bóng nhẹ
+        const g = ctx.createLinearGradient(0, h.y - fs * 0.5, 0, h.y + fs * 0.4);
+        g.addColorStop(0, '#fbe7a1'); g.addColorStop(0.45, '#d9a336'); g.addColorStop(1, '#8a5a12');
+        ctx.shadowColor = 'rgba(60,35,0,.35)'; ctx.shadowOffsetY = 4; ctx.shadowBlur = 6;
+        ctx.lineJoin = 'round'; ctx.lineWidth = 5; ctx.strokeStyle = '#6b4208';
+        ctx.strokeText(text, c.cx, h.y);
+        ctx.shadowColor = 'transparent';
+        ctx.fillStyle = g;
+      } else {
+        ctx.shadowColor = 'rgba(0,0,0,.12)'; ctx.shadowOffsetY = 3;
+        ctx.fillStyle = h.color;
+      }
+      ctx.fillText(text, c.cx, h.y);
+      ctx.restore();
+    }
+    if (t.sub && c.sub) {
+      ctx.fillStyle = c.sub.color;
+      fitFont(ctx, t.sub.text, c.sub.weight, FF.serif, c.sub.size, c.sub.maxW);
+      if (!dry) spaced(ctx, t.sub.text, c.cx, c.sub.y, c.sub.spacing);
+    }
+    return c.sub?.y ?? h.y;
+  }
+  if (part === 'body') {
+    let y = c.lead.y;
+    if (d.lead.trim()) {
+      ctx.fillStyle = c.lead.color;
+      fitFont(ctx, d.lead.trim(), c.lead.weight, FF.serif, c.lead.size, c.lines.maxW);
+      if (!dry) ctx.fillText(d.lead.trim(), c.cx, y);
+    }
+    // tên học sinh: một dòng, tự thu nhỏ cho vừa khung
+    const n = c.name, name = d.name.trim();
+    ctx.fillStyle = n.color;
+    fitFont(ctx, name, n.weight, cardFont(n.font), n.size, n.maxW);
+    if (!dry) ctx.fillText(name, c.cx, n.y);
+    // lời khen (+ dòng riêng) tối đa 2 dòng, rồi lời chúc
+    y = c.lines.y;
+    const L = c.lines;
+    const say = (text: string, color: string) => {
+      ctx.font = `600 ${L.size}px ${FF.script}`;
+      let ls = wrapLines(ctx, text, L.maxW);
+      let fs = L.size;
+      while (ls.length > 2 && fs > 22) { fs -= 1; ctx.font = `600 ${fs}px ${FF.script}`; ls = wrapLines(ctx, text, L.maxW); }
+      for (const l of ls) { if (!dry) { ctx.fillStyle = color; ctx.fillText(l, c.cx, y); } y += fs * 1.32; }
+    };
+    const why = [d.reason.trim(), d.extra.trim()].filter(Boolean).join('. ');
+    if (why) say(why, L.color);
+    if (d.wish.trim()) say(d.wish.trim(), L.wish);
+    return y;
+  }
+  // khối ký tên (cột phải)
+  const S = c.sign;
+  let y = S.y;
+  ctx.fillStyle = S.color;
+  const pd = [d.className.trim() ? `Lớp ${d.className.trim()}` : '', d.placeDate.trim()].filter(Boolean).join(' – ');
+  if (pd) { fitFont(ctx, pd, 'italic 400', FF.serif, 22, S.w); if (!dry) ctx.fillText(pd, S.x, y - 36); }
+  if (d.role.trim()) { fitFont(ctx, roleText(d.role), 'italic 600', FF.serif, 27, S.w); if (!dry) ctx.fillText(roleText(d.role), S.x, y); }
+  y += 30;
+  if (d.signature) {
+    const im = d.signature;
+    const k = Math.min(240 / im.naturalWidth, 70 / im.naturalHeight);
+    const w = im.naturalWidth * k, h = im.naturalHeight * k;
+    if (!dry) ctx.drawImage(im, S.x - w / 2, y, w, h);
+    y += h + 26;
+  } else if (d.teacher.trim()) {
+    // chưa có ảnh chữ ký: tên viết tay thay chữ ký
+    fitFont(ctx, d.teacher.trim(), '400', FF.hand, 50, S.w);
+    if (!dry) ctx.fillText(d.teacher.trim(), S.x, y + 32);
+    y += 78;
+  }
+  if (d.teacher.trim()) { fitFont(ctx, d.teacher.trim(), S.nameFont === 'hand' ? '400' : 'italic 400', cardFont(S.nameFont), S.nameSize, S.w); if (!dry) ctx.fillText(d.teacher.trim(), S.x, y); }
+  return y + 20;
+}
+
+/** Khung 3 khối của mẫu thẻ ngang (để dời / phóng to trong trình chỉnh sửa) */
+function cardBoxes(ctx: Ctx, c: CardSpec, d: LetterData): { title: Box; body: Box; sign: Box } {
+  const t0 = (d.school.trim() ? c.school.y : c.heading.y - c.heading.size * 0.5) - 30;
+  const t1 = (c.sub?.y ?? c.heading.y + c.heading.size * 0.4) + 34;
+  const bw = Math.max(c.lines.maxW, c.name.maxW) + 20;
+  const bodyEnd = drawCard(ctx, { card: c } as PraiseTemplate, d, 'body', true);
+  return {
+    title: { x: c.cx - 400, y: t0, w: 800, h: t1 - t0 },
+    body: { x: c.cx - bw / 2, y: c.lead.y - 30, w: bw, h: Math.max(60, bodyEnd - c.lead.y + 10) },
+    sign: { x: c.sign.x - c.sign.w / 2 - 10, y: c.sign.y - 60, w: c.sign.w + 20, h: 200 },
+  };
+}
+
 /** Thu nhỏ một dòng chữ cho vừa chiều rộng */
 function fitFont(ctx: Ctx, text: string, weight: string, family: string, size: number, maxW: number) {
   let fs = size;
@@ -336,13 +498,14 @@ function withColors(t: PraiseTemplate, design?: PraiseDesign | null): PraiseTemp
 /** Khung (trước khi dời) của 3 khối có sẵn, kèm tâm để phóng to quanh tâm */
 type Box = { x: number; y: number; w: number; h: number };
 function baseBoxes(ctx: Ctx, t: PraiseTemplate, d: LetterData): { s: number; title: Box; body: Box; sign: Box } {
+  if (t.layout === 'card' && t.card) return { s: 1, ...cardBoxes(ctx, t.card, d) };
   if (t.layout === 'formal') {
     let s = 1;
     while (s > 0.6 && drawFormalBody(ctx, t, d, s, true) > FORMAL_BOTTOM) s -= 0.03;
     const end = drawFormalBody(ctx, t, d, s, true);
     const ts = t.title.size * s;
     ctx.font = `800 ${ts}px ${FF.baloo}`;
-    const tw = Math.max(ctx.measureText('THƯ KHEN').width, 460 * s) + 30;
+    const tw = Math.max(ctx.measureText(headingOf(t)).width, 460 * s) + 30;
     const [lx, rx] = t.cols ?? [320, 1094];
     return {
       s,
@@ -358,7 +521,7 @@ function baseBoxes(ctx: Ctx, t: PraiseTemplate, d: LetterData): { s: number; tit
   const [x0, x1] = t.area ?? [t.side, LETTER_W - t.side];
   const ts = t.title.size * s;
   ctx.font = `800 ${ts}px ${FF.baloo}`;
-  const tw = ctx.measureText('THƯ KHEN').width + 40;
+  const tw = ctx.measureText(headingOf(t)).width + 40;
   const cx = (x0 + x1) / 2;
   const fy = (t.footY ?? 790) - 790;
   const sw = Math.min(t.signW ?? 560, 520);
@@ -526,7 +689,9 @@ export function drawLetter(ctx: Ctx, t0: PraiseTemplate, assets: LetterAssets, d
 
   const B = baseBoxes(ctx, t, d);
   const s = B.s;
-  const parts: [BlockKey, (c: Ctx) => void][] = t.layout === 'formal'
+  const parts: [BlockKey, (c: Ctx) => void][] = t.layout === 'card' && t.card
+    ? [['title', (c) => drawCard(c, t, d, 'title')], ['body', (c) => drawCard(c, t, d, 'body')], ['sign', (c) => drawCard(c, t, d, 'sign')]]
+    : t.layout === 'formal'
     ? [['title', (c) => drawFormalBody(c, t, d, s, false, 'title')], ['body', (c) => drawFormalBody(c, t, d, s, false, 'rest')], ['sign', (c) => drawFormalFooter(c, t, d)]]
     : [['title', (c) => drawBody(c, t, d, s, false, 'title')], ['body', (c) => drawBody(c, t, d, s, false, 'rest')], ['sign', (c) => drawSign(c, t, d)]];
   // ảnh học sinh: chữ tự thu nhỏ / dời sang bên để không bị khung ảnh che
