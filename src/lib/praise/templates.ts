@@ -8,7 +8,7 @@ export const LETTER_H = 1000;
 
 export type PraiseTemplateId = 'ong-vang' | 'bau-troi' | 'vuon-hoa' | 'huy-chuong' | 'do-vang' | 'pastel' | 'vien-vang' | 'bong-bay' | 'song-xanh'
   | 'ong-mat' | 'giai-nhat' | 'cu-meo' | 'tot-nghiep' | 'cong-chua' | 'mu-xanh' | 'sac-mau' | 'ban-be' | 'bang-go'
-  | 'vinh-danh' | 'hong-do';
+  | 'vinh-danh' | 'hong-do' | 'ngoc-bich' | 'tim-oai' | 'la-xanh';
 
 /** Chữ trang trí cố định trên ảnh nền (thay cho chữ tiếng nước ngoài trong mẫu gốc); \n để xuống dòng */
 export type PraiseLabel = { text: string; x: number; y: number; size: number; color: string; rot?: number; font?: 'baloo' | 'oswald' | 'script'; stroke?: string };
@@ -261,6 +261,63 @@ function seal(cx: number, cy: number, r: number) {
     <circle cx="${cx}" cy="${cy}" r="${r * 0.66}" fill="#e8bf4a"/>
     ${laurelPair(cx, cy + r * 0.1, r * 0.48, '#a5781a', '#b8861f')}
     <path d="M${cx - 30} ${cy - 12} q15 -8 30 3 q15 -11 30 -3 v32 q-15 -8 -30 3 q-15 -11 -30 -3Z" fill="#7a1f3d"/><path d="M${cx} ${cy - 9} v32" stroke="#f9e29a" stroke-width="2"/>`;
+}
+/** Nền mẫu thẻ ngang dùng chung (bố cục theo thư "Vinh danh"): tên trường + nét kẻ, tiêu đề có nguyệt quế,
+ *  ruy băng danh hiệu, nét kẻ dưới lời dẫn, khung / hoa văn dưới tên, khung ảnh nguyệt quế, góc lượn, sách – bút – hoa.
+ *  cx: tâm khối chữ; photo: tâm khung ảnh (bên nào thì đồ trang trí sang bên kia). */
+type CardArtOpts = {
+  bg: [string, string, string]; deep: [string, string]; ink: string; cx: number;
+  photo?: { x: number; y: number }; laurel: boolean; ribbon: boolean; frame: boolean;
+  seal?: { x: number; y: number }; petal: string; books: [string, string, string];
+};
+function cardArt(o: CardArtOpts) {
+  const right = !o.photo || o.photo.x > 707; // ảnh bên phải → sách, bút ở góc trái
+  const cx = o.cx;
+  const corner = `<path d="M0 0 H620 Q360 40 190 150 Q80 220 0 330Z" fill="url(#dp)"/>
+      <path d="M620 0 Q362 42 192 152 Q84 222 0 332 V300 Q90 196 200 128 Q370 26 560 0Z" fill="url(#gl)"/>`;
+  // ảnh bên trái: bỏ kệ sách, sách – bút (nhường chỗ nguyệt quế tiêu đề và cột ký tên); dải lượn dưới cũng lật
+  const deco = right ? `${shelf(30, 250, o.bg[2])}${books(40, 812, o.books)}${cup(300, 812)}` : '';
+  return svg(`<defs>${GOLD_DEFS}
+      <radialGradient id="bg" cx=".55" cy=".35" r=".9"><stop offset="0" stop-color="${o.bg[0]}"/><stop offset=".6" stop-color="${o.bg[1]}"/><stop offset="1" stop-color="${o.bg[2]}"/></radialGradient>
+      <linearGradient id="dp" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${o.deep[0]}"/><stop offset="1" stop-color="${o.deep[1]}"/></linearGradient>
+      <linearGradient id="gl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b8861f"/><stop offset=".5" stop-color="#f9e29a"/><stop offset="1" stop-color="#c8952a"/></linearGradient>
+      <linearGradient id="rb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${o.deep[0]}"/><stop offset="1" stop-color="${o.deep[1]}"/></linearGradient></defs>
+    <rect width="1414" height="1000" fill="url(#bg)"/>
+    ${[[180, 160, 140], [1180, 120, 120], [420, 760, 110]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" opacity=".45"/>`).join('')}
+    <path d="M${right ? '470 30 H1384 V700' : '944 30 H30 V700'}" fill="none" stroke="url(#gl)" stroke-width="3"/>
+    ${right ? corner : `<g transform="translate(1414 0) scale(-1 1)">${corner}</g>`}
+    ${right ? deco : `<g transform="translate(1414 0) scale(-1 1)">${deco}</g>`}
+    ${ruleHeart(cx, 94, 150, o.ink)}
+    ${o.laurel ? `${laurelPair(cx, 235, 360, '#b8892a', '#e3c25e')}${crown(cx + 155, 112, 0.5)}` : ''}
+    ${o.ribbon
+      ? `<path d="M${cx - 342} 326 L${cx - 280} 326 L${cx - 298} 362 L${cx - 280} 398 L${cx - 342} 398 L${cx - 322} 362Z" fill="${o.deep[1]}"/><path d="M${cx + 342} 326 L${cx + 280} 326 L${cx + 298} 362 L${cx + 280} 398 L${cx + 342} 398 L${cx + 322} 362Z" fill="${o.deep[1]}"/>
+         <path d="M${cx - 295} 318 Q${cx} 300 ${cx + 295} 318 V406 Q${cx} 388 ${cx - 295} 406Z" fill="url(#rb)" stroke="url(#gl)" stroke-width="4"/>`
+      : ruleLotus(cx, 378, 170, '#c9a23a')}
+    ${ruleHeart(cx, 486, 120, o.ink)}
+    ${o.frame
+      ? `<rect x="${cx - 320}" y="500" width="640" height="122" fill="#fff" fill-opacity=".55" stroke="url(#gl)" stroke-width="3"/><rect x="${cx - 308}" y="512" width="616" height="98" fill="none" stroke="#c9a23a" stroke-width="1.2"/>${sprig(cx - 340, 618, 160)}${sprig(cx + 340, 504, -20)}`
+      : flourish(cx, 632, '#c9a23a')}
+    ${o.photo ? `${wreath(o.photo.x, o.photo.y, 168)}${crown(o.photo.x, o.photo.y - 180, 0.75)}${bow(o.photo.x, o.photo.y + 166, o.deep[0])}` : ''}
+    ${o.seal ? seal(o.seal.x, o.seal.y, 84) : ''}
+    <g${right ? '' : ' transform="translate(1414 0) scale(-1 1)"'}><path d="M0 1000 V930 Q520 960 900 930 Q1180 905 1414 820 V1000Z" fill="url(#dp)"/>
+    <path d="M0 930 Q520 960 900 930 Q1180 905 1414 820 V850 Q1180 935 900 958 Q520 988 0 958Z" fill="url(#gl)"/></g>
+    ${bouquet(right ? 520 : 894, 905, o.petal, '#f5c542', 0.95)}
+    ${pot(right ? 1322 : 92, 900)}${bouquet(right ? 1322 : 92, 820, o.petal, '#f5c542', 0.85)}
+    ${[[cx - 190, 250], [cx + 270, 470], [cx - 230, 620], [1110, 860]].map(([x, y]) => star(x, y, 10, '#e3c25e')).join('')}`);
+}
+/** Thông số chữ mẫu thẻ ngang (khớp với cardArt cùng cx) */
+function cardSpec(cx: number, ink: string, nameColor: string, o: { gold: boolean; headingFont: 'ball' | 'serif'; subColor: string; ribbon: boolean; frame: boolean; signX: number; nameFont?: 'hand' | 'serif' }): NonNullable<PraiseTemplate['card']> {
+  const serifName = o.nameFont === 'serif';
+  return {
+    cx,
+    school: { y: 58, size: 34, color: ink, maxW: 640 },
+    heading: { y: o.headingFont === 'ball' ? 222 : 212, size: o.headingFont === 'ball' ? 150 : 120, color: nameColor, font: o.headingFont, weight: o.headingFont === 'ball' ? '400' : '700', gold: o.gold },
+    sub: { y: o.ribbon ? 362 : 330, size: o.ribbon ? 36 : 38, color: o.subColor, weight: o.ribbon ? '700' : '400', spacing: o.ribbon ? 2 : 4, maxW: 520 },
+    lead: { y: 448, size: 36, color: ink, weight: 'italic 600' },
+    name: { y: o.frame ? 562 : 555, size: serifName ? 76 : 106, color: nameColor, font: serifName ? 'serif' : 'hand', weight: serifName ? 'italic 400' : '400', maxW: o.frame ? 580 : 680 },
+    lines: { y: 684, size: 27, color: ink, wish: ink, maxW: 780 },
+    sign: { x: o.signX, y: 806, w: 360, color: ink, nameFont: 'serif', nameSize: 28 },
+  };
 }
 const GOLD_DEFS = `<radialGradient id="gold" cx=".38" cy=".32" r=".8"><stop offset="0" stop-color="#fff2b0"/><stop offset=".55" stop-color="#f7c534"/><stop offset="1" stop-color="#d49a10"/></radialGradient>`;
 function balloon(x: number, y: number, rx: number, color: string) {
@@ -540,6 +597,37 @@ export const PRAISE_TEMPLATES: PraiseTemplate[] = [
       ${bouquet(120, 760, '#f4a7bb', '#f5c542', 1.15)}
       ${bouquet(210, 690, '#ffffff', '#f5c542', 0.9)}
       ${[[150, 120], [1320, 640], [640, 930], [420, 300]].map(([x, y]) => star(x, y, 9, '#e3c25e')).join('')}`),
+    stickers: [],
+  },
+  // thẻ ngang cùng bố cục, khác màu / vị trí ảnh (12/2026)
+  {
+    id: 'ngoc-bich', style: 'Trang trọng', label: 'Ngọc bích', grades: [1, 2, 3, 4, 5], tag: 'Lớp 1 – 5', isNew: true,
+    heading: 'Vinh danh', sub: { text: 'HỌC SINH XUẤT SẮC', color: '#f6d77a' },
+    slot: { on: true, empty: 'frame', x: 178, y: 540, size: 250, border: '#d4a72c', bw: 10 },
+    ink: '#0f4c4f', title: { fill: '#b07b16', ring: '', size: 150 }, name: { fill: '#b3121f', ring: '' }, wish: '#0f4c4f',
+    top: 0, side: 0, layout: 'card', accent: '#c9a23a', school: true, signX: 0,
+    card: cardSpec(800, '#0f4c4f', '#b3121f', { gold: true, headingFont: 'ball', subColor: '#f6d77a', ribbon: true, frame: false, signX: 1150 }),
+    art: () => cardArt({ bg: ['#fbfffd', '#eef8f4', '#d8ece6'], deep: ['#167a7e', '#0b3f44'], ink: '#0f4c4f', cx: 800, photo: { x: 178, y: 540 }, laurel: true, ribbon: true, frame: false, petal: '#ffffff', books: ['#167a7e', '#c9a23a', '#7a1f3d'] }),
+    stickers: [],
+  },
+  {
+    id: 'tim-oai', style: 'Trang trọng', label: 'Tím oải hương', grades: [1, 2, 3, 4, 5], tag: 'Lớp 1 – 5', isNew: true,
+    sub: { text: 'HỌC SINH TIÊU BIỂU', color: '#4c2a7a' },
+    slot: { x: 1210, y: 560, size: 220, border: '#d4a72c', bw: 8 },
+    ink: '#3b2560', title: { fill: '#4c2a7a', ring: '', size: 120 }, name: { fill: '#4c2a7a', ring: '' }, wish: '#3b2560',
+    top: 0, side: 0, layout: 'card', accent: '#c9a23a', school: true, signX: 0,
+    card: cardSpec(760, '#3b2560', '#4c2a7a', { gold: false, headingFont: 'serif', subColor: '#4c2a7a', ribbon: false, frame: true, signX: 1060, nameFont: 'serif' }),
+    art: () => cardArt({ bg: ['#fdfbff', '#f3eefb', '#e3d8f3'], deep: ['#6d4bb0', '#3b2560'], ink: '#3b2560', cx: 760, laurel: false, ribbon: false, frame: true, seal: { x: 1250, y: 170 }, petal: '#d8c7f2', books: ['#6d4bb0', '#e3d8f3', '#3b2560'] }),
+    stickers: [],
+  },
+  {
+    id: 'la-xanh', style: 'Trang trọng', label: 'Lá xanh', grades: [1, 2, 3, 4, 5], tag: 'Lớp 1 – 5', isNew: true,
+    heading: 'Thư khen', sub: { text: 'BÉ CHĂM NGOAN', color: '#fff3c4' },
+    slot: { on: true, empty: 'frame', x: 1236, y: 540, size: 250, border: '#d4a72c', bw: 10 },
+    ink: '#1f4d33', title: { fill: '#b07b16', ring: '', size: 150 }, name: { fill: '#c2410c', ring: '' }, wish: '#1f4d33',
+    top: 0, side: 0, layout: 'card', accent: '#c9a23a', school: true, signX: 0,
+    card: cardSpec(750, '#1f4d33', '#c2410c', { gold: true, headingFont: 'ball', subColor: '#fff3c4', ribbon: true, frame: false, signX: 960 }),
+    art: () => cardArt({ bg: ['#fffef6', '#f4f8e6', '#e2eccb'], deep: ['#2f7d4f', '#17432a'], ink: '#1f4d33', cx: 750, photo: { x: 1236, y: 540 }, laurel: true, ribbon: true, frame: false, petal: '#ffd24a', books: ['#2f7d4f', '#f5b82e', '#c2410c'] }),
     stickers: [],
   },
   // ------------------------------------------------------------------ mẫu tranh vẽ (ảnh nền)

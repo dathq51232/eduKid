@@ -141,6 +141,8 @@ function ringText(ctx: Ctx, text: string, x: number, y: number, fill: string, ri
 type Part = 'all' | 'title' | 'rest';
 /** chữ tiêu đề lớn của mẫu (mặc định THƯ KHEN) */
 const headingOf = (t: PraiseTemplate) => t.heading ?? 'THƯ KHEN';
+/** tiêu đề kiểu trang trọng: chữ có chân đậm (Playfair Display) */
+const formalTitleFont = (ts: number) => `700 ${ts * 0.9}px ${FF.serif}`;
 /** vị trí khối tiêu đề của lần vẽ gần nhất (để dời / phóng to riêng) */
 const LAY = { titleTop: 0, titleBottom: 0 };
 
@@ -164,7 +166,7 @@ function drawBody(ctx: Ctx, t: PraiseTemplate, d: LetterData, s: number, dry: bo
     }
   };
 
-  if (hasSchool) lines(`600 ${46 * s}px ${FF.oswald}`, d.school, 46 * s, 1.26, t.ink, true);
+  if (hasSchool) lines(`700 ${40 * s}px ${FF.serif}`, d.school, 40 * s, 1.3, t.ink, true);
 
   const ts = t.title.size * s;
   ctx.font = `800 ${ts}px ${FF.baloo}`;
@@ -174,7 +176,7 @@ function drawBody(ctx: Ctx, t: PraiseTemplate, d: LetterData, s: number, dry: bo
   LAY.titleBottom = y;
 
   y += 12 * s;
-  if (d.lead.trim()) lines(`500 ${46 * s}px ${FF.oswald}`, d.lead, 46 * s, 1.24, t.ink, true);
+  if (d.lead.trim()) lines(`italic 600 ${42 * s}px ${FF.serif}`, d.lead, 42 * s, 1.3, t.ink);
 
   y += 14 * s;
   if (rest) {
@@ -200,8 +202,8 @@ function drawBody(ctx: Ctx, t: PraiseTemplate, d: LetterData, s: number, dry: bo
   y += ns * 1.28;
 
   if (d.extra.trim()) lines(`700 ${44 * s}px ${FF.baloo}`, d.extra, 44 * s, 1.18, t.ink);
-  if (d.reason.trim()) { y += 4 * s; lines(`500 ${44 * s}px ${FF.oswald}`, d.reason, 44 * s, 1.2, t.ink, true); }
-  if (d.wish.trim()) { y += 12 * s; lines(`600 ${35 * s}px ${FF.baloo}`, d.wish, 35 * s, 1.32, t.wish); }
+  if (d.reason.trim()) { y += 4 * s; lines(`600 ${42 * s}px ${FF.script}`, d.reason, 42 * s, 1.25, t.ink); }
+  if (d.wish.trim()) { y += 12 * s; lines(`600 ${36 * s}px ${FF.script}`, d.wish, 36 * s, 1.32, t.wish); }
   return y;
 }
 
@@ -224,7 +226,7 @@ function drawFormalBody(ctx: Ctx, t: PraiseTemplate, d: LetterData, s: number, d
   };
 
   const ts = t.title.size * s;
-  ctx.font = `800 ${ts}px ${FF.baloo}`;
+  ctx.font = formalTitleFont(ts);
   LAY.titleTop = y;
   if (ttl) {
     ctx.save();
@@ -288,14 +290,14 @@ function drawFormalBody(ctx: Ctx, t: PraiseTemplate, d: LetterData, s: number, d
   LAY.titleBottom = y;
   }
 
-  if (t.school && d.school.trim()) lines(`600 ${46 * s}px ${FF.script}`, d.school.trim(), 46 * s, 1.3, t.ink);
-  if (d.lead.trim()) { y += 4 * s; lines(`500 ${32 * s}px ${FF.oswald}`, d.lead, 32 * s, 1.35, t.ink, true); }
+  if (t.school && d.school.trim()) lines(`700 ${34 * s}px ${FF.serif}`, d.school.trim(), 34 * s, 1.35, t.ink, true);
+  if (d.lead.trim()) { y += 4 * s; lines(`italic 600 ${36 * s}px ${FF.serif}`, d.lead, 36 * s, 1.35, t.ink); }
 
   // Tên học sinh: chữ viết tay, tự thu nhỏ cho vừa một dòng, gạch chân
   const name = d.name.trim();
   let ns = 104 * s;
-  ctx.font = `600 ${ns}px ${FF.script}`;
-  while (ctx.measureText(name).width > maxW - 40 && ns > 44 * s) { ns -= 2 * s; ctx.font = `600 ${ns}px ${FF.script}`; }
+  ctx.font = `400 ${ns}px ${FF.hand}`;
+  while (ctx.measureText(name).width > maxW - 40 && ns > 44 * s) { ns -= 2 * s; ctx.font = `400 ${ns}px ${FF.hand}`; }
   const nw = ctx.measureText(name).width;
   if (rest) { ctx.fillStyle = t.name.fill; ctx.fillText(name, cx, y + ns * 0.62); }
   y += ns * 1.18;
@@ -310,8 +312,8 @@ function drawFormalBody(ctx: Ctx, t: PraiseTemplate, d: LetterData, s: number, d
   }
   y += 16 * s;
 
-  if (d.extra.trim()) lines(`700 ${38 * s}px ${FF.baloo}`, d.extra, 38 * s, 1.22, t.ink);
-  if (d.reason.trim()) lines(`600 ${37 * s}px ${FF.baloo}`, d.reason, 37 * s, 1.28, t.ink);
+  if (d.extra.trim()) lines(`600 ${36 * s}px ${FF.script}`, d.extra, 38 * s, 1.22, t.ink);
+  if (d.reason.trim()) lines(`600 ${36 * s}px ${FF.script}`, d.reason, 36 * s, 1.3, t.ink);
   if (d.wish.trim()) { y += 6 * s; lines(`600 ${39 * s}px ${FF.script}`, d.wish, 39 * s, 1.3, t.wish); }
   return y;
 }
@@ -324,7 +326,7 @@ function drawFormalFooter(ctx: Ctx, t: PraiseTemplate, d: LetterData) {
   ctx.fillStyle = t.ink;
   let ly = 812;
   if (d.className.trim()) {
-    fitFont(ctx, `Lớp ${d.className}`, '800', FF.baloo, 38, 380);
+    fitFont(ctx, `Lớp ${d.className}`, '700', FF.serif, 34, 380);
     ctx.fillText(`Lớp ${d.className}`, lx, ly);
     ly += 48;
   }
@@ -333,28 +335,38 @@ function drawFormalFooter(ctx: Ctx, t: PraiseTemplate, d: LetterData) {
     const cut = pd.indexOf(', ');
     const parts = cut > 0 ? [pd.slice(0, cut + 1), pd.slice(cut + 2)] : [pd];
     for (const part of parts) {
-      fitFont(ctx, part, '600', FF.baloo, 28, 400);
+      fitFont(ctx, part, 'italic 400', FF.serif, 26, 400);
       ctx.fillText(part, lx, ly);
       ly += 36;
     }
   }
   let ry = 812;
   if (d.closing.trim()) {
-    fitFont(ctx, upper(d.closing), '800', FF.baloo, 30, 480);
-    ctx.fillText(upper(d.closing), rx, ry);
-    ry += 44;
+    fitFont(ctx, d.closing.trim(), 'italic 600', FF.serif, 30, 480);
+    ctx.fillText(d.closing.trim(), rx, ry);
+    ry += 40;
   }
-  const who = [d.role.trim(), d.teacher.trim()].filter(Boolean).join(': ');
+  // chức vụ (chữ nghiêng) → chữ ký (ảnh, hoặc tên viết tay) → họ tên
+  signStack(ctx, d, rx, ry, 460, true);
+}
+
+/** Khối ký tên chung: "Giáo viên chủ nhiệm" (nghiêng) → chữ ký → họ tên. y = dòng chức vụ. */
+/** compact: chỗ thấp (mẫu trang trọng) — chưa có ảnh chữ ký thì chỉ ghi tên viết tay, không thêm dòng họ tên in */
+function signStack(ctx: Ctx, d: LetterData, x: number, y: number, maxW: number, compact = false) {
+  if (d.role.trim()) { fitFont(ctx, roleText(d.role), 'italic 600', FF.serif, 28, maxW); ctx.fillText(roleText(d.role), x, y); }
+  const name = d.teacher.trim();
   if (d.signature) {
     const im = d.signature;
-    const k = Math.min(260 / im.naturalWidth, 70 / im.naturalHeight);
+    const k = Math.min(Math.min(260, maxW) / im.naturalWidth, 64 / im.naturalHeight);
     const w = im.naturalWidth * k, h = im.naturalHeight * k;
-    ctx.drawImage(im, rx - w / 2, ry + 4, w, h);
-    ry += h + 26;
-    if (who) { fitFont(ctx, who, '700', FF.baloo, 28, 460); ctx.fillText(who, rx, ry); }
-  } else if (who) {
-    fitFont(ctx, who, '600', FF.script, 46, 460);
-    ctx.fillText(who, rx, ry + 12);
+    ctx.drawImage(im, x - w / 2, y + 20, w, h);
+    if (name) { fitFont(ctx, name, 'italic 400', FF.serif, 28, maxW); ctx.fillText(name, x, y + 20 + h + 22); }
+  } else if (name) {
+    fitFont(ctx, name, '400', FF.hand, 48, maxW);
+    ctx.fillText(name, x, y + (compact ? 50 : 56));
+    if (compact) return;
+    fitFont(ctx, name, 'italic 400', FF.serif, 24, maxW);
+    ctx.fillText(name, x, y + 102);
   }
 }
 
@@ -504,7 +516,7 @@ function baseBoxes(ctx: Ctx, t: PraiseTemplate, d: LetterData): { s: number; tit
     while (s > 0.6 && drawFormalBody(ctx, t, d, s, true) > FORMAL_BOTTOM) s -= 0.03;
     const end = drawFormalBody(ctx, t, d, s, true);
     const ts = t.title.size * s;
-    ctx.font = `800 ${ts}px ${FF.baloo}`;
+    ctx.font = formalTitleFont(ts);
     const tw = Math.max(ctx.measureText(headingOf(t)).width, 460 * s) + 30;
     const [lx, rx] = t.cols ?? [320, 1094];
     return {
@@ -756,26 +768,10 @@ function drawSign(ctx: Ctx, t: PraiseTemplate, d: LetterData) {
   ctx.textBaseline = 'middle';
   ctx.fillStyle = t.ink;
   if (d.placeDate.trim()) {
-    fitFont(ctx, d.placeDate, '700', FF.baloo, 31, sw);
+    fitFont(ctx, d.placeDate, 'italic 400', FF.serif, 26, sw);
     ctx.fillText(d.placeDate, sx, 790 + fy);
   }
-  if (d.role.trim()) {
-    fitFont(ctx, upper(d.role), '800', FF.baloo, 31, sw);
-    ctx.fillText(upper(d.role), sx, 829 + fy);
-  }
-  if (d.signature) {
-    const im = d.signature;
-    const k = Math.min(Math.min(280, sw) / im.naturalWidth, 80 / im.naturalHeight);
-    const w = im.naturalWidth * k, h = im.naturalHeight * k;
-    ctx.drawImage(im, sx - w / 2, 884 + fy - h / 2, w, h);
-    if (d.teacher.trim()) {
-      fitFont(ctx, d.teacher, '700', FF.baloo, 30, sw);
-      ctx.fillText(d.teacher, sx, 930 + fy);
-    }
-  } else if (d.teacher.trim()) {
-    fitFont(ctx, d.teacher, '600', FF.script, 52, Math.min(520, sw));
-    ctx.fillText(d.teacher, sx, 908 + fy);
-  }
+  signStack(ctx, d, sx, 826 + fy, Math.min(520, sw));
 }
 
 /** Tạo canvas chứa một thư với hệ số phóng (1 = 1414 × 1000 px) */
