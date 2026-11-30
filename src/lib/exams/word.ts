@@ -1,7 +1,7 @@
 // Xuất đề kiểm tra ra file Word (.doc dạng HTML — Word mở trực tiếp, "Lưu thành" .docx nếu cần).
 // Không dùng thư viện ngoài; tạo ngay trên trình duyệt, không gửi dữ liệu đi đâu.
 
-import { emojiHtml } from '../emoji-img';
+import { EMOJI_RE, emojiHtml } from '../emoji-img';
 import { PAGE_MARGIN, WORD_BASE_STYLE, nd30HeaderHtml } from '../doc-style';
 import { MUCS, MUC_DESC, MUC_NAME, partOf, totals, type ExamQuestion, type Matrix, type MatrixRow, type Muc, type Paper } from './matrix';
 
@@ -23,44 +23,72 @@ const lower = 'abcdefgh';
 const fmt = (n: number) => (Number.isInteger(n) ? String(n) : String(Math.round(n * 100) / 100).replace('.', ','));
 const BLANK = '……………';
 
-/** câu hỏi trên phiếu / đề: emoji in thành hình 3D (giống thật, in màu đẹp) */
+/** câu hỏi trên phiếu / đề: emoji in thành hình 3D (giống thật, in màu đẹp), mọi hình cùng một cỡ */
 function questionHtml(q: ExamQuestion, no: number, pts: number | null): string {
   return emojiHtml(questionHtmlRaw(q, no, pts), 30);
 }
+
+/** dòng chỉ gồm emoji (hình để đếm / so sánh) */
+const isPicLine = (l: string) => /\S/.test(l) && l.replace(EMOJI_RE, '').trim() === '';
+
+/**
+ * Đề bài sau "Câu n. (… điểm)": dòng chữ đầu đi cùng dòng tiêu đề câu; mỗi dòng hình đứng riêng một đoạn thụt lề
+ * (hình cách đều, không dính vào tiêu đề câu); các dòng chữ sau hình là đoạn thụt lề. Trả về HTML đã đóng thẻ </p>.
+ * conv: cách đổi một dòng chữ ra HTML (mặc định: thoát ký tự).
+ */
+function promptBlocks(prompt: string, conv: (s: string) => string = esc): string {
+  const lines = prompt.split('\n');
+  if (!lines.some(isPicLine)) return `${lines.map(conv).join('<br/>')}</p>`;
+  let out = '';
+  let i = 0;
+  // dòng chữ trước hàng hình đầu tiên: giữ trên dòng tiêu đề câu
+  while (i < lines.length && !isPicLine(lines[i])) { out += (i ? '<br/>' : '') + conv(lines[i]); i++; }
+  out += '</p>';
+  for (; i < lines.length; i++) {
+    const l = lines[i];
+    if (!l.trim()) continue;
+    out += isPicLine(l)
+      ? `<p class="pic">${l.trim().split(/\s+/).map((g) => [...g.matchAll(EMOJI_RE)].map((m) => m[0]).join(' ')).join('&nbsp;&nbsp;&nbsp;&nbsp;')}</p>`
+      : `<p class="indent">${conv(l)}</p>`;
+  }
+  return out;
+}
+
 function questionHtmlRaw(q: ExamQuestion, no: number, pts: number | null): string {
   const head = `<p class="q"><b>Câu ${no}.</b> ${pts == null ? '' : `<i>(${fmt(pts)} điểm)</i> `}`;
+  const pr = (conv?: (s: string) => string) => `${head}${promptBlocks(q.prompt, conv)}`;
   switch (q.type) {
     case 'single_choice':
-      return `${head}${br(q.prompt)}</p><p class="hint">Khoanh vào chữ đặt trước câu trả lời đúng:</p>`
+      return `${pr()}<p class="hint">Khoanh vào chữ đặt trước câu trả lời đúng:</p>`
         + `<table class="opts"><tr>${q.options.map((o, i) => `<td>${LETTERS[i]}. ${esc(o)}</td>`).join('')}</tr></table>`;
     case 'multiple_choice':
-      return `${head}${br(q.prompt)}</p><p class="hint">Khoanh vào chữ đặt trước các câu trả lời đúng (có thể nhiều hơn một):</p>`
+      return `${pr()}<p class="hint">Khoanh vào chữ đặt trước các câu trả lời đúng (có thể nhiều hơn một):</p>`
         + `<table class="opts"><tr>${q.options.map((o, i) => `<td>${LETTERS[i]}. ${esc(o)}</td>`).join('')}</tr></table>`;
     case 'true_false':
       return `${head}Đúng ghi Đ, sai ghi S vào ô trống:</p><p class="indent">${br(q.prompt)} &nbsp; <span class="box">&nbsp;&nbsp;&nbsp;&nbsp;</span></p>`;
     case 'true_false_table':
-      return `${head}${br(q.prompt)}</p>${/ghi Đ/.test(q.prompt) ? '' : '<p class="hint">Đúng ghi Đ, sai ghi S:</p>'}<table class="grid" border="1" cellspacing="0" cellpadding="4">`
+      return `${pr()}${/ghi Đ/.test(q.prompt) ? '' : '<p class="hint">Đúng ghi Đ, sai ghi S:</p>'}<table class="grid" border="1" cellspacing="0" cellpadding="4">`
         + (q.statements ?? []).map((st) => `<tr><td>${esc(st)}</td><td class="tf">&nbsp;</td></tr>`).join('') + '</table>';
     case 'fill_blanks':
-      return `${head}${br(q.prompt)}</p>` + (q.blanks ?? []).map((l) => `<p class="indent">${esc(l).replace(/\{\}/g, BLANK)}</p>`).join('');
+      return `${pr()}` + (q.blanks ?? []).map((l) => `<p class="indent">${esc(l).replace(/\{\}/g, BLANK)}</p>`).join('');
     case 'grouping':
-      return `${head}${br(q.prompt)}</p><p class="hint">Viết số thứ tự của mỗi thẻ vào đúng nhóm:</p>`
+      return `${pr()}<p class="hint">Viết số thứ tự của mỗi thẻ vào đúng nhóm:</p>`
         + `<p class="indent">${(q.left ?? []).map((t, i) => `${i + 1}. ${esc(t)}`).join(' &nbsp;&nbsp; ')}</p>`
         + `<table class="grid" border="1" cellspacing="0" cellpadding="4"><tr>${q.options.map((b) => `<th>${esc(b)}</th>`).join('')}</tr>`
         + `<tr>${q.options.map(() => '<td class="gap">&nbsp;<br>&nbsp;</td>').join('')}</tr></table>`;
     case 'pair_grid':
     case 'matching':
-      return `${head}${br(q.prompt)}</p><p class="hint">Nối mỗi ý ở cột trái với ý phù hợp ở cột phải:</p><table class="grid" border="1" cellspacing="0" cellpadding="4">`
+      return `${pr()}<p class="hint">Nối mỗi ý ở cột trái với ý phù hợp ở cột phải:</p><table class="grid" border="1" cellspacing="0" cellpadding="4">`
         + Array.from({ length: Math.max(q.left?.length ?? 0, q.options.length) }, (_, i) =>
           `<tr><td>${q.left?.[i] != null ? `${i + 1}. ${esc(q.left[i])}` : ''}</td><td class="gap">&nbsp;</td><td>${q.options[i] != null ? `${lower[i]}. ${esc(q.options[i])}` : ''}</td></tr>`).join('')
         + '</table>';
     case 'ordering':
-      return `${head}${br(q.prompt)}</p><p class="hint">Sắp xếp theo thứ tự đúng (ghi số thứ tự vào ô):</p>`
+      return `${pr()}<p class="hint">Sắp xếp theo thứ tự đúng (ghi số thứ tự vào ô):</p>`
         + `<p class="indent">${q.options.map((o) => `<span class="box">&nbsp;&nbsp;&nbsp;</span> ${esc(o)}`).join(' &nbsp;&nbsp; ')}</p>`;
     case 'fill_blank':
     default: {
-      const p = q.prompt.includes('___') || q.prompt.includes('…') ? br(q.prompt).replace(/_{3,}/g, BLANK) : br(q.prompt);
-      return `${head}${p}</p><p class="indent">Trả lời: ${BLANK}${BLANK}${BLANK}</p>`;
+      const conv = (l: string) => esc(l).replace(/_{3,}/g, BLANK);
+      return `${pr(conv)}<p class="indent">Trả lời: ${BLANK}${BLANK}${BLANK}</p>`;
     }
   }
 }

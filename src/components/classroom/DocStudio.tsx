@@ -17,6 +17,7 @@ import { checkText, fixInline, fixRows, fixText, type Issue } from '@/lib/vanban
 import { buildXlsx, range, sheetName } from '@/lib/xlsx';
 import { htmlToDocx, type DocImage } from '@/lib/docx-write';
 import { readDocxFull } from '@/lib/docx-read';
+import { imageKeys, loadImages } from '@/lib/plans/images';
 import { fixLegacyText } from '@/lib/vn-legacy';
 import { readXlsxAll, type Sheet } from '@/lib/xlsx-read';
 import { asciiFilename } from '@/lib/filename';
@@ -130,7 +131,9 @@ function normalizeHtml(html: string): { html: string; fixed: number } {
     ['style', 'class', 'align'].forEach((a) => b.removeAttribute(a));
     let style: string;
     if (b.closest('td, th')) style = P_CELL;
-    else if (b.querySelector('img') && !t) style = 'margin:6pt 0;text-align:center';
+    // hàng hình đếm của đề / phiếu (hình 3D nhỏ của app): giữ thụt lề như dòng đề bài; hình lớn khác: căn giữa
+    else if (b.querySelector('img') && !t) style = [...b.querySelectorAll('img')].every((im) => /^\/emoji\//.test(im.getAttribute('data-img') ?? ''))
+      ? 'margin:4pt 0 4pt 18pt' : 'margin:6pt 0;text-align:center';
     else {
       // IN HOA, ngắn → đề mục; đề mục đầu tiên của văn bản (tiêu đề) căn giữa
       const caps = t.length <= 90 && /\p{L}/u.test(t) && t === t.toLocaleUpperCase('vi');
@@ -279,8 +282,12 @@ export default function DocStudio({ teacher, className, classId, students }: { t
     setTab('file');
     setFlash(`Đã mở “${title}” — bấm vào chữ trên trang để sửa như Word, rồi In / PDF hoặc Tải Word.`);
   };
-  const saveWord = (h: string, s: PageSetup, file: string, title: string, images: Map<string, DocImage> = new Map()) => {
-    download(htmlToDocx(`<html><body>${bodyOf(h)}</body></html>`, images, { title, fontSize: s.fontSize, deco: s }), `${file}.docx`, DOCX);
+  const saveWord = async (h: string, s: PageSetup, file: string, title: string, images: Map<string, DocImage> = new Map()) => {
+    // hình có sẵn trong app (hình đếm 3D của đề / phiếu "/emoji/…") chưa có nội dung: tải về rồi nhúng, kẻo file Word mất hình
+    const missing = imageKeys(h).filter((k) => k.startsWith('/') && !images.has(k));
+    const all = new Map(images);
+    if (missing.length) for (const [k, v] of await loadImages(missing)) all.set(k, v);
+    download(htmlToDocx(`<html><body>${bodyOf(h)}</body></html>`, all, { title, fontSize: s.fontSize, deco: s }), `${file}.docx`, DOCX);
     setFlash('Đã tải file Word — mở bằng Word để ký, đóng dấu hoặc sửa tiếp.');
   };
   const saveExcel = (w: Extract<Work, { kind: 'sheet' }>) => {

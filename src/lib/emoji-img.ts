@@ -33,6 +33,6 @@ export function splitEmoji(text: string): { t: string; src?: string }[] {
 export function emojiHtml(html: string, size = 28): string {
   return html.replace(EMOJI_RE, (e) => {
     const src = emojiSrc(e);
-    return src ? `<img data-img="${src}" src="${src}" width="${size}" height="${size}" alt="${e}" style="vertical-align:middle" />` : e;
+    return src ? `<img data-img="${src}" src="${src}" width="${size}" height="${size}" alt="${e}" style="display:inline-block;vertical-align:middle;margin:0 1px" />` : e;
   });
 }
