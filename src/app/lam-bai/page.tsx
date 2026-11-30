@@ -9,10 +9,10 @@
 // - Đồng hồ tạm dừng khi đang nghe đọc đề, khi mở hộp thoại hoặc khi chuyển sang ứng dụng/tab khác.
 // - Kết thúc: tính tổng thời gian, số câu đúng, điểm và điểm tích luỹ rồi chuyển sang trang kết quả.
 
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { AlarmClock, ArrowLeft, ArrowRight, Check, Clock, Dices, Flag, House, Lightbulb, Minus, Play, Plus, RefreshCw, Settings2, SkipForward, Sparkles, Star, Timer, Volume2, VolumeX, X } from 'lucide-react';
+import { AlarmClock, ArrowLeft, ArrowRight, BookOpen, Check, ChevronDown, ChevronRight, CircleHelp, ClipboardList, Clock, Dices, Flag, House, Info, Lightbulb, Minus, Play, Plus, RefreshCw, SkipForward, SlidersHorizontal, Sparkles, Star, Timer, Trophy, Volume1, Volume2, VolumeX, X, Zap } from 'lucide-react';
 import { LogoMark, BrandWord } from '@/components/brand/BrandLogo';
 import MiloMascot from '@/components/mascot/MiloMascot';
 import { QuizBackdrop, QuizSideProps, StudentPill } from '@/components/learn/QuizScene';
@@ -54,6 +54,7 @@ import '@/styles/learn.css';
 import '@/styles/lesson.css';
 import '@/styles/level.css';
 import '@/styles/qz.css';
+import '@/styles/rdy.css';
 import '@/styles/muc.css';
 import '@/styles/nav.css';
 import '@/styles/points.css';
@@ -160,6 +161,15 @@ function LamBaiContent() {
   const [timeSet, setTimeSet] = useState<TimeSetting>({ scale: 1 });
   useEffect(() => setTimeSet(readTimeSetting()), []);
   const chooseTime = (t: TimeSetting) => setTimeSet(saveTimeSetting(t));
+  // Phần tuỳ chỉnh ở màn hình chuẩn bị: mở sẵn, em thu gọn thì nhớ cho lần sau
+  const [setOpen, setSetOpen] = useState(true);
+  useEffect(() => {
+    try { if (window.localStorage.getItem('educhain-rdy-open') === '0') setSetOpen(false); } catch { /* bỏ qua */ }
+  }, []);
+  const toggleSetOpen = () => setSetOpen((v) => {
+    try { window.localStorage.setItem('educhain-rdy-open', v ? '0' : '1'); } catch { /* bỏ qua */ }
+    return !v;
+  });
   const baseOrder = useMemo<Question[]>(() => {
     const lim = applyTime(rawOrder.map((x) => x.timeLimit), timeSet);
     return rawOrder.map((x, i) => ({ ...x, timeLimit: lim[i] }));
@@ -572,168 +582,201 @@ function LamBaiContent() {
   if (phase === 'intro') {
     const rank = rankFor(startTotal);
     const activeSoundLabel = TIMER_SOUND_MODES.find((m) => m.id === timerSound)?.label ?? '10 giây cuối';
+    const totalMin = Math.max(1, Math.round(totalLimitSec / 60));
+    const start = () => {
+      if (soundEnabled) playSound('tick'); // mở khoá âm thanh trên iPad/Safari
+      setPhase('quiz');
+    };
+    const mucIcon = ['🌱', '⭐', '👑'];
+    const countHint = (n: number) => (n === DEFAULT_COUNT ? 'Bộ chuẩn' : n >= 30 ? 'Bộ dài, như đề ôn thi' : n >= 20 ? 'Luyện nhiều' : 'Luyện thêm');
+    const soundIcon = (id: TimerSoundMode) => (id === 'off' ? <VolumeX size={22} aria-hidden="true" /> : id === 'every' ? <Volume2 size={22} aria-hidden="true" /> : <Volume1 size={22} aria-hidden="true" />);
+    const levelsInSet = LEVEL_LIST.map((lv) => ({ lv, n: order.filter((x) => x.level === lv).length })).filter((x) => x.n > 0);
+    const knowledge = knowledgeFor(lessonId);
+    const summary: [ReactNode, string, string][] = [
+      [<BookOpen key="b" size={18} />, 'Bài', lesson.title],
+      [<Star key="s" size={18} />, 'Mức độ', MUC[muc].name],
+      [<CircleHelp key="c" size={18} />, 'Số câu hỏi', `${order.length} câu`],
+      [<Clock key="t" size={18} />, 'Thời gian', `${formatDuration(totalLimitSec * 1000)}${'scale' in timeSet && timeSet.scale === 1 ? ' (gợi ý)' : ''}`],
+      [<Volume2 key="v" size={18} />, 'Âm thanh', activeSoundLabel],
+      [<Trophy key="p" size={18} />, 'Điểm em đang có', `${rank.icon} ${startTotal}`],
+    ];
     return (
       <>
         <LearnHeader />
         <LessonDecor subject={subjectCode} animate={motion} />
-        <main className="learn-main">
-          <Link href={backHref} className="back-link">
-            <ArrowLeft size={20} aria-hidden="true" /> Danh sách bài
+        <main className="learn-main rdy">
+          <Link href={backHref} className="rdy-back">
+            <ArrowLeft size={18} aria-hidden="true" /> Danh sách bài
           </Link>
-          <section className="intro-card">
-            <div className="intro-hero-top">
-              <div className="intro-hero-copy">
-                <p className="lesson-tag">Lớp {grade} · {lesson.title}</p>
-                <h1>Sẵn sàng chưa nào?</h1>
-                <ul className="intro-facts">
-                  <li><strong>{order.length}</strong> câu hỏi</li>
-                  <li className="intro-time">
-                    <Clock size={18} aria-hidden="true" /> tối đa <strong>{formatDuration(totalLimitSec * 1000)}</strong>
-                    <span className="intro-time-step">
-                      <button type="button" onClick={() => chooseTime({ minutes: Math.ceil(totalLimitSec / 60) - 1 })} disabled={totalLimitSec <= 60} aria-label="Bớt 1 phút" title="Bớt 1 phút"><Minus aria-hidden="true" /></button>
-                      <button type="button" onClick={() => chooseTime({ minutes: Math.floor(totalLimitSec / 60) + 1 })} disabled={totalLimitSec >= MAX_MINUTES * 60} aria-label="Thêm 1 phút" title="Thêm 1 phút"><Plus aria-hidden="true" /></button>
-                    </span>
-                  </li>
-                  <li>🎯 Mức: <strong>{MUC[muc].name}</strong></li>
-                  <li>{rank.icon} Em đang có <strong>{startTotal}</strong> điểm</li>
-                </ul>
-                <div className="intro-primary-actions">
-                  <button
-                    type="button"
-                    className="button button-yellow intro-start"
-                    onClick={() => {
-                      if (soundEnabled) playSound('tick'); // mở khoá âm thanh trên iPad/Safari
-                      setPhase('quiz');
-                    }}
-                  >
-                    <Play size={20} aria-hidden="true" /> Bắt đầu làm bài ngay
-                  </button>
-                  <button type="button" className="button button-practice" onClick={() => router.replace(newSetHref(muc))}>
-                    <Dices size={20} aria-hidden="true" /> Đổi bộ đề
-                  </button>
-                </div>
-              </div>
-              <div className="intro-hero-milo" aria-hidden="true">
-                <MiloMascot variant={milo} size={112} />
+
+          {/* Thẻ chào: tên bài, tóm tắt nhanh, nút bắt đầu */}
+          <section className="rdy-hero">
+            <div className="rdy-hero-copy">
+              <p className="rdy-crumb"><span>Lớp {grade}</span> <ChevronRight size={14} aria-hidden="true" /> <span className="rdy-crumb-t">{lesson.title}</span></p>
+              <h1>Sẵn sàng chưa nào? <Sparkles className="rdy-spark" aria-hidden="true" /></h1>
+              <p className="rdy-lead">Chọn mức độ, số câu và tuỳ chỉnh theo ý thích để bắt đầu luyện tập ngay!</p>
+              <ul className="rdy-chips">
+                <li><CircleHelp size={18} aria-hidden="true" /> {order.length} câu hỏi</li>
+                <li><Clock size={18} aria-hidden="true" /> Tối đa {formatDuration(totalLimitSec * 1000)}</li>
+                <li><Star size={18} aria-hidden="true" /> Mức: {MUC[muc].name}</li>
+              </ul>
+              <div className="rdy-actions">
+                <button type="button" className="rdy-start" onClick={start}>
+                  <Play size={20} aria-hidden="true" /> Bắt đầu làm bài ngay
+                </button>
+                <button type="button" className="rdy-ghost" onClick={() => router.replace(newSetHref(muc))}>
+                  <Dices size={20} aria-hidden="true" /> Đổi bộ đề
+                </button>
               </div>
             </div>
+            <div className="rdy-hero-milo" aria-hidden="true">
+              <MiloMascot variant={milo} size={150} />
+            </div>
+          </section>
 
-            {knowledgeFor(lessonId) && <KnowledgeCard knowledge={knowledgeFor(lessonId)!} />}
+          {knowledge && <KnowledgeCard knowledge={knowledge} />}
 
-            <details className="intro-settings">
-              <summary className="intro-settings-summary">
-                <Settings2 size={20} aria-hidden="true" />
-                <div>
-                  <strong>Tuỳ chỉnh Mức độ, Số câu, Thời gian, Âm thanh đồng hồ &amp; Cách tính điểm</strong>
-                  <small>Đang bật: Mức {MUC[muc].name} · {order.length} câu · Thời gian: {timeLabel(timeSet)} · Âm thanh: {activeSoundLabel} · +{SPEED_BONUS} điểm thưởng làm nhanh</small>
-                </div>
-              </summary>
-              <div className="intro-settings-body">
-                <div className="set-panel">
-                  <p className="set-panel-title">Chọn mức độ</p>
-                  <div className="muc-picker" role="radiogroup" aria-label="Mức độ của bộ câu hỏi">
-                    {MUC_LIST.map((m) => (
-                      <button
-                        key={m}
-                        type="button"
-                        role="radio"
-                        aria-checked={(!seed && m === 1) || (!!seed && m === muc)}
-                        className={`muc-option is-m${m}`}
-                        onClick={() => {
-                          saveMucLesson(lessonId, m);
-                          router.replace(newSetHref(m));
-                        }}
-                      >
+          {/* Thanh mở / thu gọn phần tuỳ chỉnh */}
+          <button type="button" className="rdy-bar" aria-expanded={setOpen} aria-controls="rdy-settings" onClick={() => toggleSetOpen()}>
+            <span className="rdy-bar-icon"><SlidersHorizontal size={20} aria-hidden="true" /></span>
+            <span className="rdy-bar-text">
+              <strong>Tuỳ chỉnh mức độ, số câu, thời gian, âm thanh &amp; cách tính điểm</strong>
+              <small>{setOpen ? 'Điều chỉnh linh hoạt để phù hợp với mục tiêu luyện tập của em.' : `Đang chọn: ${MUC[muc].name} · ${order.length} câu · ${timeLabel(timeSet)} · ${activeSoundLabel}`}</small>
+            </span>
+            <span className="rdy-bar-btn">{setOpen ? 'Thu gọn' : 'Mở ra'} <ChevronDown size={16} aria-hidden="true" className={setOpen ? 'is-up' : ''} /></span>
+          </button>
+
+          {setOpen && (
+            <div className="rdy-grid" id="rdy-settings">
+              <div className="rdy-steps">
+                <section className="rdy-step">
+                  <h2><b>1</b> Chọn mức độ</h2>
+                  <div className="rdy-levels" role="radiogroup" aria-label="Mức độ của bộ câu hỏi">
+                    {MUC_LIST.map((m, i) => (
+                      <button key={m} type="button" role="radio" aria-checked={(!seed && m === 1) || (!!seed && m === muc)} className={`rdy-opt rdy-level is-m${m}`}
+                        onClick={() => { saveMucLesson(lessonId, m); router.replace(newSetHref(m)); }}>
+                        <span className="rdy-opt-icon" aria-hidden="true">{mucIcon[i]}</span>
                         <strong>{MUC[m].name}</strong>
                         <small>{MUC[m].describe}</small>
+                        <span className="rdy-stars" aria-label={`${m} sao`}>{'★'.repeat(m)}</span>
                       </button>
                     ))}
                   </div>
-                  <div className="set-actions">
-                    <button type="button" className="button button-practice" onClick={() => router.replace(newSetHref(muc))}>
-                      <Dices size={20} aria-hidden="true" /> Đổi bộ câu hỏi
+                  {seed && !practice && (
+                    <button type="button" className="rdy-link" onClick={() => { saveMucLesson(lessonId, null); router.replace(originalHref); }}>
+                      Về bộ câu gốc của bài
                     </button>
-                    {seed && !practice && (
-                      <button type="button" className="button button-white" onClick={() => { saveMucLesson(lessonId, null); router.replace(originalHref); }}>
-                        Về bộ câu gốc
-                      </button>
-                    )}
-                  </div>
-                  <p className="intro-seed">
-                    {seed ? <>Đang dùng: <strong>bộ câu mới, mức {MUC[muc].name}</strong>. Bấm “Đổi bộ câu hỏi” để lấy bộ khác — không trùng câu nào với bộ đang làm.</> : <>Đang dùng: <strong>bộ câu gốc của bài</strong>.</>}
-                  </p>
-                  <p className="set-panel-title">Số câu hỏi</p>
-                  <div className="muc-picker count-picker" role="radiogroup" aria-label="Số câu của bộ câu hỏi">
+                  )}
+                  {setNote && <p className="rdy-note">{setNote}</p>}
+                  {rawOrder.some((x) => x.byTeacher) && <p className="rdy-note">Bộ câu này có {rawOrder.filter((x) => x.byTeacher).length} câu thầy cô lớp em gửi cho Milo.</p>}
+                </section>
+
+                <section className="rdy-step">
+                  <h2><b>2</b> Chọn số câu hỏi</h2>
+                  <div className="rdy-counts" role="radiogroup" aria-label="Số câu của bộ câu hỏi">
                     {COUNT_LIST.map((n) => (
-                      <button key={n} type="button" role="radio" aria-checked={!!seed && n === soCau} className="muc-option"
+                      <button key={n} type="button" role="radio" aria-checked={!!seed && n === soCau} className="rdy-opt"
                         onClick={() => router.replace(newSetHref(muc, undefined, n))}>
                         <strong>{n} câu</strong>
-                        <small>{n === DEFAULT_COUNT ? 'Bộ chuẩn' : n >= 30 ? 'Bộ dài, như đề ôn thi' : 'Luyện thêm'}</small>
+                        <small>{countHint(n)}</small>
                       </button>
                     ))}
                   </div>
-                  {setNote && <p className="set-note">{setNote}</p>}
-                  {rawOrder.some((x) => x.byTeacher) && <p className="set-note">Bộ câu này có {rawOrder.filter((x) => x.byTeacher).length} câu thầy cô lớp em gửi cho Milo.</p>}
-                </div>
-                <fieldset className="time-scale">
-                  <legend><Timer size={18} aria-hidden="true" /> Thời gian làm bài</legend>
-                  <p className="time-scale-hint">Tăng thời gian nếu em cần đọc kỹ, giảm để luyện tốc độ — hoặc nhập đúng số phút theo quy định đề kiểm tra của trường. Thời gian chia cho từng câu theo độ khó.</p>
-                  <div className="time-scale-presets" role="radiogroup" aria-label="Chọn mức thời gian">
+                  {!seed && <p className="rdy-note">Đang dùng bộ câu gốc của bài ({order.length} câu). Chọn số câu để Milo soạn bộ mới.</p>}
+                </section>
+
+                <section className="rdy-step">
+                  <h2><b>3</b> Thời gian làm bài</h2>
+                  <div className="rdy-times" role="radiogroup" aria-label="Chọn mức thời gian">
                     {TIME_PRESETS.map((t) => (
-                      <button key={t.scale} type="button" role="radio" aria-checked={'scale' in timeSet && timeSet.scale === t.scale} onClick={() => chooseTime({ scale: t.scale })}>
+                      <button key={t.scale} type="button" role="radio" aria-checked={'scale' in timeSet && timeSet.scale === t.scale} className="rdy-opt" onClick={() => chooseTime({ scale: t.scale })}>
                         <strong>{t.label}</strong>
-                        <small>{formatDuration(applyTime(rawOrder.map((x) => x.timeLimit), { scale: t.scale }).reduce((a, b) => a + b, 0) * 1000)}</small>
+                        <small>≈ {Math.max(1, Math.round(applyTime(rawOrder.map((x) => x.timeLimit), { scale: t.scale }).reduce((a, b) => a + b, 0) / 60))} phút</small>
                       </button>
                     ))}
                   </div>
-                  <label className="time-scale-total">
-                    Đặt tổng thời gian
-                    <input
-                      key={totalLimitSec}
-                      type="number" inputMode="numeric" min={1} max={MAX_MINUTES}
-                      defaultValue={Math.round(totalLimitSec / 60)}
-                      aria-label="Tổng thời gian làm bài (phút)"
-                      onBlur={(e) => { const m = Number(e.target.value); if (m > 0 && m !== totalLimitSec / 60) chooseTime({ minutes: m }); }}
-                      onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
-                    />
-                    phút
-                  </label>
-                </fieldset>
-                <fieldset className="timer-sound">
-                  <legend><Volume2 size={18} aria-hidden="true" /> Âm thanh đồng hồ</legend>
-                  <div className="timer-sound-options">
+                  <div className="rdy-total">
+                    <span><Timer size={18} aria-hidden="true" /> Đặt tổng thời gian</span>
+                    <div className="rdy-stepper">
+                      <button type="button" onClick={() => chooseTime({ minutes: totalMin - 1 })} disabled={totalMin <= 1} aria-label="Bớt 1 phút"><Minus size={18} aria-hidden="true" /></button>
+                      <input
+                        key={totalLimitSec}
+                        type="number" inputMode="numeric" min={1} max={MAX_MINUTES}
+                        defaultValue={totalMin}
+                        aria-label="Tổng thời gian làm bài (phút)"
+                        onBlur={(e) => { const m = Number(e.target.value); if (m > 0 && m !== totalLimitSec / 60) chooseTime({ minutes: Math.min(MAX_MINUTES, m) }); }}
+                        onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
+                      />
+                      <button type="button" onClick={() => chooseTime({ minutes: totalMin + 1 })} disabled={totalMin >= MAX_MINUTES} aria-label="Thêm 1 phút"><Plus size={18} aria-hidden="true" /></button>
+                    </div>
+                    <span>phút</span>
+                  </div>
+                </section>
+
+                <section className="rdy-step">
+                  <h2><b>4</b> Âm thanh đồng hồ</h2>
+                  <div className="rdy-sounds" role="radiogroup" aria-label="Âm thanh đồng hồ">
                     {TIMER_SOUND_MODES.map((m) => (
-                      <label key={m.id} className="timer-sound-option">
-                        <input type="radio" name="timer-sound" value={m.id} checked={timerSound === m.id} onChange={() => chooseTimerSound(m.id)} />
-                        <span>
-                          <strong>{m.label}</strong>
-                          <small>{m.hint}</small>
-                        </span>
-                      </label>
+                      <button key={m.id} type="button" role="radio" aria-checked={timerSound === m.id} className="rdy-opt rdy-sound" onClick={() => chooseTimerSound(m.id)}>
+                        {soundIcon(m.id)}
+                        <span><strong>{m.label}</strong><small>{m.hint}</small></span>
+                      </button>
                     ))}
                   </div>
-                </fieldset>
-                <div className="level-strip" aria-label="Số câu theo cấp độ">
-                  {LEVEL_LIST.map((lv) => {
-                    const n = order.filter((x) => x.level === lv).length;
-                    if (!n) return null;
-                    return (
-                      <span key={lv} className={`level-chip is-l${lv}`}>
-                        {LEVELS[lv].code} {LEVELS[lv].name} · {n} câu · {LEVELS[lv].points} điểm/câu
-                      </span>
-                    );
-                  })}
-                </div>
-                <ol className="intro-rules">
-                  <li>Câu <strong>dễ</strong> làm trước, câu <strong>khó</strong> để cuối.</li>
-                  <li>Mỗi câu có <strong>đồng hồ đếm ngược</strong> có tiếng báo (chọn ở trên; nút 🔊 trên cùng tắt mọi âm thanh). Bấm <strong>Nghe đọc đề</strong> thì đồng hồ tạm dừng.</li>
+                </section>
+
+                <section className="rdy-step">
+                  <h2><b>5</b> Cách tính điểm</h2>
+                  <ul className="rdy-points">
+                    {levelsInSet.map(({ lv, n }) => (
+                      <li key={lv} className={`is-l${lv}`}>
+                        <Check size={16} strokeWidth={3} aria-hidden="true" /> {LEVELS[lv].code} {LEVELS[lv].name}: {n} câu · {LEVELS[lv].points} điểm/câu
+                      </li>
+                    ))}
+                    <li className="is-bonus"><Zap size={16} aria-hidden="true" /> Đúng và nhanh: +{SPEED_BONUS} điểm thưởng</li>
+                  </ul>
+                </section>
+              </div>
+
+              <aside className="rdy-side">
+                <section className="rdy-card">
+                  <h2><ClipboardList size={20} aria-hidden="true" /> Tóm tắt lựa chọn</h2>
+                  <dl className="rdy-sum">
+                    {summary.map(([icon, k, v]) => (
+                      <div key={k}><dt>{icon} {k}</dt><dd>{v}</dd></div>
+                    ))}
+                  </dl>
+                  <button type="button" className="rdy-start rdy-start-side" onClick={start}>
+                    <Play size={20} aria-hidden="true" /> Bắt đầu
+                  </button>
+                </section>
+                <section className="rdy-card rdy-tips">
+                  <h2><Lightbulb size={20} aria-hidden="true" /> Gợi ý cho em</h2>
+                  <ul>
+                    <li><Check size={16} strokeWidth={3} aria-hidden="true" /> <span>Chưa tự tin? Chọn <strong>{MUC[1].name}</strong> với {DEFAULT_COUNT} câu.</span></li>
+                    <li><Check size={16} strokeWidth={3} aria-hidden="true" /> <span>Muốn luyện tốt hơn? Chọn <strong>15–20 câu</strong>.</span></li>
+                    <li><Check size={16} strokeWidth={3} aria-hidden="true" /> <span>Thử thách bản thân? Chọn <strong>{MUC[3].name}</strong> và tăng thời gian.</span></li>
+                  </ul>
+                </section>
+              </aside>
+
+              <details className="rdy-rules">
+                <summary><Info size={18} aria-hidden="true" /> Câu dễ làm trước, câu khó để cuối. Bấm để xem luật làm bài.</summary>
+                <ol>
+                  <li>Mỗi câu có <strong>đồng hồ đếm ngược</strong> có tiếng báo; bấm <strong>Nghe đọc đề</strong> thì đồng hồ tạm dừng.</li>
                   <li>Chưa làm được? Bấm <strong>Để sau</strong>, em quay lại làm câu đó sau.</li>
-                  <li>Muốn câu khác? Bấm <strong>Đổi câu khác</strong> để lấy câu mới cùng mức độ (tối đa {MAX_SWAPS} lần mỗi bài).</li>
+                  <li>Muốn câu khác? Bấm <strong>Đổi câu khác</strong> (tối đa {MAX_SWAPS} lần mỗi bài).</li>
                   <li>Đúng và nhanh (dùng chưa tới nửa thời gian) được thưởng <strong>+{SPEED_BONUS} điểm</strong>.</li>
                 </ol>
-              </div>
-            </details>
-          </section>
+              </details>
+            </div>
+          )}
+
+          {/* Thanh bắt đầu dính đáy màn hình (điện thoại / máy tính bảng dọc) */}
+          <div className="rdy-dock">
+            <span><b>{order.length} câu</b> · {totalMin} phút · {MUC[muc].name}</span>
+            <button type="button" className="rdy-start" onClick={start}><Play size={18} aria-hidden="true" /> Bắt đầu</button>
+          </div>
         </main>
       </>
     );
