@@ -226,6 +226,7 @@ export const EMOJI_3D: Record<string, string> = {
   "🔴": 'red-circle',
   "🔵": 'blue-circle',
   "🔶": 'large-orange-diamond',
+  "🔺": 'red-triangle-pointed-up', // hình tự vẽ cùng kiểu (bộ Fluent không có)
   "🕯": 'candle',
   "🕰": 'mantelpiece-clock',
   "🕷": 'spider',

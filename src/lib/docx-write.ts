@@ -78,6 +78,11 @@ const CLASS: Record<string, { r?: RP; p?: PP }> = {
   'nd30-place': { r: { i: true, sz: 13 }, p: { jc: 'center', after: 0 } },
   role: { r: { b: true, caps: true, sz: 13 }, p: { jc: 'center' } },
   name: { r: { b: true, sz: 14 }, p: { jc: 'center' } },
+  // đề / phiếu (src/lib/exams/word.ts): câu hỏi, lời dặn, dòng thụt, hàng hình đếm
+  q: { p: { before: 8, after: 2 } },
+  hint: { r: { i: true }, p: { left: 18, before: 0, after: 2 } },
+  indent: { p: { left: 18, before: 2, after: 2 } },
+  pic: { p: { left: 18, before: 4, after: 4 } },
 };
 const TAG: Record<string, { r?: RP; p?: PP }> = {
   h1: { r: { b: true, sz: 14 }, p: { jc: 'center', before: 6, after: 2 } },

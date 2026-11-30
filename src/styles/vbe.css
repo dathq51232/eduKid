@@ -98,3 +98,5 @@
 .vbe-tick-col { font-size: 12.5px; line-height: 1.2; }
 /* hai thẻ ribbon cao bằng nhau: chuyển thẻ không làm trang nhảy */
 .vbe-ws .vbe-rbody { min-height: 129px; }
+/* hình trong trang (hình đếm của đề, hình trong file Word): nằm trên dòng chữ như Word, không xếp dọc (bỏ display:block của CSS gốc) */
+.vbe-page img { display: inline-block; vertical-align: middle; }
