@@ -195,12 +195,25 @@ const HEADS: Head[] = [
     ['quả chuối', 'chuối', 'ch'], ['cái chổi', 'chổi', 'ch'], ['chim sẻ', 'chim', 'ch']]),
   ...H('l/n', [['quả na', 'na', 'n'], ['cái nón', 'nón', 'n'], ['nước mát', 'nước', 'n'], ['nắng vàng', 'nắng', 'n'], ['lá cây', 'lá', 'l'],
     ['con lợn', 'lợn', 'l'], ['lúa chín', 'lúa', 'l'], ['lọ hoa', 'lọ', 'l']]),
+  // quy tắc chính tả: k, gh, ngh đứng trước e, ê, i; c, g, ng đứng trước các âm còn lại
+  ...H('c/k', [['con kiến', 'kiến', 'k'], ['cái kéo', 'kéo', 'k'], ['thước kẻ', 'kẻ', 'k'], ['kể chuyện', 'kể', 'k'],
+    ['con cá', 'cá', 'c'], ['bãi cỏ', 'cỏ', 'c'], ['cái cốc', 'cốc', 'c'], ['quả cam', 'cam', 'c']]),
+  ...H('g/gh', [['cái ghế', 'ghế', 'gh'], ['ghế đá', 'ghế', 'gh'], ['ghé thăm', 'ghé', 'gh'], ['con gà', 'gà', 'g'],
+    ['bàn gỗ', 'gỗ', 'g'], ['gấu bông', 'gấu', 'g'], ['gói quà', 'gói', 'g']]),
+  ...H('ng/ngh', [['củ nghệ', 'nghệ', 'ngh'], ['nghe nhạc', 'nghe', 'ngh'], ['nghỉ ngơi', 'nghỉ', 'ngh'], ['bắp ngô', 'ngô', 'ng'],
+    ['ngõ nhỏ', 'ngõ', 'ng'], ['con ngựa', 'ngựa', 'ng'], ['ngủ ngon', 'ngủ', 'ng']]),
 ];
+/** nhóm theo quy tắc chính tả (k, gh, ngh trước e, ê, i) */
+const RULE_FAM: Record<string, string> = {
+  'c/k': 'k đứng trước e, ê, i; c đứng trước các âm còn lại (a, o, ô, ơ, u, ư…)',
+  'g/gh': 'gh đứng trước e, ê, i; g đứng trước các âm còn lại',
+  'ng/ngh': 'ngh đứng trước e, ê, i; ng đứng trước các âm còn lại',
+};
 const HO = 'V1.AM.04';
 const swapOn = (h: Head, on: string) => on + h.w.slice(h.on.length);
 const wrongPhrase = (h: Head, on: string) => h.p.replace(h.w, swapOn(h, on));
 const wrongOns = (h: Head) => h.fam.filter((x) => x !== h.on);
-const famWhy = (h: Head) => `Phân biệt ${h.fam.join(' / ')}: nhớ mặt chữ của từ quen, đọc to cả cụm từ để kiểm tra nghĩa.`;
+const famWhy = (h: Head) => RULE_FAM[h.fam.join('/')] ? `Quy tắc: ${RULE_FAM[h.fam.join('/')]}.` : `Phân biệt ${h.fam.join(' / ')}: nhớ mặt chữ của từ quen, đọc to cả cụm từ để kiểm tra nghĩa.`;
 
 /** L1: Chọn cách viết đúng (2 lựa chọn) */
 const headPick: Tpl = (r, c, l) => {
@@ -223,7 +236,7 @@ const headFindWrong: Tpl = (r, c, l) => {
 };
 /** L3: Xếp vào hộp chữ đầu đúng (Hộp màu) */
 const headGroup: Tpl = (r, c, l) => {
-  const fam = r.pick(['s/x', 'ch/tr', 'l/n']).split('/');
+  const fam = r.pick(['s/x', 'ch/tr', 'l/n', 'c/k', 'g/gh', 'ng/ngh']).split('/');
   const list = HEADS.filter((h) => h.fam.join('/') === fam.join('/'));
   const items: [string, string][] = [];
   for (const on of fam) for (const h of r.sample(list.filter((x) => x.on === on), 2)) items.push([h.p.replace(h.w, `…${h.w.slice(h.on.length)}`), `chữ ${on}`]);
@@ -233,7 +246,7 @@ const headGroup: Tpl = (r, c, l) => {
 };
 /** L4: Chọn cặp chữ lần lượt điền vào hai chỗ chấm */
 const headTwo: Tpl = (r, c, l) => {
-  const fam = r.pick(['s/x', 'ch/tr', 'l/n', 'r/d/gi']);
+  const fam = r.pick(['s/x', 'ch/tr', 'l/n', 'r/d/gi', 'c/k', 'g/gh', 'ng/ngh']);
   const list = HEADS.filter((h) => h.fam.join('/') === fam);
   const [a, b] = r.sample(list, 2);
   const show = (h: Head) => h.p.replace(h.w, `…${h.w.slice(h.on.length)}`);
@@ -251,10 +264,35 @@ const headAllRight: Tpl = (r, c, l) => {
   const opts = r.shuffle(items.map((x) => x.t));
   const right = items.filter((x) => x.ok).map((x) => x.t);
   return Q.mc(`Chọn TẤT CẢ các từ ngữ viết đúng chính tả: ${opts.join(', ')}`, opts, right, meta(l, HO, 'TV.CHINHTA',
-    `Viết đúng: ${right.join(', ')}.`, 'Đọc to từng cụm, nhớ mặt chữ: r/d/gi, s/x, ch/tr, l/n.', 'am_dau'));
+    `Viết đúng: ${right.join(', ')}.`, 'Đọc to từng cụm, nhớ mặt chữ (r/d/gi, s/x, ch/tr, l/n) và quy tắc k, gh, ngh đứng trước e, ê, i.', 'am_dau'));
+};
+/** Câu văn tự soạn, mỗi câu có đúng một tiếng "dễ viết sai"; đổi chữ đầu của tiếng đó luôn ra chữ sai (không ra từ có nghĩa khác) */
+const SPELL_SENTS: [string, string, string, string][] = [
+  ['Bà nhổ cỏ ngoài vườn.', 'cỏ', 'c', 'k'], ['Bé cất cốc vào tủ.', 'cốc', 'c', 'k'], ['Mẹ mua củ nghệ ở chợ.', 'nghệ', 'ngh', 'ng'],
+  ['Em ngồi nghe cô kể chuyện.', 'nghe', 'ngh', 'ng'], ['Con gà trống gáy sáng.', 'gà', 'g', 'gh'], ['Ông ngồi trên ghế gỗ.', 'ghế', 'gh', 'g'],
+  ['Bé tô màu con kiến.', 'kiến', 'k', 'c'], ['Bạn Lan có thước kẻ mới.', 'kẻ', 'k', 'c'], ['Bé quét sân trường.', 'trường', 'tr', 'ch'],
+  ['Bé đi đôi dép mới.', 'dép', 'd', 'r'], ['Chú chó vẫy đuôi.', 'chó', 'ch', 'tr'], ['Bé ăn bắp ngô.', 'ngô', 'ng', 'ngh'],
+];
+/** đổi chữ đầu của tiếng w trong câu (chỉ thay đúng một lần, giữ chữ hoa đầu câu) */
+const wrongSent = ([s, w, on, bad]: [string, string, string, string]) => {
+  const ws = s.split(' ');
+  const k = ws.findIndex((x) => x.replace(/[.,!?]$/, '') === w);
+  if (k < 0) return s;
+  ws[k] = bad + ws[k].slice(on.length);
+  return ws.join(' ');
+};
+/** L4–L5: Câu nào có từ viết SAI chính tả? */
+const sentFindWrong: Tpl = (r, c, l) => {
+  const [bad, ...ok] = r.sample(SPELL_SENTS, 4);
+  const w = wrongSent(bad);
+  if (w === bad[0]) return null;
+  const opts = r.shuffle([w, ...ok.map((x) => x[0])]);
+  const wrongWord = `${bad[3]}${bad[1].slice(bad[2].length)}`;
+  return Q.sc('Câu nào dưới đây có từ viết SAI chính tả?', opts, w, meta(l, HO, 'TV.CHINHTA',
+    `Câu ${q(w)} viết sai ${q(wrongWord)}, phải viết ${q(bad[1])}: ${q(bad[0])}`, 'Đọc chậm từng tiếng trong câu, chú ý chữ đầu: c/k, g/gh, ng/ngh, ch/tr, r/d.', 'am_dau'));
 };
 export const TV1_AM_DAU: TplPool = {
-  1: [headPick], 2: [headFill, headPick], 3: [headFindWrong, headGroup], 4: [headTwo, headGroup], 5: [headAllRight, headTwo],
+  1: [headPick], 2: [headFill, headPick], 3: [headFindWrong, headGroup], 4: [headTwo, headGroup, sentFindWrong], 5: [headAllRight, headTwo, sentFindWrong],
 };
 
 // =========================================================================================
@@ -354,4 +392,4 @@ export const TV1_TUC_NGU: TplPool = {
 };
 
 /** Dùng trong kiểm tra: mọi tiếng của ngữ liệu đều phân tích được âm – vần – thanh */
-export const TV1_TEXTS = [...WORDS, ...SENTS, ...POEMS, ...HEADS.map((h) => h.p), ...PICS.map((p) => p[1]), ...SAYINGS.map((s) => s[0])];
+export const TV1_TEXTS = [...WORDS, ...SENTS, ...POEMS, ...HEADS.map((h) => h.p), ...SPELL_SENTS.map((x) => x[0]), ...PICS.map((p) => p[1]), ...SAYINGS.map((s) => s[0])];
