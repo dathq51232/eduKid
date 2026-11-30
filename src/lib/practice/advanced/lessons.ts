@@ -69,7 +69,7 @@ export const ADV_TOPICS: AdvTopic[] = [
   // Tiếng Việt lớp 1 — theo các dạng bài hay gặp ở tài liệu ôn sân chơi Tiếng Việt (lang-tv1.ts)
   { slug: 'tv-van', subject: 'tieng-viet', name: 'Vần và tiếng chứa vần', grades: [1], tpl: TV1_VAN,
     description: 'Tiếng có vần gì, các từ chung vần, tìm từ – câu chứa vần, xếp nhóm vần dễ lẫn, đếm tiếng chứa vần trong đoạn thơ.' },
-  { slug: 'tv-am-dau', subject: 'tieng-viet', name: 'Âm đầu dễ lẫn r/d/gi, s/x, ch/tr, l/n', grades: [1], tpl: TV1_AM_DAU,
+  { slug: 'tv-am-dau', subject: 'tieng-viet', name: 'Âm đầu dễ lẫn và quy tắc c/k, g/gh, ng/ngh', grades: [1], tpl: TV1_AM_DAU,
     description: 'Chọn cách viết đúng, điền chữ đầu, tìm từ viết sai, xếp vào hộp chữ, điền lần lượt hai chỗ chấm.' },
   { slug: 'tv-ghep-hinh', subject: 'tieng-viet', name: 'Ghép hình – xếp chữ thành tiếng', grades: [1], tpl: TV1_GHEP_HINH,
     description: 'Nối hình với tên, nối hình với vần, sắp xếp chữ cái thành tiếng, ghép lưới hình – chữ.' },
