@@ -15,6 +15,7 @@ import { EQUALS, QUICKS, SEQS } from './topics-c';
 import { G1_AGES, G1_BLANKS, G1_LINES, G1_SEQS } from './topics-g1';
 import { TV_KHAC_LOAI, TV_CAU_DO, TV_CHINH_TA, TV_SAP_XEP, TV_THANH_NGU, TV_TRAI_NGHIA } from './lang-tv';
 import { TA_ODD, TA_REORDER, TA_SPELL } from './lang-ta';
+import { TV1_AM_DAU, TV1_GHEP_HINH, TV1_TUC_NGU, TV1_VAN } from './lang-tv1';
 
 /** Bộ mẫu câu trực tiếp (Tiếng Việt, Tiếng Anh): mỗi mẫu trả về một câu hỏi hoặc null khi không hợp lớp */
 export type Tpl = (r: Rng, c: AdvCtx, l: Level) => PracticeQuestion | null;
@@ -65,6 +66,15 @@ export const ADV_TOPICS: AdvTopic[] = [
     description: 'Thành ngữ so sánh (nhanh như cắt, chậm như rùa…); lớp 4–5: hiểu nghĩa tục ngữ.' },
   { slug: 'tv-trai-nghia', subject: 'tieng-viet', name: 'Từ trái nghĩa – đồng nghĩa', grades: [2, 3, 4, 5], tpl: TV_TRAI_NGHIA,
     description: 'Tìm từ trái nghĩa, cặp từ trái nghĩa; lớp 3–5: từ đồng nghĩa (cùng nghĩa).' },
+  // Tiếng Việt lớp 1 — theo các dạng bài hay gặp ở tài liệu ôn sân chơi Tiếng Việt (lang-tv1.ts)
+  { slug: 'tv-van', subject: 'tieng-viet', name: 'Vần và tiếng chứa vần', grades: [1], tpl: TV1_VAN,
+    description: 'Tiếng có vần gì, các từ chung vần, tìm từ – câu chứa vần, xếp nhóm vần dễ lẫn, đếm tiếng chứa vần trong đoạn thơ.' },
+  { slug: 'tv-am-dau', subject: 'tieng-viet', name: 'Âm đầu dễ lẫn r/d/gi, s/x, ch/tr, l/n', grades: [1], tpl: TV1_AM_DAU,
+    description: 'Chọn cách viết đúng, điền chữ đầu, tìm từ viết sai, xếp vào hộp chữ, điền lần lượt hai chỗ chấm.' },
+  { slug: 'tv-ghep-hinh', subject: 'tieng-viet', name: 'Ghép hình – xếp chữ thành tiếng', grades: [1], tpl: TV1_GHEP_HINH,
+    description: 'Nối hình với tên, nối hình với vần, sắp xếp chữ cái thành tiếng, ghép lưới hình – chữ.' },
+  { slug: 'tv-tuc-ngu', subject: 'tieng-viet', name: 'Thành ngữ, tục ngữ quen thuộc', grades: [1], tpl: TV1_TUC_NGU,
+    description: 'Điền tiếng còn thiếu, chọn câu viết đúng, sắp xếp tiếng thành câu, nối hai vế (Uống nước nhớ nguồn…).' },
   // ----------------------------------------------------------------- Tiếng Anh (chỉ dùng vốn từ đã học của lớp)
   { slug: 'ta-odd-one-out', subject: 'tieng-anh', name: 'Odd one out – Chọn từ khác loại', grades: [1, 2, 3, 4, 5], tpl: TA_ODD,
     description: 'Chọn từ không cùng nhóm: con vật, đồ ăn, màu sắc, gia đình, đồ dùng học tập… (vốn từ đã học của lớp).' },

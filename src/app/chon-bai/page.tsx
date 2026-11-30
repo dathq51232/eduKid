@@ -15,7 +15,7 @@ import GradeGate from '@/components/learn/GradeGate';
 import LessonToc, { lessonAnchor, lessonBadge, type TocGroup } from '@/components/LessonToc';
 import { GRADES, SUBJECTS, countQuestions, getLessons, getSubject, isSubjectCode, lessonTimeLimit, parseGrade } from '@/lib/data';
 import { rankFor } from '@/lib/levels';
-import { MUC, MUC_LIST, type Muc } from '@/lib/sets';
+import { MUC, MUC_LIST, MUC_NC, type Muc } from '@/lib/sets';
 import { chainLevel, mucFor, readBest, readChain, readMucStore, readTotalPoints, saveMucAll, saveMucLesson, starsFor, type BestMap, type ChainStore, type MucStore } from '@/lib/progress';
 import { TOPICS_BY_GRADE } from '@/lib/curriculum';
 import { ADV_BOOK } from '@/lib/content/knowledge-nc';
@@ -152,6 +152,8 @@ function ChonBaiContent() {
   }));
 
   const ncq = advMode ? '&nc=1' : '';
+  // tab Nâng cao: 3 cấp Khởi động / Nâng cao / Đỉnh cao (cùng số 1–3 với Cơ bản / Khá / Giỏi)
+  const MT = advMode ? MUC_NC : MUC;
   const go = (code: string, g: number, nc = advMode) => router.replace(`/chon-bai?subject=${code}&grade=${g}${nc ? '&nc=1' : ''}`, { scroll: false });
 
   return (
@@ -259,18 +261,18 @@ function ChonBaiContent() {
         <section className="muc-all cb-muc" aria-labelledby="muc-all-title">
           <div className="cb-muc-head">
             <h2 id="muc-all-title"><Gauge size={22} aria-hidden="true" /> Mức độ cho tất cả các bài</h2>
-            <p>Em học tốt rồi? Chọn <strong>Khá</strong> hoặc <strong>Giỏi</strong> để bỏ bớt câu dễ. Mỗi bài vẫn chọn riêng được ở ô “Mức độ”.</p>
+            <p>{advMode ? <>Mới làm quen chọn <strong>Khởi động</strong>; quen rồi lên <strong>Nâng cao</strong>, rồi <strong>Đỉnh cao</strong> (hơn nâng cao).</> : <>Em học tốt rồi? Chọn <strong>Khá</strong> hoặc <strong>Giỏi</strong> để bỏ bớt câu dễ.</>} Mỗi bài vẫn chọn riêng được ở ô “Mức độ”.</p>
           </div>
           <div className="muc-picker cb-muc-picker" role="radiogroup" aria-label="Mức độ cho tất cả các bài">
             {MUC_LIST.map((m) => (
               <button key={m} type="button" role="radio" aria-checked={mucStore.all === m} className={`muc-option is-m${m}`} onClick={() => setMucStore(saveMucAll(m))}>
-                <strong><span className="cb-muc-dots" aria-hidden="true">{'●'.repeat(m)}{'○'.repeat(3 - m)}</span> {MUC[m].name}</strong>
-                <small>{MUC[m].describe}</small>
+                <strong><span className="cb-muc-dots" aria-hidden="true">{'●'.repeat(m)}{'○'.repeat(3 - m)}</span> {MT[m].name}</strong>
+                <small>{MT[m].describe}</small>
               </button>
             ))}
           </div>
           <p className="muc-all-note">
-            <Dices size={16} aria-hidden="true" /> Nút <strong>Đổi bộ câu hỏi</strong> ở mỗi bài: lấy một bộ 10 câu mới theo mức độ đã chọn.
+            <Dices size={16} aria-hidden="true" /> Nút <strong>Đổi bộ câu hỏi</strong> ở mỗi bài: lấy một bộ câu mới theo mức độ đã chọn (số câu, thời gian chỉnh ở màn chuẩn bị của bài).
           </p>
         </section>
 
@@ -356,8 +358,8 @@ function ChonBaiContent() {
                           value={mucStore.lessons[lesson.id] ?? 0}
                           onChange={(e) => setMucStore(saveMucLesson(lesson.id, Number(e.target.value) ? (Number(e.target.value) as Muc) : null))}
                         >
-                          <option value={0}>Mức chung · {MUC[mucStore.all].name}</option>
-                          {MUC_LIST.map((x) => <option key={x} value={x}>{MUC[x].name}</option>)}
+                          <option value={0}>Mức chung · {MT[mucStore.all].name}</option>
+                          {MUC_LIST.map((x) => <option key={x} value={x}>{MT[x].name}</option>)}
                         </select>
                       </label>
                       <Link href={`${href}&muc=${mucFor(mucStore, lesson.id)}&doi=1`} className="button button-practice cb-swap" aria-label={`Đổi bộ câu hỏi: ${lesson.title}`} title="Đổi bộ câu hỏi">
