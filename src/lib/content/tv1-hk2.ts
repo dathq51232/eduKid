@@ -30,7 +30,7 @@ export const TV1_HK2: ContentLesson[] = [
     sc('Từ nào chỉ hoạt động?', ['cặp sách', 'chạy', 'đỏ'], 'chạy', { o: 'V1.VIET.04', f: 'TV.TUNGU', l: 1, e: '"Chạy" là việc làm, chỉ hoạt động.' }),
     sc('Chọn dấu câu đặt cuối câu: "Bạn tên là gì …"', ['.', '?'], '?', { o: 'V1.VIET.05', f: 'TV.DAUCAU', l: 1, e: 'Câu dùng để hỏi: đặt dấu chấm hỏi.' }),
     sc('Khi được bạn cho mượn đồ, em nói:', ['Cảm ơn bạn!', 'Xin lỗi bạn!', 'Tạm biệt!'], 'Cảm ơn bạn!', { o: 'V1.NN.01', f: 'TV.DOCHIEU', l: 2, e: 'Được giúp đỡ thì nói lời cảm ơn.' }),
-    sc('Điền ch hay tr: "bạn …ơi" (bạn cùng chơi)', ['ch', 'tr'], 'ch', { o: 'V1.AM.04', f: 'TV.CHINHTA', l: 2, e: 'Viết là "bạn chơi".' }),
+    sc('Điền ch hay tr: "bạn …ơi" (người bạn cùng vui đùa)', ['ch', 'tr'], 'ch', { o: 'V1.AM.04', f: 'TV.CHINHTA', l: 2, e: 'Viết là "bạn chơi".' }),
     mc('Chọn tất cả các từ chỉ tình cảm bạn bè.', ['thân thiết', 'giúp đỡ', 'cãi nhau', 'chia sẻ'], ['thân thiết', 'giúp đỡ', 'chia sẻ'], {
       o: 'V1.VIET.04', f: 'TV.TUNGU', l: 3, e: 'Bạn tốt thì thân thiết, giúp đỡ, chia sẻ với nhau.',
       s: 'Đọc từng từ, nghĩ xem bạn bè tốt với nhau có làm vậy không: thân thiết, giúp đỡ, chia sẻ là việc tốt; cãi nhau thì không.',
