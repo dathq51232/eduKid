@@ -133,7 +133,7 @@ export default function BillingAdmin() {
       <div className="adm-head">
         <div>
           <h1>Thu phí học sinh</h1>
-          <p>Phụ huynh đóng cho từng em theo học kỳ hoặc năm học bằng chuyển khoản (mã QR có nội dung riêng). Em ở lớp của cô dùng gói lớp học (cô nhận phí cộng tác); em học tại nhà dùng gói gia đình.</p>
+          <p>Phụ huynh đóng cho từng em theo học kỳ hoặc năm học bằng chuyển khoản (mã QR có nội dung riêng). Em ở lớp của cô dùng gói lớp học (cô nhận phí cộng tác); em học tại nhà dùng gói gia đình — phụ huynh đóng <b>một lần cho cả nhà</b> (mọi con ba mẹ tự thêm, tối đa 4 con).</p>
         </div>
       </div>
       {msg && <p className={`adm-alert is-${msg.kind}`} role="status">{msg.text}</p>}
@@ -200,7 +200,7 @@ export default function BillingAdmin() {
 
       {st && (hasPricing ? (
         <section className="adm-card">
-          <div className="adm-card-head"><h2>Bảng giá (tính cho mỗi em)</h2></div>
+          <div className="adm-card-head"><h2>Bảng giá (gói lớp: mỗi em · gói gia đình: cả nhà)</h2></div>
           <div className="billing-form">
             {money('price_school_term', 'Gói lớp học — 1 học kỳ (đ)')}
             {money('price_school_year', 'Gói lớp học — năm học (đ)')}

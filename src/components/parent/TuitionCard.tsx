@@ -15,15 +15,16 @@ const perDay = (price: number) => {
   return d < 1000 ? 'chưa tới 1.000đ' : `khoảng ${vnd(Math.ceil(d / 500) * 500)}`;
 };
 
-export default function TuitionCard({ gate, offer, info, pending, justPaid, childName, recap }: { gate: Gate; offer: BillingOffer | null; info?: BillingPublic | null; pending?: PaymentRow | null; justPaid?: PaymentRow | null; childName: string; recap?: Recap | null }) {
+export default function TuitionCard({ gate, offer, info, pending, justPaid, childName, recap, family }: { gate: Gate; offer: BillingOffer | null; info?: BillingPublic | null; pending?: PaymentRow | null; justPaid?: PaymentRow | null; childName: string; recap?: Recap | null;
+  /** gói gia đình (phụ huynh đăng nhập email, migration 0085): số con ba mẹ tự thêm — một lần đóng cho cả nhà */ family?: number }) {
   if (gate.reason === 'free' || gate.reason === 'not_student') return null;
-  const name = childName.trim().split(/\s+/).slice(-1)[0] || 'con';
+  const name = family ? 'các con' : childName.trim().split(/\s+/).slice(-1)[0] || 'con';
 
   if (gate.reason === 'paid') {
     return (
       <p className="ph-fee-paid" id="hoc-phi">
         <ShieldCheck aria-hidden="true" /> <span>{justPaid ? <>🎉 EduChain Kids đã nhận học phí ({justPaid.code}). {name} được học <b>đủ chức năng</b> đến hết <b>{fmtDay(gate.until)}</b>.</> : <>EduChain Kids: {name} đã có gói học, học đủ chức năng đến hết <b>{fmtDay(gate.until)}</b>.</>} Cảm ơn ba mẹ đã đồng hành!</span>
-        <Link href="/hoc-sinh/dong-phi">Gia hạn</Link>
+        {family ? (info?.enabled && info.bank_bin && info.account_no && offer ? <PayDialog info={info} offer={offer} label="Gia hạn" family /> : null) : <Link href="/hoc-sinh/dong-phi">Gia hạn</Link>}
       </p>
     );
   }
@@ -44,12 +45,16 @@ export default function TuitionCard({ gate, offer, info, pending, justPaid, chil
           <em className="ph-fee-badge">{expired ? <><Lock aria-hidden="true" /> Đã hết học thử</> : <><Clock aria-hidden="true" /> Còn {daysLeft} ngày học thử</>}</em>
         </div>
         <h2 id="ph-fee-title">
-          {expired ? `Đừng để ${name} dừng lại giữa chừng` : `Giữ nhịp học mỗi ngày cho ${name}`}
+          {family ? (expired ? 'Mở gói gia đình để các con học tiếp' : 'Giữ nhịp học mỗi ngày cho các con') : expired ? `Đừng để ${name} dừng lại giữa chừng` : `Giữ nhịp học mỗi ngày cho ${name}`}
         </h2>
         <p className="ph-fee-lead">
-          {expired
-            ? <>{name} vẫn làm đủ bài cô giao và phòng thi lớp. Mở gói học để con tiếp tục luyện tập theo lộ trình riêng, chuyên đề nâng cao và trò chơi trí tuệ.</>
-            : <>Học thử miễn phí đến <b>{fmtDay(gate.until)}</b>. Mở gói trước hạn để con không bị gián đoạn.</>}
+          {family
+            ? (expired
+              ? <>Gói gia đình: đóng <b>một lần cho cả nhà</b>, {family > 1 ? `cả ${family} con` : 'con'} cùng học tiếp theo lộ trình riêng, chuyên đề nâng cao và trò chơi trí tuệ.</>
+              : <>Học thử miễn phí đến <b>{fmtDay(gate.until)}</b>. Gói gia đình đóng <b>một lần cho cả nhà</b> — {family > 1 ? `cả ${family} con` : 'con'} đều học đủ chức năng, con thêm sau cũng vậy.</>)
+            : expired
+              ? <>{name} vẫn làm đủ bài cô giao và phòng thi lớp. Mở gói học để con tiếp tục luyện tập theo lộ trình riêng, chuyên đề nâng cao và trò chơi trí tuệ.</>
+              : <>Học thử miễn phí đến <b>{fmtDay(gate.until)}</b>. Mở gói trước hạn để con không bị gián đoạn.</>}
         </p>
         {pending
           ? <p className="ph-fee-wait" role="status">⏳ Đã tạo mã <b>{pending.code}</b> ({vnd(pending.amount)}) — {pending.claimed_at ? 'ba mẹ đã báo chuyển khoản, EduChain Kids đang đối chiếu. Xác nhận xong con học đủ chức năng ngay.' : 'chuyển khoản xong, bấm “Tôi đã chuyển khoản” trong khung Thanh toán để được xác nhận nhanh.'}</p>
@@ -64,8 +69,8 @@ export default function TuitionCard({ gate, offer, info, pending, justPaid, chil
         )}
         {/* Thanh toán: có tài khoản nhận tiền → mở khung QR ngay tại đây; chưa cấu hình → sang trang học phí */}
         {info?.enabled && info.bank_bin && info.account_no && offer
-          ? <PayDialog info={info} offer={offer} />
-          : <Link href="/hoc-sinh/dong-phi" className="btn btn-yellow ph-fee-cta"><QrCode aria-hidden="true" /> Thanh toán <ArrowRight aria-hidden="true" /></Link>}
+          ? <PayDialog info={info} offer={offer} family={Boolean(family)} />
+          : family ? null : <Link href="/hoc-sinh/dong-phi" className="btn btn-yellow ph-fee-cta"><QrCode aria-hidden="true" /> Thanh toán <ArrowRight aria-hidden="true" /></Link>}
         <p className="ph-fee-safe"><ShieldCheck aria-hidden="true" /> Chuyển thẳng cho EduChain Kids · tự nguyện</p>
       </div>
     </section>

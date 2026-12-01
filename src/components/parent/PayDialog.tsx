@@ -8,7 +8,7 @@ import { ArrowRight, QrCode, X } from 'lucide-react';
 import PaymentPanel from '@/components/billing/PaymentPanel';
 import type { BillingOffer, BillingPublic } from '@/lib/billing';
 
-export default function PayDialog({ info, offer, label = 'Thanh toán' }: { info: BillingPublic; offer: BillingOffer; label?: string }) {
+export default function PayDialog({ info, offer, label = 'Thanh toán', family = false }: { info: BillingPublic; offer: BillingOffer; label?: string; family?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
 
@@ -31,7 +31,7 @@ export default function PayDialog({ info, offer, label = 'Thanh toán' }: { info
             <h2 id="pay-dlg-title"><QrCode aria-hidden="true" /> Thanh toán học phí</h2>
             <button type="button" className="pay-dlg-x" onClick={() => setOpen(false)} aria-label="Đóng"><X aria-hidden="true" /></button>
           </div>
-          {open && <PaymentPanel info={info} offer={offer} auto />}
+          {open && <PaymentPanel info={info} offer={offer} auto family={family} />}
         </div>
       </dialog>
     </>
