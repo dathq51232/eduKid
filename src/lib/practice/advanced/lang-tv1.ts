@@ -377,6 +377,18 @@ const SAYINGS: [string, string, string[], string][] = [
   ['Một con ngựa đau cả tàu bỏ cỏ', 'cỏ', ['cơm', 'lúa', 'rơm'], 'cùng chia sẻ khi bạn gặp chuyện buồn'],
   ['Có chí thì nên', 'chí', ['tiền', 'bạn', 'sức'], 'quyết tâm thì làm được việc'],
   ['Học thầy không tày học bạn', 'bạn', ['anh', 'chị', 'em'], 'học hỏi ở bạn bè cũng rất quý'],
+  ['Một nắng hai sương', 'sương', ['mưa', 'gió', 'mây'], 'làm lụng vất vả từ sáng sớm đến tối'],
+  ['Đi một ngày đàng học một sàng khôn', 'sàng', ['rổ', 'thúng', 'bát'], 'đi nhiều nơi thì học được nhiều điều hay'],
+  ['Tốt gỗ hơn tốt nước sơn', 'sơn', ['màu', 'vôi', 'mực'], 'tính nết tốt quý hơn vẻ ngoài đẹp'],
+  ['Chị ngã em nâng', 'nâng', ['chạy', 'đứng', 'ngồi'], 'anh chị em thương yêu, giúp đỡ nhau'],
+  ['Lời chào cao hơn mâm cỗ', 'chào', ['nói', 'mời', 'khen'], 'lễ phép chào hỏi là điều rất quý'],
+  ['Không thầy đố mày làm nên', 'thầy', ['bạn', 'anh', 'cha'], 'thầy cô dạy dỗ giúp em nên người'],
+  ['Ăn có nhai nói có nghĩ', 'nghĩ', ['cười', 'hát', 'khóc'], 'nghĩ kĩ trước khi nói'],
+  ['Có công mài sắt có ngày nên kim', 'kim', ['dao', 'búa', 'đinh'], 'kiên trì thì làm được việc khó'],
+  ['Một cây làm chẳng nên non', 'non', ['nhà', 'rừng', 'hoa'], 'một mình khó làm nên việc lớn, phải đoàn kết'],
+  ['Ở hiền gặp lành', 'lành', ['dữ', 'buồn', 'khó'], 'sống tốt bụng thì gặp điều tốt'],
+  ['Đói cho sạch rách cho thơm', 'thơm', ['mới', 'đẹp', 'dài'], 'dù nghèo khó vẫn sống trong sạch'],
+  ['Ăn trông nồi ngồi trông hướng', 'hướng', ['nhà', 'bàn', 'cửa'], 'ăn uống, ngồi đứng phải biết lễ phép, ý tứ'],
 ];
 const SO = 'V1.VIET.04';
 /** L1–L3: điền từ còn thiếu */
