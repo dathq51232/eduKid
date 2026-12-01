@@ -43,6 +43,9 @@ type UserRow = {
   class_kind?: string | null;
   access_reason?: 'free' | 'paid' | 'trial' | 'expired' | null;
   access_until?: string | null;
+  // migration 0087: xác minh giáo viên
+  verify?: 'none' | 'submitted' | 'more_info' | 'verified' | 'rejected' | null;
+  edu_email?: boolean;
 };
 type Counts = { total: number; teachers: number; parents: number; parents_no_kids: number; students: number; pending: number; new_total: number; new_teachers: number; new_parents: number; new_students: number };
 type Group = 'teacher' | 'parent' | 'student' | 'new' | 'admin';
@@ -83,7 +86,13 @@ function statusOf(u: UserRow, g: Group): Badge {
   if (u.pending_teacher) return { text: 'Chờ duyệt GV', tone: 'wait' };
   switch (g) {
     case 'admin': return { text: 'Hệ thống', tone: 'info' };
-    case 'teacher': return { text: 'Đã duyệt', tone: 'ok' };
+    case 'teacher':
+      if (u.verify === 'verified') return { text: 'Đã xác minh', tone: 'ok' };
+      if (u.verify === 'submitted') return { text: 'Chờ xem giấy tờ', tone: 'wait' };
+      if (u.verify === 'more_info') return { text: 'Cần bổ sung giấy tờ', tone: 'wait' };
+      if (u.verify === 'rejected') return { text: 'Xác minh không đạt', tone: 'bad' };
+      if (u.verify === 'none') return { text: u.edu_email ? 'Email ngành · chưa xác minh' : 'Chưa xác minh', tone: u.edu_email ? 'info' : 'mute' };
+      return { text: 'Đã duyệt', tone: 'ok' };
     case 'parent':
       if (u.family_until && Date.parse(u.family_until) > Date.now()) return { text: `Gói gia đình → ${fmtDay(u.family_until)}`, tone: 'ok' };
       return { text: `${u.kids ?? 0} con · chưa đóng gói`, tone: 'info' };
@@ -134,10 +143,11 @@ export default function UsersManager() {
 
   const load = useCallback(async () => {
     setLoading(true);
-    const [first, { data: s }, cnt] = await Promise.all([
+    const [first, { data: s }, cnt, vr] = await Promise.all([
       supabase.rpc('admin_list_users_v3', { p_search: query || null, p_new_days: newDays }),
       supabase.from('schools').select('id,name').eq('status', 'active').order('name'),
       supabase.rpc('admin_user_counts'),
+      supabase.rpc('admin_list_teacher_verifications', { p_status: null }),
     ]);
     let { data: u, error } = first;
     let v: 3 | 2 | 1 = 3;
@@ -148,7 +158,9 @@ export default function UsersManager() {
     }
     setVer(v);
     if (error) setMsg({ kind: 'error', text: errorText(error) });
-    setUsers((u ?? []) as UserRow[]);
+    // trạng thái xác minh giáo viên (0087) ghép theo user_id
+    const vmap = new Map(((vr.error ? [] : vr.data ?? []) as { user_id: string; status: UserRow['verify']; edu_email: boolean }[]).map((x) => [x.user_id, x]));
+    setUsers(((u ?? []) as UserRow[]).map((x) => { const m = vmap.get(x.user_id); return m ? { ...x, verify: m.status, edu_email: m.edu_email } : x; }));
     setSchools((s ?? []) as School[]);
     setCounts(cnt.error ? null : (((cnt.data ?? []) as Counts[])[0] ?? null));
     setLoading(false);
@@ -161,9 +173,10 @@ export default function UsersManager() {
     const g = groupOf(u, ver === 3);
     return { u, g, st: statusOf(u, g), unit: unitOf(u, g) };
   }), [users, ver]);
-  const tabCount = (t: Tab) => (t === 'all' ? rows.length : t === 'pending' ? rows.filter((r) => r.u.pending_teacher).length : rows.filter((r) => r.g === t).length);
+  const isPending = (u: UserRow) => !!u.pending_teacher || u.verify === 'submitted';
+  const tabCount = (t: Tab) => (t === 'all' ? rows.length : t === 'pending' ? rows.filter((r) => isPending(r.u)).length : rows.filter((r) => r.g === t).length);
   const filtered = useMemo(() => {
-    const out = rows.filter((r) => (tab === 'all' ? true : tab === 'pending' ? r.u.pending_teacher : r.g === tab))
+    const out = rows.filter((r) => (tab === 'all' ? true : tab === 'pending' ? isPending(r.u) : r.g === tab))
       .filter((r) => !online || isOnline(r.u.last_seen ?? null))
       .filter((r) => !schoolF || r.u.roles.some((x) => x.school_id === schoolF));
     out.sort((a, b) => sort === 'name' ? a.u.display_name.localeCompare(b.u.display_name, 'vi')
@@ -211,7 +224,7 @@ export default function UsersManager() {
         <li className="is-violet"><span className="adu-stat-ic" aria-hidden="true"><GraduationCap /></span><div><small>Giáo viên</small><b>{c?.teachers ?? tabCount('teacher')}</b>{c && c.new_teachers > 0 && <em>+{c.new_teachers} mới</em>}</div></li>
         <li className="is-sky"><span className="adu-stat-ic" aria-hidden="true"><Users /></span><div><small>Phụ huynh tự đăng kí</small><b>{c?.parents ?? tabCount('parent')}</b>{c && <em className="is-mute">+{c.parents_no_kids} chưa thêm con</em>}</div></li>
         <li className="is-green"><span className="adu-stat-ic" aria-hidden="true"><Baby /></span><div><small>Học sinh</small><b>{c?.students ?? tabCount('student')}</b>{c && c.new_students > 0 && <em>+{c.new_students} mới</em>}</div></li>
-        <li className="is-amber"><span className="adu-stat-ic" aria-hidden="true"><UserCheck /></span><div><small>Chờ duyệt giáo viên</small><b>{c?.pending ?? tabCount('pending')}</b><Link href="/quan-tri/duyet-giao-vien" className="adu-stat-go">Xem ngay <ArrowRight aria-hidden="true" /></Link></div></li>
+        <li className="is-amber"><span className="adu-stat-ic" aria-hidden="true"><UserCheck /></span><div><small>Chờ duyệt / xác minh GV</small><b>{Math.max(c?.pending ?? 0, tabCount('pending'))}</b><Link href="/quan-tri/duyet-giao-vien" className="adu-stat-go">Xem ngay <ArrowRight aria-hidden="true" /></Link></div></li>
       </ul>
 
       <div className="adu-head">

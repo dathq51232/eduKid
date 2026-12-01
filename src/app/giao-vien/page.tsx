@@ -5,7 +5,7 @@ import { KIND_ICON, KIND_LABEL, senderLabel, type Inbox } from '@/lib/classroom/
 import TeacherBell from '@/components/classroom/TeacherBell';
 import { redirect } from 'next/navigation';
 import Image from 'next/image';
-import { BookCheck, CalendarDays, Check, ChevronRight, Library, Moon, NotebookPen, School, Send } from 'lucide-react';
+import { BookCheck, CalendarDays, Check, ChevronRight, Library, Moon, NotebookPen, School, Send, ShieldCheck } from 'lucide-react';
 import { HomeSearch, HonorificPick, QuickTools, TodoList } from '@/components/classroom/TeacherToday';
 import { cookies } from 'next/headers';
 import { NextLessonCard, TodayLessonCount, WeekSchedule, type SavedSlot } from '@/components/classroom/TodaySchedule';
@@ -28,6 +28,7 @@ import { schoolName, teacherClasses } from '@/lib/classroom/teacher-home';
 import { FEATURES } from '@/lib/features';
 import { buildToday, type TodayItem } from '@/lib/classroom/today';
 import '@/styles/adm.css';
+import '@/styles/tvf.css';
 import '@/styles/tdy.css';
 import '@/styles/class.css';
 import '@/styles/dash.css';
@@ -64,11 +65,14 @@ export default async function TeacherHome() {
   }
 
   const supabase = await createClient();
-  const [list, school, { data: planRows }] = await Promise.all([
+  const [list, school, { data: planRows }, vf] = await Promise.all([
     classesP,
     schoolName(viewer.teacherSchoolId),
     supabase.rpc('teacher_my_plan'),
+    // xác minh giáo viên (migration 0087): chưa xác minh thì nhắc nhẹ, chưa chạy migration thì bỏ qua
+    supabase.rpc('teacher_my_verification'),
   ]);
+  const vStatus = vf.error ? null : (((vf.data ?? []) as { status: string }[])[0]?.status ?? null);
   const plan = ((planRows ?? []) as { student_limit: number; students_used: number; trial_until?: string | null; base_limit?: number; locked?: number; open_plan?: boolean }[])[0];
   // Đang thu học phí từ phụ huynh (migration 0076): cô dùng miễn phí đủ lớp — không còn dùng thử / giới hạn gói
   const openPlan = !!plan?.open_plan;
@@ -259,6 +263,12 @@ export default async function TeacherHome() {
           <p className="dash-muted">Mỗi giáo viên phụ trách 1 lớp{planText ? ` · ${planText}` : ', tối đa 40 học sinh'}. Tạo lớp rồi thêm học sinh và in thẻ đăng nhập.</p>
           <CreateClassForm />
         </section>
+      )}
+      {vStatus && vStatus !== 'verified' && vStatus !== 'submitted' && (
+        <p className="tvf-nudge" role="status"><ShieldCheck aria-hidden="true" />
+          {vStatus === 'more_info' ? 'EduChain Kids cần thầy cô bổ sung giấy tờ xác minh.' : vStatus === 'rejected' ? 'Hồ sơ xác minh chưa đạt — thầy cô xem ghi chú và gửi lại nhé.' : 'Xác minh tài khoản giáo viên (1 phút) để mở gói lớp đầy đủ và được phụ huynh tin tưởng hơn.'}
+          <Link href="/giao-vien/ca-nhan#xac-minh">Xác minh ngay →</Link>
+        </p>
       )}
       {trialUntil && plan && (
         <p className="adm-alert is-info" role="status">

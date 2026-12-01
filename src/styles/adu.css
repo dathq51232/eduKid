@@ -132,3 +132,23 @@
 :root[data-theme="dark"] .adu-role.is-new, :root[data-theme="dark"] .adu-st.is-mute { --c: #94a3b8; }
 :root[data-theme="dark"] .adu-st.is-info { --c: #60a5fa; }
 :root[data-theme="dark"] .adu-st.is-wait { --c: #fbbf24; }
+
+/* Duyệt & xác minh giáo viên (adu-vf-) */
+.adu-vf-h { margin: 0; font-size: 18px; }
+.adu-vf-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 12px; }
+.adu-vf { gap: 10px; }
+.adu-vf-hd { display: flex; align-items: center; gap: 10px; }
+.adu-vf-hd > div { display: grid; flex: 1; min-width: 0; }
+.adu-vf-hd small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.adu-vf-sig { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.adu-vf-sig li { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid var(--adu-line); border-radius: 99px; color: var(--muted); font-size: 13px; font-weight: 600; }
+.adu-vf-sig li.is-ok { border-color: color-mix(in srgb, #16a34a 40%, var(--adu-line)); background: color-mix(in srgb, #16a34a 10%, var(--adu-card)); color: #15803d; }
+:root[data-theme="dark"] .adu-vf-sig li.is-ok { color: #4ade80; }
+.adu-vf-sig svg { width: 15px; height: 15px; }
+.adu-vf-docs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 12px; background: var(--adu-soft); font-size: 13.5px; }
+.adu-vf-docs > span { display: inline-flex; align-items: center; gap: 6px; margin-right: auto; font-weight: 700; }
+.adu-vf-docs svg { width: 16px; height: 16px; }
+.adu-vf-note { margin: 0; padding: 8px 12px; border-radius: 12px; background: color-mix(in srgb, #d97706 10%, var(--adu-card)); font-size: 13.5px; }
+.adu-vf-act { display: flex; flex-wrap: wrap; gap: 8px; }
+.adu-vf-act input { flex: 1 1 220px; min-height: 40px; padding: 0 12px; border: 1px solid var(--adu-line); border-radius: 12px; background: var(--adu-card); color: var(--ink); font: inherit; font-size: 14px; }
+@media (max-width: 720px) { .adu-vf-list { grid-template-columns: 1fr; } }
