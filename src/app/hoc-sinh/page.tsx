@@ -20,11 +20,12 @@ type Result = StudentResult;
 /** Mục tiêu mỗi tuần: số ngày có học */
 const WEEK_GOAL = 5;
 
-export default async function StudentHome({ searchParams }: { searchParams: Promise<{ phong?: string }> }) {
+export default async function StudentHome({ searchParams }: { searchParams: Promise<{ phong?: string; khoi?: string }> }) {
   const viewer = await getViewer();
   if (viewer.state === 'not_configured') return (<><LearnHeader /><main className="dash wrap"><NotConfigured title="Trang của em" /></main></>);
   // quét mã QR phòng thi khi chưa đăng nhập: đăng nhập xong quay lại đúng phòng
-  const phong = ((await searchParams).phong ?? '').replace(/[^0-9A-Za-z]/g, '').slice(0, 8);
+  const sp = await searchParams;
+  const phong = (sp.phong ?? '').replace(/[^0-9A-Za-z]/g, '').slice(0, 8);
   if (viewer.state === 'signed_out') redirect(`/dang-nhap?next=${encodeURIComponent(phong ? `/hoc-sinh?phong=${phong}` : '/hoc-sinh')}`);
   if (!viewer.isStudent || !viewer.studentId) redirect('/sau-dang-nhap');
 
@@ -77,10 +78,17 @@ export default async function StudentHome({ searchParams }: { searchParams: Prom
   const reviewHref = review?.subject_code ? lessonHref(review.lesson_code, review.subject_code, review.grade ?? grade, review.muc) : null;
 
 
-  // Bản đồ kiến thức Toán theo khối của em: mức từng trạm tính từ bài em đã làm
-  const map = mapOfGrade(grade);
-  const kmState = map ? mapState(map, list) : null;
-  const kmHrefs = map && kmState ? (locked ? Object.fromEntries(map.nodes.map((n) => [n.id, PAY])) : mapHrefs(map, kmState, list)) : undefined;
+  // Bản đồ kiến thức Toán: tính sẵn cho mọi khối đã có bản đồ (em học bài khối khác thì chọn khối đó),
+  // mở sẵn khối ?khoi=N nếu có, không thì khối của lớp em. Mức từng trạm tính từ bài em đã làm.
+  const maps = [1, 2, 3, 4, 5].flatMap((g) => {
+    const def = mapOfGrade(g);
+    if (!def) return [];
+    const state = mapState(def, list);
+    const hrefs = locked ? Object.fromEntries(def.nodes.map((n) => [n.id, PAY])) : mapHrefs(def, state, list);
+    return [{ grade: def.grade, title: def.title, state, hrefs, lit: Object.values(state).filter((s) => s.level >= 3).length }];
+  });
+  const khoi = Number(sp.khoi);
+  const mapGrade = maps.some((m) => m.grade === khoi) ? khoi : grade;
 
   return (
     <>
@@ -102,7 +110,8 @@ export default async function StudentHome({ searchParams }: { searchParams: Prom
         workHref={workHref}
         review={review}
         reviewHref={reviewHref}
-        map={map && kmState ? { grade: map.grade, title: map.title, state: kmState, hrefs: kmHrefs } : null}
+        maps={maps}
+        mapGrade={mapGrade}
         lessonsDone={best.size}
         points={points}
         games={games ?? 0}
