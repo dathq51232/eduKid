@@ -14,6 +14,7 @@ const STEPS = [
   ['Đếm hình', 'check-count-shapes.ts', []],
   ['Đổi bộ câu hỏi không trùng', 'check-sets.ts', []],
   ['Nâng cao: 3 mức tăng dần độ khó', 'check-muc-nc.ts', []],
+  ['Đề không lộ đáp án trong gợi ý', 'check-lo-dap-an.ts', [fast ? '8' : '30']],
   ['Ma trận & đề kiểm tra', 'check-exams.ts', []],
   ['Trò chơi học tập', 'check-games.ts', []],
   ['Toán song ngữ: bản dịch tiếng Anh', 'check-song-ngu.ts', fast ? ['nhanh'] : []],

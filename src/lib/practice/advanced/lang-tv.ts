@@ -131,19 +131,27 @@ const SPELL: Spell[] = [
 ];
 const wrongOf = (s: Spell) => s[2] + s[0].slice(s[1].length);
 const RULE = 'k, gh, ngh chỉ đứng trước i, e, ê; c, g, ng đứng trước các âm còn lại (a, o, ô, ơ, u, ư…)';
+/** Gợi ý nghĩa nhưng KHÔNG lộ cách viết: chữ cần điền trong cụm gợi ý được thay bằng chỗ chấm ("đeo kính" → "đeo …ính") */
+const masked = (s: Spell, keepRest: boolean) => {
+  const blank = keepRest ? `…${s[0].slice(s[1].length)}` : '…';
+  const words = s[3].split(' ');
+  const i = words.indexOf(s[0]);
+  if (i < 0) return blank;
+  words[i] = blank;
+  return words.join(' ');
+};
 const ruleWhy = (s: Spell) => (/^(k|gh|ngh)$/.test(s[1]) ? `trước ${s[0].slice(s[1].length)[0]} phải viết ${s[1]}` : `${s[2]} chỉ đứng trước i, e, ê`);
 /** Chọn cách viết đúng */
 const spellPick: Tpl = (r, c, l) => {
   const s = r.pick(SPELL);
   const bad = wrongOf(s);
-  return withTraps(Q.sc(`Chọn cách viết đúng (${s[3]}):`, r.shuffle([s[0], bad]), s[0], meta(c, l, 'ct', 'TV.CHINHTA', `Viết đúng là “${s[0]}”: ${ruleWhy(s)}.`, `Quy tắc: ${RULE}.`, 'chinh_ta_ckg')), [{ v: bad, why: `quên quy tắc: ${ruleWhy(s)}` }]);
+  return withTraps(Q.sc(`Chọn cách viết đúng để điền vào chỗ chấm: ${masked(s, false)}`, r.shuffle([s[0], bad]), s[0], meta(c, l, 'ct', 'TV.CHINHTA', `Viết đúng là “${s[0]}”: ${ruleWhy(s)}.`, `Quy tắc: ${RULE}.`, 'chinh_ta_ckg')), [{ v: bad, why: `quên quy tắc: ${ruleWhy(s)}` }]);
 };
 /** Điền chữ đầu */
 const spellHead: Tpl = (r, c, l) => {
   const s = r.pick(SPELL);
-  const rest = s[0].slice(s[1].length);
   const opts = [s[1], s[2]].sort((a, b) => a.length - b.length || a.localeCompare(b));
-  return withTraps(Q.sc(`Điền chữ thích hợp vào chỗ chấm: …${rest} (${s[3]})`, opts, s[1], meta(c, l, 'ct', 'TV.CHINHTA', `Viết “${s[0]}”: ${ruleWhy(s)}.`, `Nhìn chữ cái đứng ngay sau chỗ chấm: nếu là i, e, ê thì dùng k / gh / ngh, còn lại dùng c / g / ng.`, 'chinh_ta_ckg')), [{ v: s[2], why: `quên quy tắc: ${ruleWhy(s)}` }]);
+  return withTraps(Q.sc(`Điền chữ thích hợp vào chỗ chấm: ${masked(s, true)}`, opts, s[1], meta(c, l, 'ct', 'TV.CHINHTA', `Viết “${s[0]}”: ${ruleWhy(s)}.`, `Nhìn chữ cái đứng ngay sau chỗ chấm: nếu là i, e, ê thì dùng k / gh / ngh, còn lại dùng c / g / ng.`, 'chinh_ta_ckg')), [{ v: s[2], why: `quên quy tắc: ${ruleWhy(s)}` }]);
 };
 /** Tìm từ viết sai trong 4 từ */
 const spellFindWrong: Tpl = (r, c, l) => {
