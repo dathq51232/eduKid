@@ -174,6 +174,12 @@ const SENT: { g: number; parts: string[] }[] = [
   { g: 3, parts: ['Tiếng ve', 'râm ran', 'báo hiệu', 'mùa hè đến.'] },
   { g: 3, parts: ['Các bạn nhỏ', 'chơi đùa', 'dưới gốc đa', 'đầu làng.'] },
   { g: 3, parts: ['Chiếc thuyền', 'lướt', 'trên dòng sông', 'xanh biếc.'] },
+  { g: 4, parts: ['Vào mùa thu,', 'những chiếc lá vàng', 'lặng lẽ', 'rơi xuống mặt đất.'] },
+  { g: 4, parts: ['Nhờ chăm chỉ luyện tập,', 'bạn Minh', 'đã đạt giải nhất', 'cuộc thi bơi.'] },
+  { g: 4, parts: ['Trên cánh đồng rộng,', 'các bác nông dân', 'đang gặt', 'lúa chín vàng.'] },
+  { g: 5, parts: ['Mặc dù trời mưa to,', 'các bạn học sinh', 'vẫn đến trường', 'đúng giờ.'] },
+  { g: 5, parts: ['Khi bình minh lên,', 'cả khu rừng', 'bừng tỉnh', 'sau giấc ngủ dài.'] },
+  { g: 5, parts: ['Để bảo vệ môi trường,', 'chúng em', 'trồng thêm cây xanh', 'quanh trường học.'] },
 ];
 const sentence = (long: boolean): Tpl => (r, c, l) => {
   const list = SENT.filter((x) => x.g <= c.grade && (long ? x.parts.length >= 4 || x.g >= 2 : x.parts.length <= 4));

@@ -184,8 +184,11 @@ export const TV1_VAN: TplPool = {
 // =========================================================================================
 // 2. ÂM ĐẦU DỄ LẪN: r/d/gi, s/x, ch/tr, l/n
 // =========================================================================================
-type Head = { p: string; w: string; on: string; fam: string[] };
-const H = (fam: string, list: [string, string, string][]): Head[] => list.map(([p, w, on]) => ({ p, w, on, fam: fam.split('/') }));
+/** Một cụm từ có tiếng dễ viết sai: p cụm từ, w tiếng đó, on chữ đầu (hoặc 'hỏi' / 'ngã' với nhóm dấu thanh), fam nhóm dễ lẫn */
+export type Head = { p: string; w: string; on: string; fam: string[] };
+export const H = (fam: string, list: [string, string, string][]): Head[] => list.map(([p, w, on]) => ({ p, w, on, fam: fam.split('/') }));
+/** Câu văn tự soạn có đúng một tiếng dễ viết sai: [câu, tiếng, chữ đầu / dấu đúng, chữ đầu / dấu sai] */
+export type SpellSent = [string, string, string, string];
 const HEADS: Head[] = [
   ...H('r/d/gi', [['cái rổ', 'rổ', 'r'], ['con rùa', 'rùa', 'r'], ['mớ rau', 'rau', 'r'], ['con rắn', 'rắn', 'r'], ['con dê', 'dê', 'd'],
     ['quả dừa', 'dừa', 'd'], ['đôi dép', 'dép', 'd'], ['giỏ hoa', 'giỏ', 'gi'], ['cái giường', 'giường', 'gi'], ['đôi giày', 'giày', 'gi'], ['gió thổi', 'gió', 'gi']]),
@@ -208,92 +211,108 @@ const RULE_FAM: Record<string, string> = {
   'c/k': 'k đứng trước e, ê, i; c đứng trước các âm còn lại (a, o, ô, ơ, u, ư…)',
   'g/gh': 'gh đứng trước e, ê, i; g đứng trước các âm còn lại',
   'ng/ngh': 'ngh đứng trước e, ê, i; ng đứng trước các âm còn lại',
+  'hỏi/ngã': 'đọc chậm, nhớ mặt chữ của từ quen; dấu hỏi giọng đi lên rồi gãy, dấu ngã giọng ngân và nặng hơn',
 };
-const HO = 'V1.AM.04';
-const swapOn = (h: Head, on: string) => on + h.w.slice(h.on.length);
-const wrongPhrase = (h: Head, on: string) => h.p.replace(h.w, swapOn(h, on));
+const TONE = new Set(['hỏi', 'ngã']);
+/** đổi dấu hỏi ↔ dấu ngã trên một tiếng */
+const toggleTone = (w: string) => w.normalize('NFD').replace(/[̉̃]/, (m) => (m === '̉' ? '̃' : '̉')).normalize('NFC');
+/** tiếng w viết sai: đổi chữ đầu `on` thành `to`, hoặc đổi dấu hỏi / ngã */
+const swapWord = (w: string, on: string, to: string) => (TONE.has(on) ? toggleTone(w) : to + w.slice(on.length));
+const wrongPhrase = (h: Head, to: string) => h.p.replace(h.w, swapWord(h.w, h.on, to));
 const wrongOns = (h: Head) => h.fam.filter((x) => x !== h.on);
+const mark = (on: string) => (TONE.has(on) ? `dấu ${on}` : `chữ ${on}`);
 const famWhy = (h: Head) => RULE_FAM[h.fam.join('/')] ? `Quy tắc: ${RULE_FAM[h.fam.join('/')]}.` : `Phân biệt ${h.fam.join(' / ')}: nhớ mặt chữ của từ quen, đọc to cả cụm từ để kiểm tra nghĩa.`;
+const blank = (h: Head) => h.p.replace(h.w, `…${h.w.slice(h.on.length)}`);
+/** đổi tiếng w trong câu (chỉ thay đúng một lần, giữ chữ hoa đầu câu) */
+const wrongSent = ([s, w, on, bad]: SpellSent) => {
+  const ws = s.split(' ');
+  const k = ws.findIndex((x) => x.replace(/[.,!?]$/, '') === w);
+  if (k < 0) return s;
+  ws[k] = ws[k].replace(w, swapWord(w, on, bad));
+  return ws.join(' ');
+};
 
-/** L1: Chọn cách viết đúng (2 lựa chọn) */
-const headPick: Tpl = (r, c, l) => {
-  const h = r.pick(HEADS);
-  const bad = wrongPhrase(h, r.pick(wrongOns(h)));
-  return Q.sc(`Chọn cách viết đúng:`, r.shuffle([h.p, bad]), h.p, meta(l, HO, 'TV.CHINHTA', `Viết đúng là ${q(h.p)} (chữ ${h.on}).`, famWhy(h), 'am_dau'));
-};
-/** L2: Điền chữ đầu còn thiếu */
-const headFill: Tpl = (r, c, l) => {
-  const h = r.pick(HEADS);
-  const shown = h.p.replace(h.w, `…${h.w.slice(h.on.length)}`);
-  return Q.sc(`Chọn chữ thích hợp điền vào chỗ chấm: ${shown}`, [...h.fam], h.on, meta(l, HO, 'TV.CHINHTA', `Viết là ${q(h.p)}.`, famWhy(h), 'am_dau'));
-};
-/** L3: Tìm cụm từ viết SAI trong 4 cụm */
-const headFindWrong: Tpl = (r, c, l) => {
-  const [bad, ...ok] = r.sample(HEADS, 4);
-  const w = wrongPhrase(bad, r.pick(wrongOns(bad)));
-  const opts = r.shuffle([w, ...ok.map((x) => x.p)]);
-  return Q.sc(`Từ ngữ nào viết SAI chính tả?`, opts, w, meta(l, HO, 'TV.CHINHTA', `${q(w)} viết sai, phải viết ${q(bad.p)}.`, famWhy(bad), 'am_dau'));
-};
-/** L3: Xếp vào hộp chữ đầu đúng (Hộp màu) */
-const headGroup: Tpl = (r, c, l) => {
-  const fam = r.pick(['s/x', 'ch/tr', 'l/n', 'c/k', 'g/gh', 'ng/ngh']).split('/');
-  const list = HEADS.filter((h) => h.fam.join('/') === fam.join('/'));
-  const items: [string, string][] = [];
-  for (const on of fam) for (const h of r.sample(list.filter((x) => x.on === on), 2)) items.push([h.p.replace(h.w, `…${h.w.slice(h.on.length)}`), `chữ ${on}`]);
-  if (items.length < 4) return null;
-  return Q.grp(`Xếp mỗi từ vào hộp chữ cái đúng để điền vào chỗ chấm.`, fam.map((x) => `chữ ${x}`), r.shuffle(items), meta(l, HO, 'TV.CHINHTA',
-    items.map(([a, b]) => `${a} → ${b}`).join('; ') + '.', `Đọc cả cụm từ, nhớ mặt chữ của từ quen.`, 'am_dau'));
-};
-/** L4: Chọn cặp chữ lần lượt điền vào hai chỗ chấm */
-const headTwo: Tpl = (r, c, l) => {
-  const fam = r.pick(['s/x', 'ch/tr', 'l/n', 'r/d/gi', 'c/k', 'g/gh', 'ng/ngh']);
-  const list = HEADS.filter((h) => h.fam.join('/') === fam);
-  const [a, b] = r.sample(list, 2);
-  const show = (h: Head) => h.p.replace(h.w, `…${h.w.slice(h.on.length)}`);
-  const right = `${a.on} – ${b.on}`;
-  const all = a.fam.flatMap((x) => a.fam.map((y) => `${x} – ${y}`)).filter((x) => x !== right);
-  const opts = r.shuffle([right, ...r.sample(all, 3)]);
-  return Q.sc(`Chọn chữ thích hợp lần lượt điền vào chỗ chấm: ${show(a)}; ${show(b)}`, opts, right, meta(l, HO, 'TV.CHINHTA',
-    `Viết là ${q(a.p)} và ${q(b.p)}.`, famWhy(a), 'am_dau'));
-};
-/** L5: Chọn TẤT CẢ cụm từ viết đúng */
-const headAllRight: Tpl = (r, c, l) => {
-  const picks = r.sample(HEADS, 5);
-  const nBad = r.int(2, 3);
-  const items = picks.map((h, i) => (i < nBad ? { t: wrongPhrase(h, r.pick(wrongOns(h))), ok: false } : { t: h.p, ok: true }));
-  const opts = r.shuffle(items.map((x) => x.t));
-  const right = items.filter((x) => x.ok).map((x) => x.t);
-  return Q.mc(`Chọn TẤT CẢ các từ ngữ viết đúng chính tả: ${opts.join(', ')}`, opts, right, meta(l, HO, 'TV.CHINHTA',
-    `Viết đúng: ${right.join(', ')}.`, 'Đọc to từng cụm, nhớ mặt chữ (r/d/gi, s/x, ch/tr, l/n) và quy tắc k, gh, ngh đứng trước e, ê, i.', 'am_dau'));
-};
+/**
+ * Bộ dạng bài chính tả dùng chung mọi khối: chọn cách viết đúng, điền chữ đầu, tìm từ viết sai, xếp hộp chữ cái,
+ * điền hai chỗ chấm, chọn tất cả từ viết đúng, tìm câu có từ viết sai. `o` = mã yêu cầu cần đạt theo khối.
+ * Nhóm dấu hỏi / ngã chỉ dùng ở các dạng không cần "điền chữ đầu".
+ */
+export function spellPool(heads: Head[], sents: SpellSent[], o: (grade: number) => string): TplPool {
+  const onset = heads.filter((h) => !TONE.has(h.on));
+  // nhóm dùng được cho hộp chữ / hai chỗ chấm: mỗi chữ đầu có ít nhất 2 cụm từ
+  const fams = [...new Set(onset.map((h) => h.fam.join('/')))].filter((f) => f.split('/').every((on) => onset.filter((h) => h.fam.join('/') === f && h.on === on).length >= 2));
+  const M = (c: { grade: number }, l: Level, e: string, s: string) => meta(l, o(c.grade), 'TV.CHINHTA', e, s, 'am_dau');
+  /** L1: Chọn cách viết đúng (2 lựa chọn) */
+  const pick: Tpl = (r, c, l) => {
+    const h = r.pick(heads);
+    const bad = wrongPhrase(h, r.pick(wrongOns(h)));
+    return Q.sc(`Chọn cách viết đúng:`, r.shuffle([h.p, bad]), h.p, M(c, l, `Viết đúng là ${q(h.p)} (${mark(h.on)}).`, famWhy(h)));
+  };
+  /** L2: Điền chữ đầu còn thiếu */
+  const fill: Tpl = (r, c, l) => {
+    const h = r.pick(onset);
+    return Q.sc(`Chọn chữ thích hợp điền vào chỗ chấm: ${blank(h)}`, [...h.fam], h.on, M(c, l, `Viết là ${q(h.p)}.`, famWhy(h)));
+  };
+  /** L3: Tìm cụm từ viết SAI trong 4 cụm */
+  const findWrong: Tpl = (r, c, l) => {
+    const [bad, ...ok] = r.sample(heads, 4);
+    const w = wrongPhrase(bad, r.pick(wrongOns(bad)));
+    const opts = r.shuffle([w, ...ok.map((x) => x.p)]);
+    if (new Set(opts).size < 4) return null;
+    return Q.sc(`Từ ngữ nào viết SAI chính tả?`, opts, w, M(c, l, `${q(w)} viết sai, phải viết ${q(bad.p)}.`, famWhy(bad)));
+  };
+  /** L3: Xếp vào hộp chữ đầu đúng (Hộp màu) */
+  const group: Tpl = (r, c, l) => {
+    if (!fams.length) return null;
+    const fam = r.pick(fams.filter((f) => f !== 'r/d/gi').length ? fams.filter((f) => f !== 'r/d/gi') : fams).split('/');
+    const list = onset.filter((h) => h.fam.join('/') === fam.join('/'));
+    const items: [string, string][] = [];
+    for (const on of fam) for (const h of r.sample(list.filter((x) => x.on === on), 2)) items.push([blank(h), `chữ ${on}`]);
+    if (items.length < 4) return null;
+    return Q.grp(`Xếp mỗi từ vào hộp chữ cái đúng để điền vào chỗ chấm.`, fam.map((x) => `chữ ${x}`), r.shuffle(items), M(c, l,
+      items.map(([a, b]) => `${a} → ${b}`).join('; ') + '.', `Đọc cả cụm từ, nhớ mặt chữ của từ quen.`));
+  };
+  /** L4: Chọn cặp chữ lần lượt điền vào hai chỗ chấm */
+  const two: Tpl = (r, c, l) => {
+    if (!fams.length) return null;
+    const fam = r.pick(fams);
+    const [a, b] = r.sample(onset.filter((h) => h.fam.join('/') === fam), 2);
+    const right = `${a.on} – ${b.on}`;
+    const all = a.fam.flatMap((x) => a.fam.map((y) => `${x} – ${y}`)).filter((x) => x !== right);
+    const opts = r.shuffle([right, ...r.sample(all, 3)]);
+    return Q.sc(`Chọn chữ thích hợp lần lượt điền vào chỗ chấm: ${blank(a)}; ${blank(b)}`, opts, right, M(c, l, `Viết là ${q(a.p)} và ${q(b.p)}.`, famWhy(a)));
+  };
+  /** L5: Chọn TẤT CẢ cụm từ viết đúng */
+  const allRight: Tpl = (r, c, l) => {
+    const picks = r.sample(heads, 5);
+    const nBad = r.int(2, 3);
+    const items = picks.map((h, i) => (i < nBad ? { t: wrongPhrase(h, r.pick(wrongOns(h))), ok: false } : { t: h.p, ok: true }));
+    const opts = r.shuffle(items.map((x) => x.t));
+    if (new Set(opts).size < 5) return null;
+    const right = items.filter((x) => x.ok).map((x) => x.t);
+    return Q.mc(`Chọn TẤT CẢ các từ ngữ viết đúng chính tả: ${opts.join(', ')}`, opts, right, M(c, l,
+      `Viết đúng: ${right.join(', ')}.`, `Đọc to từng cụm, nhớ mặt chữ (${[...new Set(picks.map((h) => h.fam.join('/')))].join(', ')}).`));
+  };
+  /** L4–L5: Câu nào có từ viết SAI chính tả? */
+  const sentWrong: Tpl = (r, c, l) => {
+    const [bad, ...ok] = r.sample(sents, 4);
+    const w = wrongSent(bad);
+    if (w === bad[0]) return null;
+    const opts = r.shuffle([w, ...ok.map((x) => x[0])]);
+    return Q.sc('Câu nào dưới đây có từ viết SAI chính tả?', opts, w, M(c, l,
+      `Câu ${q(w)} viết sai ${q(swapWord(bad[1], bad[2], bad[3]))}, phải viết ${q(bad[1])}: ${q(bad[0])}`, 'Đọc chậm từng tiếng trong câu, chú ý chữ đầu và dấu thanh của tiếng dễ lẫn.'));
+  };
+  return { 1: [pick], 2: [fill, pick], 3: [findWrong, group], 4: [two, group, sentWrong], 5: [allRight, two, sentWrong] };
+}
+
 /** Câu văn tự soạn, mỗi câu có đúng một tiếng "dễ viết sai"; đổi chữ đầu của tiếng đó luôn ra chữ sai (không ra từ có nghĩa khác) */
-const SPELL_SENTS: [string, string, string, string][] = [
+const SPELL_SENTS: SpellSent[] = [
   ['Bà nhổ cỏ ngoài vườn.', 'cỏ', 'c', 'k'], ['Bé cất cốc vào tủ.', 'cốc', 'c', 'k'], ['Mẹ mua củ nghệ ở chợ.', 'nghệ', 'ngh', 'ng'],
   ['Em ngồi nghe cô kể chuyện.', 'nghe', 'ngh', 'ng'], ['Con gà trống gáy sáng.', 'gà', 'g', 'gh'], ['Ông ngồi trên ghế gỗ.', 'ghế', 'gh', 'g'],
   ['Bé tô màu con kiến.', 'kiến', 'k', 'c'], ['Bạn Lan có thước kẻ mới.', 'kẻ', 'k', 'c'], ['Bé quét sân trường.', 'trường', 'tr', 'ch'],
   ['Bé đi đôi dép mới.', 'dép', 'd', 'r'], ['Chú chó vẫy đuôi.', 'chó', 'ch', 'tr'], ['Bé ăn bắp ngô.', 'ngô', 'ng', 'ngh'],
 ];
-/** đổi chữ đầu của tiếng w trong câu (chỉ thay đúng một lần, giữ chữ hoa đầu câu) */
-const wrongSent = ([s, w, on, bad]: [string, string, string, string]) => {
-  const ws = s.split(' ');
-  const k = ws.findIndex((x) => x.replace(/[.,!?]$/, '') === w);
-  if (k < 0) return s;
-  ws[k] = bad + ws[k].slice(on.length);
-  return ws.join(' ');
-};
-/** L4–L5: Câu nào có từ viết SAI chính tả? */
-const sentFindWrong: Tpl = (r, c, l) => {
-  const [bad, ...ok] = r.sample(SPELL_SENTS, 4);
-  const w = wrongSent(bad);
-  if (w === bad[0]) return null;
-  const opts = r.shuffle([w, ...ok.map((x) => x[0])]);
-  const wrongWord = `${bad[3]}${bad[1].slice(bad[2].length)}`;
-  return Q.sc('Câu nào dưới đây có từ viết SAI chính tả?', opts, w, meta(l, HO, 'TV.CHINHTA',
-    `Câu ${q(w)} viết sai ${q(wrongWord)}, phải viết ${q(bad[1])}: ${q(bad[0])}`, 'Đọc chậm từng tiếng trong câu, chú ý chữ đầu: c/k, g/gh, ng/ngh, ch/tr, r/d.', 'am_dau'));
-};
-export const TV1_AM_DAU: TplPool = {
-  1: [headPick], 2: [headFill, headPick], 3: [headFindWrong, headGroup], 4: [headTwo, headGroup, sentFindWrong], 5: [headAllRight, headTwo, sentFindWrong],
-};
+export const TV1_AM_DAU: TplPool = spellPool(HEADS, SPELL_SENTS, () => 'V1.AM.04');
 
 // =========================================================================================
 // 3. GHÉP HÌNH – XẾP CHỮ THÀNH TIẾNG
