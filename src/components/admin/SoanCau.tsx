@@ -11,13 +11,19 @@ import { loadGrade } from '@/lib/grade-loader';
 import { CONTENT_LIVE } from '@/lib/content/store';
 import { topicLessonId, type AppQuestionRow, type AppTopicRow } from '@/lib/content/extras';
 import { ACCEPT_DOCS, extractFile, extractedText } from '@/lib/bank/parse';
-import { blocking, buildPrompt, parseSoan, slugOf, SOAN_TYPES, SUBJECT_NAME, targetOf, toRow, TYPE_TAG, type SoanDraft, type SoanTarget, type SoanType } from '@/lib/admin/soan-cau';
+import { blocking, buildPrompt, parseSoan, planOf, slugOf, SOAN_TYPES, SUBJECT_NAME, targetOf, toRow, TYPE_TAG, type SoanDraft, type SoanMatrix, type SoanTarget, type SoanType } from '@/lib/admin/soan-cau';
 import type { Level } from '@/lib/levels';
 import type { SubjectCode } from '@/lib/types';
 import { useAdminUser } from './AdminContext';
 import '@/styles/adm.css';
 
 const LV: Level[] = [1, 2, 3, 4, 5];
+const ZERO: Record<Level, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+const DEFAULT_MATRIX: SoanMatrix = {
+  single_choice: { 1: 1, 2: 1, 3: 1, 4: 0, 5: 0 }, fill_blank: { 1: 0, 2: 1, 3: 1, 4: 1, 5: 0 },
+  true_false: { 1: 1, 2: 1, 3: 0, 4: 0, 5: 0 }, multiple_choice: { 1: 0, 2: 0, 3: 0, 4: 1, 5: 1 },
+  ordering: { 1: 0, 2: 1, 3: 1, 4: 1, 5: 0 }, matching: { 1: 0, 2: 1, 3: 1, 4: 0, 5: 0 },
+};
 const isSubject = (s: string | null): s is SubjectCode => s === 'toan' || s === 'tieng-viet' || s === 'tieng-anh';
 
 export default function SoanCau() {
@@ -32,8 +38,11 @@ export default function SoanCau() {
   const [newTopic, setNewTopic] = useState(params.get('moi') === '1');
   const [tName, setTName] = useState('');
   const [tDesc, setTDesc] = useState('');
-  const [counts, setCounts] = useState<Record<Level, number>>({ 1: 2, 2: 3, 3: 2, 4: 2, 5: 1 });
+  // Ma trận số câu dạng × cấp; dạng bỏ chọn thì không tính
+  const [matrix, setMatrix] = useState<SoanMatrix>(DEFAULT_MATRIX);
   const [types, setTypes] = useState<SoanType[]>(['single_choice', 'fill_blank', 'true_false', 'multiple_choice']);
+  const [prompt, setPrompt] = useState('');
+  const [promptKey, setPromptKey] = useState('');
   const [paste, setPaste] = useState('');
   const [source, setSource] = useState('');
   const [drafts, setDrafts] = useState<SoanDraft[]>([]);
@@ -75,9 +84,25 @@ export default function SoanCau() {
     const { data } = await sb.from('app_questions').select('*').eq('lesson_id', lessonId).order('created_at', { ascending: false }).limit(500);
     setSaved((data ?? []) as AppQuestionRow[]);
   }, [sb, lessonId]);
-  useEffect(() => { void loadSaved(); setDrafts([]); }, [loadSaved]);
+  useEffect(() => { void loadSaved(); setDrafts([]); setPrompt(''); }, [loadSaved]);
+  // Đổi bài: gợi ý sẵn các dạng câu bài đó đang dùng (vd. bài Sắp xếp câu → dạng Sắp xếp)
+  const lessonTypes = useMemo(() => {
+    const l = lessons.find((x) => x.id === lessonId);
+    return l ? SOAN_TYPES.filter((t) => l.questions.some((q) => q.type === t)) : [];
+  }, [lessons, lessonId]);
+  useEffect(() => { if (lessonTypes.length) setTypes(lessonTypes); }, [lessonTypes]);
 
-  const prompt = target ? buildPrompt(target, counts, types.length ? types : ['single_choice']) : '';
+  const active: SoanMatrix = useMemo(() => Object.fromEntries(SOAN_TYPES.map((t) => [t, types.includes(t) ? matrix[t] : ZERO])) as SoanMatrix, [matrix, types]);
+  const plan = useMemo(() => planOf(active), [active]);
+  const inputKey = `${lessonId}|${JSON.stringify(active)}`;
+  const stale = Boolean(prompt) && promptKey !== inputKey;
+  const makePrompt = () => {
+    if (!target || !plan.length) return;
+    setPrompt(buildPrompt(target, active));
+    setPromptKey(inputKey);
+    setCopied(false);
+  };
+  const setCell = (t: SoanType, l: Level, v: number) => setMatrix((m) => ({ ...m, [t]: { ...m[t], [l]: Math.max(0, Math.min(20, v || 0)) } }));
 
   const copyPrompt = async () => {
     try { await navigator.clipboard.writeText(prompt); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { setMsg({ ok: false, text: 'Trình duyệt không cho chép — bôi đen ô prompt rồi Ctrl+C.' }); }
@@ -98,6 +123,10 @@ export default function SoanCau() {
   const read = (lines: string[], name: string) => {
     const d = parseSoan(lines, subject, grade, existing);
     setDrafts(d);
+    if (d.length && plan.length && prompt) {
+      const diff = SOAN_TYPES.map((t) => [t, plan.filter((p) => p.type === t).length, d.filter((x) => x.type === t).length] as const).filter(([, a, b]) => a !== b);
+      if (diff.length) { setMsg({ ok: false, text: `Kết quả chưa khớp kế hoạch (${plan.length} câu): ${diff.map(([t, a, b]) => `${TYPE_TAG[t]} cần ${a}, nhận ${b}`).join('; ')}. Vẫn lưu được những câu hợp lệ.` }); return; }
+    }
     setSource(name);
     setMsg(d.length ? null : { ok: false, text: 'Không tìm thấy câu nào. Mỗi câu phải bắt đầu bằng "Câu 1. [L2] [Chọn 1]" như trong mẫu prompt.' });
   };
@@ -183,27 +212,53 @@ export default function SoanCau() {
 
       {target && (
         <>
-          {/* 2. Mẫu prompt */}
+          {/* 2. Ma trận & prompt */}
           <section className="adm-card">
-            <h2 className="sc-step"><span>2</span> Mẫu prompt cho trợ lý AI</h2>
-            <div className="sc-row">
-              {LV.map((l) => (
-                <label key={l} className="adm-field sc-num"><span>Số câu L{l}</span>
-                  <input type="number" min={0} max={30} value={counts[l]} onChange={(e) => setCounts((c) => ({ ...c, [l]: Math.max(0, Math.min(30, Number(e.target.value) || 0)) }))} />
-                </label>
-              ))}
+            <h2 className="sc-step"><span>2</span> Ma trận câu hỏi &amp; mẫu prompt</h2>
+            <p className="adm-muted">Đánh dấu dạng câu cần soạn, nhập số câu của từng dạng ở từng cấp, rồi bấm <b>Tạo prompt</b>.</p>
+            <div className="adm-table-wrap">
+              <table className="adm-table sc-matrix">
+                <thead>
+                  <tr><th scope="col">Dạng câu</th>{LV.map((l) => <th key={l} scope="col">L{l}</th>)}<th scope="col">Tổng</th></tr>
+                </thead>
+                <tbody>
+                  {SOAN_TYPES.map((t) => {
+                    const on = types.includes(t);
+                    return (
+                      <tr key={t} className={on ? '' : 'is-off'}>
+                        <th scope="row"><label className="adm-check"><input type="checkbox" checked={on} onChange={(e) => setTypes((x) => (e.target.checked ? [...x, t] : x.filter((y) => y !== t)))} /> {TYPE_TAG[t]}</label></th>
+                        {LV.map((l) => (
+                          <td key={l}><input type="number" min={0} max={20} disabled={!on} value={on ? matrix[t][l] : 0} aria-label={`${TYPE_TAG[t]} cấp L${l}`} onChange={(e) => setCell(t, l, Number(e.target.value))} /></td>
+                        ))}
+                        <td className="sc-sum">{on ? LV.reduce((a, l) => a + matrix[t][l], 0) : 0}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+                <tfoot>
+                  <tr><th scope="row">Tổng</th>{LV.map((l) => <td key={l} className="sc-sum">{plan.filter((p) => p.level === l).length}</td>)}<td className="sc-sum sc-total">{plan.length}</td></tr>
+                </tfoot>
+              </table>
             </div>
-            <div className="sc-types" role="group" aria-label="Dạng câu">
-              {SOAN_TYPES.map((t) => (
-                <label key={t} className="adm-check"><input type="checkbox" checked={types.includes(t)} onChange={(e) => setTypes((x) => (e.target.checked ? [...x, t] : x.filter((y) => y !== t)))} /> {TYPE_TAG[t]}</label>
-              ))}
-            </div>
-            <textarea className="sc-prompt" readOnly value={prompt} rows={12} aria-label="Mẫu prompt" />
             <div className="adm-actions">
-              <button type="button" className="adm-btn is-primary" onClick={copyPrompt}>{copied ? <><Check size={16} aria-hidden="true" /> Đã chép</> : <><ClipboardCopy size={16} aria-hidden="true" /> Chép prompt</>}</button>
-              <button type="button" className="adm-btn" onClick={downloadWord}><Download size={16} aria-hidden="true" /> Tải file Word mẫu</button>
-              <span className="adm-muted">Dán vào ChatGPT / Claude / Gemini → chép kết quả vào Word → lưu .docx → nạp ở bước 3.</span>
+              <button type="button" className="adm-btn is-primary" disabled={!plan.length} onClick={makePrompt}><Wand2 size={16} aria-hidden="true" /> {prompt && !stale ? 'Tạo lại prompt' : 'Tạo prompt'} ({plan.length} câu)</button>
+              {!plan.length && <span className="adm-muted">Chọn ít nhất một dạng và nhập số câu.</span>}
+              {stale && <span className="sc-stale">Ma trận đã đổi — bấm Tạo prompt để cập nhật.</span>}
             </div>
+            {prompt && (
+              <>
+                <textarea className="sc-prompt" readOnly value={prompt} rows={14} aria-label="Prompt đã tạo" onFocus={(e) => e.currentTarget.select()} />
+                <div className="adm-actions">
+                  <button type="button" className="adm-btn is-primary" onClick={copyPrompt}>{copied ? <><Check size={16} aria-hidden="true" /> Đã sao chép</> : <><ClipboardCopy size={16} aria-hidden="true" /> Sao chép prompt</>}</button>
+                  <button type="button" className="adm-btn" onClick={downloadWord}><Download size={16} aria-hidden="true" /> Tải prompt (Word)</button>
+                </div>
+                <ol className="sc-howto">
+                  <li>Dán prompt vào ChatGPT / Claude / Gemini.</li>
+                  <li>Trợ lý trả về một khối văn bản (có nút sao chép) và có thể kèm file Word.</li>
+                  <li>Ở bước 3: nạp file Word đó, hoặc sao chép khối văn bản rồi dán vào ô.</li>
+                </ol>
+              </>
+            )}
           </section>
 
           {/* 3. Nạp & máy kiểm */}
