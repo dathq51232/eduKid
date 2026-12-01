@@ -34,7 +34,8 @@ function CopyLine({ label, value, mono }: { label: string; value: string; mono?:
 }
 
 /** Chọn gói (học kỳ / năm học, giá theo gói lớp học hoặc gia đình — migration 0074) -> tạo mã chuyển khoản riêng -> hiện QR VietQR + thông tin tài khoản. */
-export default function PaymentPanel({ info, offer, auto = false }: { info: BillingPublic; offer: BillingOffer; auto?: boolean }) {
+/** family: phụ huynh đăng nhập email đóng gói gia đình (migration 0085) — gọi hàm parent_* thay cho student_* */
+export default function PaymentPanel({ info, offer, auto = false, family = false }: { info: BillingPublic; offer: BillingOffer; auto?: boolean; family?: boolean }) {
   const router = useRouter();
   const [req, setReq] = useState<Req | null>(null);
   const [busy, setBusy] = useState<Plan | null>(null);
@@ -45,7 +46,7 @@ export default function PaymentPanel({ info, offer, auto = false }: { info: Bill
   const claim = async () => {
     if (!req) return;
     setClaiming(true); setErr('');
-    const { error } = await createClient().rpc('student_claim_payment', { p_payment: req.id });
+    const { error } = await createClient().rpc(family ? 'parent_claim_family_payment' : 'student_claim_payment', { p_payment: req.id });
     setClaiming(false);
     if (error) return setErr(billingError(error.message));
     setClaimed(true);
@@ -59,7 +60,7 @@ export default function PaymentPanel({ info, offer, auto = false }: { info: Bill
   const choose = async (plan: Plan) => {
     setBusy(plan);
     setErr('');
-    const { data, error } = await createClient().rpc('student_request_payment', { p_plan: plan });
+    const { data, error } = await createClient().rpc(family ? 'parent_request_family_payment' : 'student_request_payment', { p_plan: plan });
     setBusy(null);
     if (error) return setErr(billingError(error.message));
     setReq(((data ?? []) as Req[])[0] ?? null);
@@ -80,7 +81,7 @@ export default function PaymentPanel({ info, offer, auto = false }: { info: Bill
     <div className="pay-panel">
       <p className="pay-kind">
         <strong>{KIND_NAME[offer.kind]}</strong>{offer.kind === 'school' && offer.class_name ? ` · lớp ${offer.class_name}` : ''}
-        <span>{offer.kind === 'school' ? 'Giá ưu đãi cho em học theo lớp (vào bằng mã lớp). Tính cho mỗi em.' : 'Dành cho bé học tại nhà do bố mẹ tự đăng ký. Tính cho mỗi bé.'}</span>
+        <span>{offer.kind === 'school' ? 'Giá ưu đãi cho em học theo lớp (vào bằng mã lớp). Tính cho mỗi em.' : 'Một lần cho cả nhà: mọi con ba mẹ tự thêm trong tài khoản (tối đa 4 con) đều được học, con thêm sau cũng vậy.'}</span>
         {/* Không nhắc tên / vai trò giáo viên khi nói chuyện tiền: chỉ ghi gói áp dụng cho lớp */}
         {fixed && <span className="pay-announce">Gói áp dụng cho lớp{offer.class_name ? ` ${offer.class_name}` : ''}: <b>{PLAN_NAME[fixed]} — {vnd(fixed === 'term' ? offer.price_term : offer.price_year)}</b></span>}
       </p>

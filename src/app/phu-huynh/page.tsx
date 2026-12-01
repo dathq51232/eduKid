@@ -26,7 +26,7 @@ import { learningGate } from '@/lib/auth/gate';
 import TuitionCard from '@/components/parent/TuitionCard';
 import ShareApp from '@/components/ShareApp';
 import { progressRecap } from '@/lib/parent/recap';
-import type { BillingOffer, BillingPublic, PaymentRow } from '@/lib/billing';
+import type { BillingOffer, BillingPublic, Gate, PaymentRow } from '@/lib/billing';
 import GuidedTour, { TourHelpButton } from '@/components/tour/GuidedTour';
 import { createClient } from '@/lib/supabase/server';
 import { learningStreak } from '@/lib/streak';
@@ -497,6 +497,24 @@ export default async function ParentsPage() {
   const children = (kids ?? []) as Child[];
   const all = (results ?? []) as Result[];
   const { famKids, famErr, famCode } = await famP;
+  // Gói gia đình (0085): một lần đóng cho mọi con ba mẹ tự thêm — chưa chạy migration thì thẻ học phí ẩn
+  const ownKids = famKids.filter((k) => k.own);
+  const [famOffer, famInfo, famPays] = ownKids.length
+    ? await Promise.all([
+        supabase.rpc('parent_family_offer').then(({ data, error }) => (error ? null : ((data ?? []) as BillingOffer[])[0] ?? null)),
+        supabase.rpc('billing_public').then(({ data }) => ((data ?? []) as BillingPublic[])[0] ?? null),
+        supabase.rpc('parent_family_payments').then(({ data, error }) => (error ? [] : (data ?? []) as PaymentRow[])),
+      ])
+    : [null, null, [] as PaymentRow[]];
+  // tình trạng học của cả nhà: con nào hết hạn → hết hạn; còn học thử → học thử đến ngày sớm nhất; tất cả đã đóng → đã đóng
+  const famGate: Gate | null = ownKids.length && famOffer ? (() => {
+    const by = (r: string) => ownKids.filter((k) => k.access_reason === r);
+    const minUntil = (l: FamilyChild[]) => l.map((k) => k.access_until).filter(Boolean).sort()[0] ?? null;
+    const reason: Gate['reason'] = by('expired').length ? 'expired' : by('trial').length ? 'trial' : by('paid').length === ownKids.length ? 'paid' : 'free';
+    return { is_student: true, grade: null, active: reason !== 'expired', reason, until: minUntil(reason === 'paid' ? ownKids : by(reason)) };
+  })() : null;
+  const famPending = famPays.find((p) => p.status === 'pending') ?? null;
+  const famJustPaid = famPays.find((p) => p.status === 'confirmed' && p.confirmed_at && Date.now() - Date.parse(p.confirmed_at) < 3 * 86400_000) ?? null;
   const h = await headers();
   const origin = `${h.get('x-forwarded-proto') ?? 'https'}://${h.get('x-forwarded-host') ?? h.get('host') ?? 'educhainkids.vn'}`;
 
@@ -603,6 +621,8 @@ export default async function ParentsPage() {
             <li className="is-pink"><span className="phx-stat-ic" aria-hidden="true"><Trophy /></span><b>{famStreak}</b><small>Chuỗi ngày học dài nhất</small></li>
           </ul>
         </section>
+
+        {famGate && <TuitionCard gate={famGate} offer={famOffer} info={famInfo} pending={famPending} justPaid={famJustPaid} childName="các con" family={ownKids.length} />}
 
         {/* ② Các con: thẻ tóm tắt, bấm để xuống phần của con */}
         {kidStats.length > 0 && (
