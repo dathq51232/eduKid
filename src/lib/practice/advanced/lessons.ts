@@ -16,6 +16,7 @@ import { G1_AGES, G1_BLANKS, G1_LINES, G1_SEQS } from './topics-g1';
 import { TV_KHAC_LOAI, TV_CAU_DO, TV_CHINH_TA, TV_SAP_XEP, TV_THANH_NGU, TV_TRAI_NGHIA } from './lang-tv';
 import { TA_ODD, TA_REORDER, TA_SPELL } from './lang-ta';
 import { TV1_AM_DAU, TV1_GHEP_HINH, TV1_TUC_NGU, TV1_VAN } from './lang-tv1';
+import { TV25_CHINH_TA, TV25_LAY_GHEP, TV25_TU_TU } from './lang-tv25';
 
 /** Bộ mẫu câu trực tiếp (Tiếng Việt, Tiếng Anh): mỗi mẫu trả về một câu hỏi hoặc null khi không hợp lớp */
 export type Tpl = (r: Rng, c: AdvCtx, l: Level) => PracticeQuestion | null;
@@ -58,7 +59,7 @@ export const ADV_TOPICS: AdvTopic[] = [
     description: 'Đố vật, đố con vật, đố hiện tượng; đố chữ: đổi dấu thanh thành tiếng mới.' },
   { slug: 'tv-chinh-ta', subject: 'tieng-viet', name: 'Quy tắc c/k, g/gh, ng/ngh', grades: [1, 2], tpl: TV_CHINH_TA,
     description: 'k, gh, ngh đứng trước i, e, ê; c, g, ng đứng trước các âm còn lại. Chọn chữ đúng, tìm từ viết sai.' },
-  { slug: 'tv-sap-xep', subject: 'tieng-viet', name: 'Sắp xếp từ thành câu', grades: [1, 2, 3], tpl: TV_SAP_XEP,
+  { slug: 'tv-sap-xep', subject: 'tieng-viet', name: 'Sắp xếp từ thành câu', grades: [1, 2, 3, 4, 5], tpl: TV_SAP_XEP,
     description: 'Sắp xếp các từ thành câu đúng, câu dài dần, có dấu phẩy.' },
   { slug: 'tv-tu-khac-loai', subject: 'tieng-viet', name: 'Tìm từ khác loại', grades: [1, 2, 3, 4, 5], tpl: TV_KHAC_LOAI,
     description: 'Lớp 1: nhóm sự vật; lớp 2–3: từ chỉ sự vật, hoạt động, đặc điểm; lớp 4–5: danh từ, động từ, tính từ.' },
@@ -75,6 +76,13 @@ export const ADV_TOPICS: AdvTopic[] = [
     description: 'Nối hình với tên, nối hình với vần, sắp xếp chữ cái thành tiếng, ghép lưới hình – chữ.' },
   { slug: 'tv-tuc-ngu', subject: 'tieng-viet', name: 'Thành ngữ, tục ngữ quen thuộc', grades: [1], tpl: TV1_TUC_NGU,
     description: 'Điền tiếng còn thiếu, chọn câu viết đúng, sắp xếp tiếng thành câu, nối hai vế (Uống nước nhớ nguồn…).' },
+  // Tiếng Việt lớp 2–5 — theo tỉ lệ dạng bài trong tài liệu ôn sân chơi Tiếng Việt các khối (lang-tv25.ts)
+  { slug: 'tv-chinh-ta-am', subject: 'tieng-viet', name: 'Chính tả: s/x, ch/tr, r/d/gi, l/n, dấu hỏi – ngã', grades: [2, 3, 4, 5], tpl: TV25_CHINH_TA,
+    description: 'Chọn cách viết đúng, điền chữ đầu, tìm từ viết sai, xếp vào hộp chữ, tìm câu có từ viết sai chính tả.' },
+  { slug: 'tv-lay-ghep', subject: 'tieng-viet', name: 'Từ ghép – từ láy', grades: [3, 4, 5], tpl: TV25_LAY_GHEP,
+    description: 'Nhận ra từ láy, từ ghép; xếp từ vào hộp; tìm từ láy trong câu.' },
+  { slug: 'tv-so-sanh', subject: 'tieng-viet', name: 'Biện pháp so sánh – nhân hoá', grades: [3, 4, 5], tpl: TV25_TU_TU,
+    description: 'Tìm câu có so sánh, nhân hoá; sự vật được so sánh với gì; sự vật nào được nhân hoá.' },
   // ----------------------------------------------------------------- Tiếng Anh (chỉ dùng vốn từ đã học của lớp)
   { slug: 'ta-odd-one-out', subject: 'tieng-anh', name: 'Odd one out – Chọn từ khác loại', grades: [1, 2, 3, 4, 5], tpl: TA_ODD,
     description: 'Chọn từ không cùng nhóm: con vật, đồ ăn, màu sắc, gia đình, đồ dùng học tập… (vốn từ đã học của lớp).' },
