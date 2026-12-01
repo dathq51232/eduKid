@@ -1,5 +1,5 @@
-import CurriculumManager from '@/components/admin/CurriculumManager';
+import AppCurriculum from '@/components/admin/AppCurriculum';
 
 export default function CurriculumPage() {
-  return <CurriculumManager />;
+  return <AppCurriculum />;
 }

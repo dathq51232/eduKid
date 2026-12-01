@@ -9,7 +9,7 @@
 //   - Các bài khác: câu của bài đó + câu của các bài HỌC TRƯỚC cùng môn + câu ngân hàng (đề ôn) nằm trong phạm vi
 //     kiến thức của bài (kiểm bằng scopeProblems — không vượt trước). Đề ôn tập lấy từ toàn bộ học kì của môn.
 
-import { CONTENT_LIVE as CONTENT } from './content/store';
+import { CONTENT_LIVE as CONTENT, contentVersion } from './content/store';
 import { scopeProblems } from './content/scope';
 import type { ContentLesson, Level } from './content/types';
 import { generateOne, isPracticeId, practiceIdFor, signature, type GeneratedQuestion } from './practice/core';
@@ -50,10 +50,12 @@ function hash(s: string) {
 // ---------------------------------------------------------------------------
 // Câu được phép dùng cho từng bài (tính một lần rồi nhớ)
 // ---------------------------------------------------------------------------
-type Entry = { id: string; level: Level; own: boolean; prompt: string; core: string };
+type Entry = { id: string; level: Level; own: boolean; prompt: string; core: string; extra?: boolean };
 const poolCache = new Map<string, Entry[]>();
+let poolVer = -1;
 
 export function eligiblePool(lessonId: string): Entry[] {
+  if (poolVer !== contentVersion()) { poolCache.clear(); poolVer = contentVersion(); } // có khối / câu quản trị mới nạp
   const hit = poolCache.get(lessonId);
   if (hit) return hit;
   const target = CONTENT.find((l) => l.id === lessonId);
@@ -73,7 +75,7 @@ export function eligiblePool(lessonId: string): Entry[] {
       else ok = scopeProblems(q, target.scope).length === 0; // câu ngân hàng: phải nằm trong phạm vi bài
       if (!ok || seenPrompt.has(q.prompt)) return;
       seenPrompt.add(q.prompt);
-      out.push({ id: demoId(l.id, i), level: q.level, own: l.id === target.id, prompt: q.prompt, core: coreSig(q) });
+      out.push({ id: demoId(l.id, i), level: q.level, own: l.id === target.id, prompt: q.prompt, core: coreSig(q), ...(q.extra ? { extra: true } : {}) });
     });
   }
   poolCache.set(lessonId, out);
@@ -98,7 +100,7 @@ const generatorOnly = (lessonId: string) => isPracticeId(lessonId) || /^toan\d-k
 const isAdvanced = (lessonId: string) => /^nc[1-5]-/.test(lessonId);
 /** Chuyên đề nâng cao: bộ đổi / chọn mức KHÔNG lấy lại câu của bộ câu gốc (em đã làm bộ gốc rồi — mức nào cũng phải là câu mới) */
 function withBase(lessonId: string, avoid: Avoid): Avoid {
-  const own = eligiblePool(lessonId).filter((e) => e.own);
+  const own = eligiblePool(lessonId).filter((e) => e.own && !e.extra); // câu quản trị soạn thêm vẫn được dùng
   return { ...avoid, ids: new Set([...avoid.ids, ...own.map((e) => e.id)]), cores: new Set([...avoid.cores, ...own.map((e) => e.core)]) };
 }
 
@@ -110,8 +112,25 @@ export function buildSet(lessonId: string, seed: number, muc: Muc, avoid: Avoid 
   const plan = mucTable(lessonId)[muc];
   const quota = scaleQuota(plan.quota, n);
   const gen = generatorFor(lessonId);
-  if (gen && generatorOnly(lessonId)) return generatedSet(r, gen, quota, avoid);
-  return mixedSet(r, lessonId, { ...plan, quota }, gen, isAdvanced(lessonId) ? withBase(lessonId, avoid) : avoid);
+  if (gen && generatorOnly(lessonId)) return withExtras(r, lessonId, generatedSet(r, gen, quota, avoid), quota, avoid);
+  return mixedSet(r, lessonId, { ...plan, quota }, gen, isAdvanced(lessonId) && gen ? withBase(lessonId, avoid) : avoid);
+}
+
+/** Bài chỉ dùng bộ sinh câu (Toán theo sách): thay tối đa một nửa số câu mỗi cấp bằng câu quản trị soạn thêm cùng cấp */
+function withExtras(r: Rng, lessonId: string, set: BuiltSet, quota: Partial<Record<Level, number>>, avoid: Avoid): BuiltSet {
+  const extras = r.shuffle(eligiblePool(lessonId).filter((e) => e.own && e.extra && !avoid.ids.has(e.id) && !avoid.cores.has(e.core)));
+  if (!extras.length) return set;
+  const picks = [...set.picks];
+  const used: Partial<Record<Level, number>> = {};
+  for (const e of extras) {
+    const cap = Math.ceil((quota[e.level] ?? 0) / 2);
+    if ((used[e.level] ?? 0) >= cap) continue;
+    const i = picks.findIndex((p) => p.kind === 'gen' && p.q.level === e.level);
+    if (i < 0) continue;
+    picks[i] = { kind: 'demo', id: e.id };
+    used[e.level] = (used[e.level] ?? 0) + 1;
+  }
+  return { ...set, picks };
 }
 
 const REPEAT_NOTE = 'Bài này còn ít dạng câu nên có vài câu giống bộ trước.';
@@ -193,8 +212,8 @@ function mixedSet(r: Rng, lessonId: string, plan: { name: string; minLevel: Leve
     if (!need) continue;
     const own = r.shuffle(pool.filter((e) => e.level === lv && e.own));
     const other = r.shuffle(pool.filter((e) => e.level === lv && !e.own));
-    // Chuyên đề nâng cao: mọi câu đều sinh mới đúng cấp độ (kho soạn sẵn chỉ là bộ gốc — đã loại ở trên)
-    const fromBank = gen ? (advanced ? 0 : Math.min(need, r.int(Math.floor(need / 2), Math.ceil(need / 2)))) : need;
+    // Chuyên đề nâng cao: kho soạn sẵn chỉ còn câu quản trị soạn thêm (bộ gốc đã loại ở buildSet)
+    const fromBank = gen ? Math.min(need, r.int(Math.floor(need / 2), Math.ceil(need / 2))) : need;
     let got = 0;
     for (const e of [...own, ...other]) {
       if (got >= fromBank) break;
