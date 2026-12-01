@@ -6,6 +6,7 @@ import StudentHomeView, { type StudentResult } from '@/components/student/Studen
 import { mapHrefs, mapOfGrade, mapState } from '@/components/student/knowledge-map-progress';
 import { getViewer } from '@/lib/auth/viewer';
 import { learningGate } from '@/lib/auth/gate';
+import { myMemberships, pickCurrentClass, validGrade } from '@/lib/auth/student-grade';
 import { lessonHref, type MyAssignment } from '@/lib/classroom/assignments';
 import { type MyRoom } from '@/lib/classroom/rooms';
 import { createClient } from '@/lib/supabase/server';
@@ -31,9 +32,10 @@ export default async function StudentHome({ searchParams }: { searchParams: Prom
 
   const supabase = await createClient();
   // RLS chỉ trả dữ liệu của chính học sinh đang đăng nhập
-  const [{ data: me }, { data: cls }, { data: results }, { data: gameRows, count: games }, { data: assigned }, { data: roomRows }, gate] = await Promise.all([
+  const [{ data: me }, { data: memberships }, { data: results }, { data: gameRows, count: games }, { data: assigned }, { data: roomRows }, gate] = await Promise.all([
     supabase.from('students').select('display_name, grade').eq('id', viewer.studentId).maybeSingle(),
-    supabase.from('classes').select('name, grade').eq('status', 'active').order('created_at', { ascending: false }).limit(1).maybeSingle(),
+    // lớp em đang học: đọc theo đúng thẻ thành viên của em (không lấy "lớp mới tạo nhất" em thấy được)
+    myMemberships(supabase, viewer.studentId),
     supabase.from('lesson_results').select('id, lesson_title, lesson_code, subject_code, grade, muc, score, total, points, created_at').order('created_at', { ascending: false }).limit(300),
     supabase.from('game_results').select('created_at', { count: 'exact' }).order('created_at', { ascending: false }).limit(200),
     // Bài thầy cô giao (migration 0017). Chưa chạy migration thì bỏ qua, trang vẫn hiện bình thường.
@@ -63,7 +65,8 @@ export default async function StudentHome({ searchParams }: { searchParams: Prom
   for (const r of list) best.set(r.lesson_code, Math.max(best.get(r.lesson_code) ?? 0, r.points));
   const points = [...best.values()].reduce((a, b) => a + b, 0);
   // Khối theo lớp em đang học (năm sau lên lớp thì theo lớp mới), không có lớp thì theo hồ sơ học sinh
-  const grade = (cls as { grade?: number } | null)?.grade ?? (me as { grade?: number } | null)?.grade ?? 1;
+  const cls = pickCurrentClass(memberships);
+  const grade = cls?.grade ?? validGrade((me as { grade?: number } | null)?.grade) ?? 1;
   const name = (me as { display_name?: string } | null)?.display_name ?? 'em';
   const firstName = name.trim().split(/\s+/).slice(-1)[0];
 
@@ -95,7 +98,7 @@ export default async function StudentHome({ searchParams }: { searchParams: Prom
       <LearnHeader />
       <StudentHomeView
         firstName={firstName}
-        classLabel={cls ? `Lớp ${(cls as { name: string }).name}` : `Lớp ${grade}`}
+        classLabel={cls ? `Lớp ${cls.name}` : `Lớp ${grade}`}
         grade={grade}
         gate={{ reason: gate.reason ?? null, until: gate.until ?? null }}
         locked={locked}
