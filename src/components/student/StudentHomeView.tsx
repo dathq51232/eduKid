@@ -31,6 +31,8 @@ export type StudentHomeProps = {
   locked: boolean;
   classLocked: boolean;
   payHref: string;
+  /** con trong tài khoản gia đình: ba mẹ có trang riêng (đăng nhập email) → không hiện lối vào Góc Phụ huynh */
+  familyChild?: boolean;
   nowMs: number;
   streak: ReturnType<typeof learningStreak>;
   weekGoal: number;
@@ -69,7 +71,9 @@ export default function StudentHomeView(p: StudentHomeProps) {
 
   // Thẻ "Tiếp tục học": bài cô giao → bài cần ôn → bài mới
   const cont = p.locked && (p.classLocked || !next || !nextHref)
-    ? { kicker: 'Tạm nghỉ', title: 'Nhờ ba mẹ mở Góc Phụ huynh để em luyện tiếp nhé', href: p.payHref, cta: 'Góc Phụ huynh', tone: 'is-lock' }
+    ? p.familyChild
+      ? { kicker: 'Tạm nghỉ', title: 'Nhờ ba mẹ xem học phí trong tài khoản của ba mẹ để em luyện tiếp nhé', href: p.payHref, cta: 'Nhờ ba mẹ', tone: 'is-lock' }
+      : { kicker: 'Tạm nghỉ', title: 'Nhờ ba mẹ mở Góc Phụ huynh để em luyện tiếp nhé', href: p.payHref, cta: 'Góc Phụ huynh', tone: 'is-lock' }
     : next && nextHref
       ? { kicker: `Bài cô giao${p.todo.length > 1 ? ` · còn ${p.todo.length} bài` : ''} · hạn ${nextDue?.label}${nextDue?.overdue ? ' (quá hạn)' : ''}`, title: next.title, href: nextHref, cta: next.kind === 'exam' ? 'Làm đề' : 'Làm bài', tone: nextDue?.overdue ? 'is-over' : '' }
       : p.review && p.reviewHref
@@ -102,10 +106,11 @@ export default function StudentHomeView(p: StudentHomeProps) {
         <p id="tam-khoa" className="adm-alert is-warn tuition-banner" role="status"><Lock aria-hidden="true" /> Tài khoản của em đang tạm khoá vì lớp đã hết thời gian dùng thử. Bài em đã làm vẫn được giữ nguyên — khi thầy cô mở thêm chỗ, em học tiếp được ngay.</p>
       )}
       {p.gate.reason === 'trial' && p.gate.until && Date.parse(p.gate.until) - p.nowMs < 3 * 86_400_000 && (
-        <p className="adm-alert is-info tuition-banner" role="status">⭐ Milo vừa gửi ba mẹ bản tóm tắt những ngày em học chăm. Nhờ ba mẹ mở Góc Phụ huynh xem nhé! <Link href="/phu-huynh#hoc-phi" className="btn btn-yellow btn-sm"><Users aria-hidden="true" /> Góc Phụ huynh</Link></p>
+        <p id="nho-ba-me" className="adm-alert is-info tuition-banner" role="status">⭐ Milo vừa gửi ba mẹ bản tóm tắt những ngày em học chăm.{' '}
+          {p.familyChild ? 'Nhờ ba mẹ xem trong tài khoản của ba mẹ nhé!' : <>Nhờ ba mẹ mở Góc Phụ huynh xem nhé! <Link href="/phu-huynh#hoc-phi" className="btn btn-yellow btn-sm"><Users aria-hidden="true" /> Góc Phụ huynh</Link></>}</p>
       )}
       {p.gate.reason === 'expired' && (
-        <p className="adm-alert is-warn tuition-banner" role="status"><Lock aria-hidden="true" /> Các bài tự chọn đang tạm nghỉ. Em vẫn làm được bài cô giao và phòng thi lớp nhé! Nhờ ba mẹ mở Góc Phụ huynh để em luyện thêm. <Link href={p.payHref} className="btn btn-yellow btn-sm"><Users aria-hidden="true" /> Góc Phụ huynh</Link></p>
+        <p id="nho-ba-me" className="adm-alert is-warn tuition-banner" role="status"><Lock aria-hidden="true" /> Các bài tự chọn đang tạm nghỉ. Em vẫn làm được bài cô giao và phòng thi lớp nhé! {p.familyChild ? 'Nhờ ba mẹ xem học phí trong tài khoản của ba mẹ để em luyện thêm nhé.' : <>Nhờ ba mẹ mở Góc Phụ huynh để em luyện thêm. <Link href={p.payHref} className="btn btn-yellow btn-sm"><Users aria-hidden="true" /> Góc Phụ huynh</Link></>}</p>
       )}
 
       {/* ===== Hàng trên ===== */}
@@ -118,7 +123,7 @@ export default function StudentHomeView(p: StudentHomeProps) {
               <p>{st.studiedToday ? `Hôm nay em đã học ${p.todayCount || 1} bài rồi, giỏi quá!` : 'Hôm nay em muốn học gì?'}</p>
               <div className="hsm-hello-row">
                 <span className="hsm-grade"><img src="/emoji/f3d/books.webp" alt="" /> {p.classLabel}</span>
-                <Link href="/phu-huynh" className="hsm-mini"><Users aria-hidden="true" /> Góc Phụ huynh</Link>
+                {!p.familyChild && <Link href="/phu-huynh" className="hsm-mini"><Users aria-hidden="true" /> Góc Phụ huynh</Link>}
                 <SignOutButton className="hsm-mini" />
               </div>
             </div>
