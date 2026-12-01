@@ -9,8 +9,6 @@
 .tmr-label:hover, .tmr-label:focus { border-color: rgb(255 255 255 / .25); outline: none; background: rgb(255 255 255 / .05); }
 .tmr-face { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .tmr-face svg.tf { height: min(44vh, 400px); width: auto; max-width: 100%; }
-.tmr-face.look-ring { position: relative; }
-.tmr-face.look-ring .tmr-digits { position: absolute; inset: 0; display: grid; place-content: center; }
 .tmr-digits { text-align: center; }
 .tmr-digits b { display: block; font-size: clamp(64px, 11vw, 132px); line-height: 1; letter-spacing: .02em; font-variant-numeric: tabular-nums; }
 .tmr-digits span { color: #ffc83d; font-weight: 700; font-size: 17px; }

@@ -5,8 +5,6 @@
 
 /* Nút .btn bị tắt (vd chưa đủ điều kiện): nhìn rõ là đang tắt, cả nền sáng lẫn nền tối */
 .btn:disabled, .btn[aria-disabled="true"] { opacity: .45; cursor: not-allowed; box-shadow: none; transform: none; filter: saturate(.4); }
-.home .btn { transition: transform 150ms ease, box-shadow 150ms ease; }
-.home .btn:hover { transform: translateY(-2px); }
 .home .btn:active { transform: translateY(2px); box-shadow: none; }
 
 /* nút */
@@ -50,9 +48,7 @@
 }
 .ct-link.is-danger { color: var(--red); }
 .chs-promo .ct-link { color: #fff; }
-.chs-side > .ct-link { display: inline-flex; align-items: center; gap: 4px; }
 .tdy-done .ct-link { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-weight: 700; }
 .kb-todo .ct-link { display: inline; padding: 0; margin-left: 4px; }
-.mn-form-hd .ct-x { margin-left: auto; }
 .tdy-later .ct-link { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-weight: 700; text-align: left; }
 .tdy-done .ct-link, .tdy-later .ct-link { font-size: 14px; }

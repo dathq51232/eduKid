@@ -1,22 +1,17 @@
 /* Kiểu riêng khu vực "kc-" (tách khỏi globals.css để trang khác không phải tải; kèm quy tắc của lớp hay đi cùng, đúng thứ tự gốc) */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; padding: 10px 24px; border: 0; border-radius: 999px; font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; white-space: nowrap; transition: transform 160ms ease, box-shadow 160ms ease; }
-.btn:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
 .btn-yellow { color: #1e2b4a; background: var(--brand-yellow); box-shadow: 0 4px 0 #e0a800; }
 .home-actions .btn-yellow { min-height: 54px; padding: 12px 30px; font-size: 18px; box-shadow: 0 6px 16px rgb(224 168 0 / .35); }
 .sr-award-form .btn { justify-self: start; }
 
 /* Nút .btn bị tắt (vd chưa đủ điều kiện): nhìn rõ là đang tắt, cả nền sáng lẫn nền tối */
 .btn:disabled, .btn[aria-disabled="true"] { opacity: .45; cursor: not-allowed; box-shadow: none; transform: none; filter: saturate(.4); }
-.home .btn { transition: transform 150ms ease, box-shadow 150ms ease; }
-.home .btn:hover { transform: translateY(-2px); }
-.home .btn:active { transform: translateY(2px); box-shadow: none; }
 .home .home-actions .btn-yellow, .home .btn-yellow { box-shadow: 0 4px 0 #d39b12; }
 
 /* nút */
 .btn { transition: transform 120ms ease, box-shadow 120ms ease, background-color 160ms ease; }
 .btn-yellow { box-shadow: 0 4px 0 #d39b12; }
 .btn-yellow:hover { box-shadow: 0 6px 0 #d39b12; }
-.btn:active:not(:disabled) { transform: translateY(2px); }
 .btn-yellow:active:not(:disabled) { box-shadow: 0 2px 0 #d39b12; }
 @media (prefers-reduced-motion: reduce) { .btn:hover, .btn:active:not(:disabled) { transform: none; } }
 /* công cụ trên lớp: nút gọn hơn để vừa một hàng */

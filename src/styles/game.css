@@ -3,10 +3,8 @@
 /* Nút bấm to, có cạnh dưới dày như nút thật */
 .button, .top-cta { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 12px 24px; border: 0; border-radius: 14px; border-bottom: 4px solid rgb(var(--ink-rgb) / .3); font: inherit; font-size: 17px; font-weight: 600; cursor: pointer; }
 .button:active, .top-cta:active { transform: translateY(2px); border-bottom-width: 2px; }
-.button-yellow, .top-cta { color: var(--ink); background: var(--yellow); }
 .button:disabled { color: var(--muted); background: var(--bg-e6ebf3); border-bottom-color: var(--bg-c5cfdd); cursor: not-allowed; transform: none; }
 @media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
   
   .button:active, .top-cta:active { transform: none; }
   .progress-fill { transition: none; }
@@ -92,9 +90,6 @@
 @media (max-width: 640px) {
   .games-hero, .ach-hero, .parent-status, .game-finish, .game-empty { flex-direction: column; align-items: flex-start; padding: 22px; }
   .game-grid, .ach-progress, .ach-stats { grid-template-columns: 1fr; }
-  .pattern-cell .shape-icon { width: 36px; height: 36px; }
-  .pattern-options.cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .memory-front .shape-icon { width: 38px; height: 38px; }
 }
 @media (max-width: 640px) {
   .game-toolbar { align-items: stretch; flex-direction: column; }
@@ -106,14 +101,12 @@
 @media (prefers-reduced-motion: reduce) {
   .main-nav-link, .game-filter, .game-card, .level-chip, .pattern-option, .memory-inner { transition: none; }
   .main-nav-link:hover, .game-filter:hover, .game-card:hover, .level-option:hover .level-chip, .pattern-option:hover:not([aria-disabled="true"]) { transform: none; }
-  .maze-btn:active, .sudoku-key:active:not(:disabled) { transform: none; }
 }
 
 /* Nút dùng chung */
 .button, .top-cta { border-radius: 999px; border-bottom: 0; box-shadow: var(--shadow-sm); font-weight: 700; }
 .button:active, .top-cta:active { transform: translateY(1px); }
 .button-yellow, .top-cta { color: #1e2b4a; background: var(--brand-yellow); }
-.button:disabled { box-shadow: none; }
 
 /* Chữ trên nền vàng / nền trắng mờ luôn màu mực đậm (kể cả chế độ tối) */
 .button-yellow, .top-cta, .sticker, .grade-chip:hover, .back-link:hover, .lesson-row.is-next .lesson-no,
@@ -124,11 +117,8 @@
 .games-hero, .lesson, .lesson-row, .question-card, .intro-card, .score-box, .review-item, .empty-state,
 .points-card, .comment-card, .dialog-card, .back-link, .icon-button, .quiz-count,
 .game-filter, .game-grade select, .notebook { border-width: 1px; }
-.fx-on .choice.is-right, .fx-on .question-card .is-right { animation: right-glow 1200ms ease-out; }
 .choice.is-right { box-shadow: 0 0 0 3px rgba(31, 157, 107, .2); }
 @media (prefers-reduced-motion: reduce) {
-  .lesson-decor-motif, .milo-trail-milo, .milo-trail-bubble, .fx-on .choice.is-right, .fx-on .question-card .is-right { animation: none !important; transition: none !important; }
-  .milo-trail-milo.is-tilt { transform: none; }
   .confetti { display: none; }
 }
 /* ==================================================================
@@ -142,10 +132,7 @@
 @media (max-width: 560px) {
   .game-tag { font-size: 14px; }
 }
-.home-game-art .game-art { border-radius: 0; }
 
 /* Trò chơi: nhãn thể loại đủ 14px */
 .game-tag { font-size: 14px; }
 .qz .choice.is-right { border-color: #2fb34a; border-bottom-color: #198a33; background: linear-gradient(180deg, #f0fff2, #ccf3d4); color: #0f6a2c; }
-.qz .feedback-actions .button-yellow, .qz .feedback-actions .button-dark { border: 0; background: linear-gradient(180deg, #3b82f6, #1f5fd6); color: #fff; box-shadow: 0 4px 0 #1846a3; padding-inline: 26px; }
-.qz .feedback-actions .button-yellow:disabled { background: #b8c4dc; box-shadow: 0 4px 0 #8d9ab5; }

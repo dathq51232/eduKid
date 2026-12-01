@@ -7,45 +7,23 @@
   
   
   .notebook { margin-right: 14px; }
-  
-  
-  
-  
-  .footer { flex-wrap: wrap; padding-block: 20px; }
 }
 @media (max-width: 520px) {
   body { font-size: 17px; }
   .wrap { width: calc(100% - 32px); }
-  .brand { font-size: 22px; }
   .top-cta { padding: 10px 14px; font-size: 15px; }
-  
-  .notebook { padding-left: 62px; }
-  .notebook::before { left: 42px; }
   .notebook p.line { font-size: 22px; }
-  .journey { padding-block: 64px; }
-  
-  
-  .answers { grid-template-columns: repeat(2, 1fr); }
-  
-  .footer { align-items: flex-start; flex-direction: column; }
 }
 .figure.is-compact { padding: 6px; border: 0; background: none; }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; padding: 10px 24px; border: 0; border-radius: 999px; font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; white-space: nowrap; transition: transform 160ms ease, box-shadow 160ms ease; }
 .btn:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
 .btn-primary { color: #fff; background: var(--blue); box-shadow: var(--shadow-sm); }
-:root[data-theme="dark"] .figure.is-compact { background: #f7f9fd; border-radius: 12px; }
-.pin-dots span.is-on { background: var(--brand-blue); box-shadow: none; }
-.role-pick label.is-on { background: var(--blue-soft); color: var(--brand-blue); box-shadow: inset 0 0 0 2px var(--brand-blue); }
 .sr-award-form .btn { justify-self: start; }
-.gaps-periods .mini-btn.is-on { background: var(--blue); color: var(--on-brand); box-shadow: none; }
-.plan-edit .mini-btn.is-on { background: var(--blue); color: var(--on-brand); box-shadow: none; }
 .fx-toggle.is-on { background: var(--bg-fff3d1); color: var(--fg-7a4d00); }
 .praise-dl .btn-primary { grid-column: 1 / -1; }
 
 /* Nút .btn bị tắt (vd chưa đủ điều kiện): nhìn rõ là đang tắt, cả nền sáng lẫn nền tối */
 .btn:disabled, .btn[aria-disabled="true"] { opacity: .45; cursor: not-allowed; box-shadow: none; transform: none; filter: saturate(.4); }
-.home .btn { transition: transform 150ms ease, box-shadow 150ms ease; }
-.home .btn:hover { transform: translateY(-2px); }
 .home .btn:active { transform: translateY(2px); box-shadow: none; }
 
 /* nút */
@@ -211,7 +189,6 @@
 @media (prefers-reduced-motion: reduce) { .chs-checkban, .chs-toast, .chs-turn-dot, .chs-clock.is-urgent { animation: none; } }
 .wsb-tasks .mini-btn.is-active { color: #15803d; border-color: #86efac; }
 .praise-spots .mini-btn.is-on { border-color: var(--blue); background: var(--blue-soft); color: var(--blue); }
-.qz-round.fx-toggle.is-on { background: radial-gradient(circle at 35% 30%, #ffb3e0, #d6409f 70%); box-shadow: 0 4px 0 #a32b78, 0 8px 16px rgb(120 20 80 / .25); }
 .pen-colors button.is-on, .wb-colors button.is-on { box-shadow: 0 0 0 3px #a78bfa; }
 /* Cờ: sao đánh giá đủ đậm trên nền xanh nhạt */
 .chs-stars { color: #b45309; }

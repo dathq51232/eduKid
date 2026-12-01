@@ -2,22 +2,10 @@
 .inline {
   display: inline;
 }
-.italic {
-  font-style: italic;
-}
-.shadow {
-  --tw-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
-  --tw-shadow-colored: 0 1px 3px 0 var(--tw-shadow-color), 0 1px 2px -1px var(--tw-shadow-color);
-  box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
-}
-.pin-dots span.is-on { background: var(--brand-blue); box-shadow: none; }
-.role-pick label.is-on { background: var(--blue-soft); color: var(--brand-blue); box-shadow: inset 0 0 0 2px var(--brand-blue); }
 .gaps-periods .mini-btn.is-on { background: var(--blue); color: var(--on-brand); box-shadow: none; }
 .plan-edit .mini-btn.is-on { background: var(--blue); color: var(--on-brand); box-shadow: none; }
 .fx-toggle.is-on { background: var(--bg-fff3d1); color: var(--fg-7a4d00); }
-.mode-race .callon-result.is-big { left: 4%; right: 4%; }
 .praise-spots .mini-btn.is-on { border-color: var(--blue); background: var(--blue-soft); color: var(--blue); }
-.qz-round.fx-toggle.is-on { background: radial-gradient(circle at 35% 30%, #ffb3e0, #d6409f 70%); box-shadow: 0 4px 0 #a32b78, 0 8px 16px rgb(120 20 80 / .25); }
 .pen-colors button.is-on, .wb-colors button.is-on { box-shadow: 0 0 0 3px #a78bfa; }
 
   
@@ -261,7 +249,6 @@
 .cv-op input { width: 64px; }
 .cv-th, .cv-pages button, .cv-set-pv, .dp-next { content-visibility: auto; contain-intrinsic-size: auto 140px auto 80px; }
 .cv-g { content-visibility: auto; contain-intrinsic-size: auto 260px auto 180px; }
-.cv-top .cv-btn.ofl-btn { display: inline-flex; }
 :root[data-theme="dark"] .cv-btn.is-w { background: var(--surface); color: color-mix(in srgb, #4c1d95 40%, #fff); border-color: color-mix(in srgb, #fff 35%, var(--surface)); }
 :root[data-theme="dark"] .cv-chips button.is-on, :root[data-theme="dark"] .cv-row2 button.is-on { background: color-mix(in srgb, #5b21b6 24%, var(--surface)); color: color-mix(in srgb, #5b21b6 40%, #fff); }
 :root[data-theme="dark"] .cv-reco button { background: var(--surface-2); }

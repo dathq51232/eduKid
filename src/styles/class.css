@@ -20,7 +20,6 @@
   .dash, .class-manager { display: block; padding: 0; }
 }
 .class-manager { display: grid; gap: 18px; }
-.kh-modal-box > .dash-section { margin: 0; }
 
 /* ===== Giáo viên › Trang lớp: gọn cho vừa màn hình (rộng theo màn hình, dòng bảng thấp, nút thao tác không xuống dòng) ===== */
 .dash.wrap:has(> .class-manager) { width: min(1480px, calc(100% - 40px)); gap: 16px; padding-bottom: 40px; }

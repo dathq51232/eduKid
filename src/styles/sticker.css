@@ -26,11 +26,7 @@
   .sticker-new { flex-direction: column; text-align: center; }
 }
 .cb-topic-art .sticker-art { width: 46px; height: 46px; }
-@media (max-width: 640px) {
-  .subject-banner.cb-hero { grid-template-columns: minmax(0, 1fr) 96px; padding: 20px 16px 0 18px; border-radius: 22px; } .cb-float.is-0 .sticker-art { width: 54px; height: 54px; }
-  .subject-tab.cb-tab { min-height: 56px; padding: 6px 8px; }
-  .topic-head.cb-topic { grid-template-columns: 48px minmax(0, 1fr); } .cb-topic-art .sticker-art { width: 40px; height: 40px; }
-  .lesson-list.cb-list { grid-template-columns: 1fr; }
+@media (max-width: 640px) { .cb-topic-art .sticker-art { width: 40px; height: 40px; }
 }
 
 /* Kết quả: bộ sưu tập sticker gọn 6 cột trên điện thoại (trước 4 cột, kéo dài 6 hàng ô dấu hỏi) */

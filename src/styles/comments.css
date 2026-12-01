@@ -24,8 +24,6 @@
 .comments-table td { vertical-align: top; }
 .comments-table td textarea { width: 100%; min-width: 360px; padding: 6px 8px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--bg-ffffff); color: var(--ink); font: inherit; font-size: 14px; resize: vertical; }
 .comments-table select { min-height: 32px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--bg-ffffff); color: var(--ink); font: inherit; font-size: 13px; }
-.assign-form .comments-actions, .assign-form .assign-pick { grid-column: 1 / -1; }
-.gap-body .comments-actions { margin-top: 6px; }
 .report-bar .adm-field { min-width: 200px; }
 @media print {
   /* Bản in danh sách nhận xét cũng dùng Times New Roman */
@@ -33,5 +31,4 @@
 }
 
 .roster-table { font-variant-numeric: tabular-nums; }
-.kh-modal-box > .dash-section { margin: 0; }
 .adm-filters .adm-field { min-width: 160px; }

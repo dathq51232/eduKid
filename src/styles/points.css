@@ -26,4 +26,3 @@
 .games-hero, .lesson, .lesson-row, .question-card, .intro-card, .score-box, .review-item, .empty-state,
 .points-card, .comment-card, .dialog-card, .back-link, .icon-button, .quiz-count,
 .game-filter, .game-grade select, .notebook { border-width: 1px; }
-.points-chip.cb-points { margin: 0; font-size: 15px; }

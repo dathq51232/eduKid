@@ -9,7 +9,6 @@
 .auth-submit { width: 100%; }
 .auth-back { display: inline-flex; align-items: center; gap: 6px; justify-self: center; color: var(--muted); font-size: 15px; }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; padding: 10px 24px; border: 0; border-radius: 999px; font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; white-space: nowrap; transition: transform 160ms ease, box-shadow 160ms ease; }
-.btn:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
 .btn-primary { color: #fff; background: var(--blue); box-shadow: var(--shadow-sm); }
 .btn-yellow { color: #1e2b4a; background: var(--brand-yellow); box-shadow: 0 4px 0 #e0a800; }
 
@@ -32,8 +31,6 @@
 .auth-tab[aria-selected="true"] { background: var(--surface); color: var(--brand-blue); box-shadow: var(--shadow-sm); }
 .auth-step-title { font-size: 18px; font-weight: 600; }
 .pin-links .auth-back { border: 0; background: none; padding: 6px 2px; font: inherit; font-size: 15px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
-.pin-dots span.is-on { background: var(--brand-blue); box-shadow: none; }
-.role-pick label.is-on { background: var(--blue-soft); color: var(--brand-blue); box-shadow: inset 0 0 0 2px var(--brand-blue); }
 .auth-tab { font-size: 15px; white-space: nowrap; }
 /* Điện thoại: icon nằm trên chữ để "Phụ huynh", "Giáo viên" không bị gãy 2 dòng */
 @media (max-width: 480px) {
@@ -42,19 +39,13 @@
 }
 .sr-tabs { max-width: 420px; margin: 16px 0; }
 .sr-award-form .btn { justify-self: start; }
-.sr-top .sr-tabs { margin: 0; max-width: 620px; flex: 1 1 420px; }
-.sr-top .sr-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .gaps-periods .mini-btn.is-on { background: var(--blue); color: var(--on-brand); box-shadow: none; }
-.billing-filter .auth-tabs { margin: 0; flex: 1 1 420px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .plan-edit .mini-btn.is-on { background: var(--blue); color: var(--on-brand); box-shadow: none; }
 .fx-toggle.is-on { background: var(--bg-fff3d1); color: var(--fg-7a4d00); }
 .praise-dl .btn-primary { grid-column: 1 / -1; }
 
 /* Nút .btn bị tắt (vd chưa đủ điều kiện): nhìn rõ là đang tắt, cả nền sáng lẫn nền tối */
 .btn:disabled, .btn[aria-disabled="true"] { opacity: .45; cursor: not-allowed; box-shadow: none; transform: none; filter: saturate(.4); }
-.home .btn { transition: transform 150ms ease, box-shadow 150ms ease; }
-.home .btn:hover { transform: translateY(-2px); }
-.home .btn:active { transform: translateY(2px); box-shadow: none; }
 .home .home-actions .btn-yellow, .home .btn-yellow { box-shadow: 0 4px 0 #d39b12; }
 
 /* nút */
@@ -63,7 +54,6 @@
 .btn-primary:hover { box-shadow: 0 6px 0 var(--blue-deep); }
 .btn-yellow { box-shadow: 0 4px 0 #d39b12; }
 .btn-yellow:hover { box-shadow: 0 6px 0 #d39b12; }
-.btn:active:not(:disabled) { transform: translateY(2px); }
 .btn-primary:active:not(:disabled) { box-shadow: 0 2px 0 var(--blue-deep); }
 .btn-yellow:active:not(:disabled) { box-shadow: 0 2px 0 #d39b12; }
 @media (prefers-reduced-motion: reduce) { .btn:hover, .btn:active:not(:disabled) { transform: none; } }
@@ -111,7 +101,6 @@ img.auth-hero-word { height: clamp(46px, 6vw, 76px); width: auto; max-width: 100
   .auth-split .auth-hero-img { width: min(260px, 70%); }
 }
 .praise-spots .mini-btn.is-on { border-color: var(--blue); background: var(--blue-soft); color: var(--blue); }
-.qz-round.fx-toggle.is-on { background: radial-gradient(circle at 35% 30%, #ffb3e0, #d6409f 70%); box-shadow: 0 4px 0 #a32b78, 0 8px 16px rgb(120 20 80 / .25); }
 .pen-colors button.is-on, .wb-colors button.is-on { box-shadow: 0 0 0 3px #a78bfa; }
 .auth-family { display: grid; gap: 6px; margin-top: 14px; padding: 14px; border-radius: 16px; background: #f0f7ff; border: 1px solid #cfe0fb; font-size: 14px; }
 .auth-family b { font-size: 15px; }

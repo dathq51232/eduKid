@@ -17,7 +17,3 @@
 .muc-select { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--muted); }
 .muc-select select { min-height: 44px; padding: 6px 10px; border: 2px solid var(--line-strong); border-radius: 10px; background: var(--bg-ffffff); color: var(--ink); font: inherit; font-weight: 600; }
 .muc-all-note svg { display: inline-block; vertical-align: -3px; }
-
-.muc-all.cb-muc { margin: 20px 0 6px; padding: 16px 18px; border-radius: 22px; }
-.cb-muc-picker .muc-option { border-radius: 16px; }
-.cb-tools .muc-select { flex: 1 1 140px; min-width: 0; }

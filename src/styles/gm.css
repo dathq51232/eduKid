@@ -5,7 +5,6 @@
 .adm-alert.is-ok { background: var(--bg-e2f5ec); color: var(--fg-0f5c3e); }
 .adm-alert.is-info { background: var(--bg-e7eefc); color: var(--fg-1d3f8f); }
 .adm-alert.is-warn { background: var(--bg-fff3d1); color: var(--fg-6b4a00); }
-.dash-form.is-row .adm-alert { grid-column: 1 / -1; }
 .dash-muted { color: var(--muted); font-size: 15px; }
 @media print {
   body { background: #fff !important; }
@@ -14,7 +13,6 @@
   .login-card { border-color: #999; color: #000; }
 }
 .vnedu-export .adm-alert { margin: 0; padding: 4px 10px; font-size: 0.85rem; }
-.assign-paper-form .dash-muted { flex-basis: 100%; margin: 0; font-size: 13px; }
 .adm-alert.is-ok { background: #e7f8ee; border-color: #86d3a5; color: #166534; }
 
 /* ================= Phòng triển lãm của lớp (gallery) ================= */
@@ -34,8 +32,6 @@
 .gm-kids .is-on { background: var(--blue); color: #fff; }
 .gm-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .gm-row { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
-.gm-row.s-hidden { opacity: .6; }
-.gm-row.s-pending { border-color: #f59e0b; }
 .gm-thumb { width: 96px; height: 72px; border: 0; padding: 0; border-radius: 8px; overflow: hidden; background: var(--surface-2); cursor: zoom-in; }
 .gm-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .gm-meta { min-width: 0; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
@@ -47,6 +43,4 @@
 .gm-key { display: flex; gap: 4px; align-items: center; font-size: 10px; font-weight: 700; margin-top: 3px; }
 .gm-key i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-left: 4px; }
 .mb-tabs { padding: 0 18px; margin: 6px 0 0; }
-.planner-editor.is-full > .dash-muted { display: none; }
-.kt-section .dash-muted { margin: -4px 0 12px; }
 :root[data-theme="dark"] .adm-alert.is-ok { background: color-mix(in srgb, #166534 24%, var(--surface)); color: color-mix(in srgb, #166534 40%, #fff); border-color: color-mix(in srgb, #86d3a5 35%, var(--surface)); }

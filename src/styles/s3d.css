@@ -1,7 +1,4 @@
 /* Kiểu riêng khu vực "s3d-" (tách khỏi globals.css để trang khác không phải tải; kèm quy tắc của lớp hay đi cùng, đúng thứ tự gốc) */
-.sync-note.is-ok { color: #15803d; }
-.pin-dots span.is-on { background: var(--brand-blue); box-shadow: none; }
-.role-pick label.is-on { background: var(--blue-soft); color: var(--brand-blue); box-shadow: inset 0 0 0 2px var(--brand-blue); }
 .gaps-periods .mini-btn.is-on { background: var(--blue); color: var(--on-brand); box-shadow: none; }
 .plan-edit .mini-btn.is-on { background: var(--blue); color: var(--on-brand); box-shadow: none; }
 .fx-toggle.is-on { background: var(--bg-fff3d1); color: var(--fg-7a4d00); }
@@ -152,7 +149,6 @@ select.s3d-btn { padding-right: 6px; }
 .s3d-mine-msg { margin-top: 6px; }
 .s3d-mine-msg.is-error { color: #b91c1c; } .s3d-mine-msg.is-ok { color: #15803d; } .s3d-mine-msg.is-warn { color: #b45309; }
 .praise-spots .mini-btn.is-on { border-color: var(--blue); background: var(--blue-soft); color: var(--blue); }
-.qz-round.fx-toggle.is-on { background: radial-gradient(circle at 35% 30%, #ffb3e0, #d6409f 70%); box-shadow: 0 4px 0 #a32b78, 0 8px 16px rgb(120 20 80 / .25); }
 .pen-colors button.is-on, .wb-colors button.is-on { box-shadow: 0 0 0 3px #a78bfa; }
 .s3d-sec input { width: 64px; }
 .s3d-sec { display: flex; align-items: center; gap: 6px; }

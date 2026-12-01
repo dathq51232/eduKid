@@ -10,8 +10,6 @@
   .nd30-place { font-size: 13pt; font-style: italic; }
   .nd30-sign { width: 100%; border-collapse: collapse; margin-top: 12pt; }
   .nd30-sign td { border: 0; padding: 0; vertical-align: top; }
-  .nd30-sign .role { font-size: 13pt; font-weight: bold; text-transform: uppercase; text-align: center; margin: 0; }
-  .nd30-sign .name { font-size: 14pt; font-weight: bold; text-align: center; }
 }
 .lg-glass { background: var(--lg-glass); border: 1px solid var(--lg-edge); border-radius: 24px; box-shadow: var(--lg-shadow); padding: 18px; -webkit-backdrop-filter: blur(18px) saturate(150%); backdrop-filter: blur(18px) saturate(150%); color: var(--lg-ink); min-width: 0; }
 .lg-head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 16px; }

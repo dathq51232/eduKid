@@ -1,6 +1,5 @@
 /* Kiểu riêng khu vực "wsb-" (tách khỏi globals.css để trang khác không phải tải; kèm quy tắc của lớp hay đi cùng, đúng thứ tự gốc) */
 .dash-muted { color: var(--muted); font-size: 15px; }
-.assign-paper-form .dash-muted { flex-basis: 100%; margin: 0; font-size: 13px; }
 .wsb-panel { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow-y: auto; overflow-x: hidden; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding-right: 4px; scrollbar-width: thin; min-width: 0; }
 /* nội dung bảng cài đặt luôn co theo bề rộng cột (không đẩy ngang, không phải kéo thanh cuộn) */
 .wsb-panel > *, .wsb-sec > *, .wsb-f > *, .wsb-bank > *, .wsb-pos > * { min-width: 0; max-width: 100%; }
@@ -107,7 +106,6 @@
 .wsb-mine-it:hover .wsb-mine-x, .wsb-mine-x:focus-visible { opacity: 1; }
 .wsb-mine-x svg { width: 11px; height: 11px; }
 @media (hover: none) { .wsb-mine-x { opacity: .9; } }
-.planner-editor.is-full > .dash-muted { display: none; }
 
 /* Luyện chữ — chọn khung trang theo chủ đề */
 .wsb-frames { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
@@ -117,5 +115,4 @@
 .wsb-frames svg { width: 100%; aspect-ratio: 210 / 297; height: auto; border-radius: 4px; box-shadow: 0 1px 4px rgb(15 23 42 / .15); background: #fff; }
 .wsb-frames b { font-size: 11.5px; font-weight: 700; line-height: 1.25; text-align: center; }
 .wsb-frame-none { display: grid; place-items: center; width: 100%; aspect-ratio: 210 / 297; border: 1px dashed var(--line-strong); border-radius: 4px; color: var(--muted); font-size: 22px; }
-.kt-section .dash-muted { margin: -4px 0 12px; }
 :root[data-theme="dark"] .wsb-up { background: var(--surface); }

@@ -10,59 +10,26 @@
   
   
   .notebook { margin-right: 14px; }
-  
-  
-  
-  
-  .footer { flex-wrap: wrap; padding-block: 20px; }
 }
 @media (max-width: 520px) {
   body { font-size: 17px; }
   .wrap { width: calc(100% - 32px); }
-  .brand { font-size: 22px; }
   .top-cta { padding: 10px 14px; font-size: 15px; }
-  
-  .notebook { padding-left: 62px; }
-  .notebook::before { left: 42px; }
   .notebook p.line { font-size: 22px; }
-  .journey { padding-block: 64px; }
-  
-  
-  .answers { grid-template-columns: repeat(2, 1fr); }
-  
-  .footer { align-items: flex-start; flex-direction: column; }
 }
 .choice { display: grid; width: 100%; min-height: 72px; place-items: center; padding: 10px 14px; border: 2px solid var(--line-strong); border-bottom-width: 5px; border-radius: 16px; background: var(--bg-ffffff); color: var(--ink); font: inherit; font-family: var(--font-display, 'Quicksand'), sans-serif; font-size: clamp(22px, 4vw, 28px); font-weight: 800; line-height: 1.2; text-align: center; cursor: pointer; }
-.choice:hover:not(:disabled) { background: var(--bg-fff3d1); }
-.choice:active:not(:disabled) { border-bottom-width: 2px; transform: translateY(3px); }
-.choice[aria-pressed="true"] { background: var(--bg-e1ebff); border-color: var(--blue-deep); box-shadow: 0 0 0 3px var(--blue) inset; }
-.choice.is-right { background: var(--mint); border-color: var(--green); color: var(--fg-11704c); }
 .choice.is-wrong { background: var(--bg-ffe1de); border-color: var(--red); color: var(--fg-9c2a22); }
-.choice:disabled { cursor: default; }
-.choice:focus-visible { outline: 3px solid var(--yellow); outline-offset: 3px; }
 @media (max-width: 520px) {
   .choice { min-height: 64px; }
 }
-.choice { overflow-wrap: anywhere; }
-.pin-dots span.is-on { background: var(--brand-blue); box-shadow: none; }
-.role-pick label.is-on { background: var(--blue-soft); color: var(--brand-blue); box-shadow: inset 0 0 0 2px var(--brand-blue); }
-.gaps-periods .mini-btn.is-on { background: var(--blue); color: var(--on-brand); box-shadow: none; }
-.plan-edit .mini-btn.is-on { background: var(--blue); color: var(--on-brand); box-shadow: none; }
-.fx-on .choice.is-right, .fx-on .question-card .is-right { animation: right-glow 1200ms ease-out; }
-.choice.is-right { box-shadow: 0 0 0 3px rgba(31, 157, 107, .2); }
 .fx-toggle.is-on { background: var(--bg-fff3d1); color: var(--fg-7a4d00); }
 @media (prefers-reduced-motion: reduce) {
-  .lesson-decor-motif, .milo-trail-milo, .milo-trail-bubble, .fx-on .choice.is-right, .fx-on .question-card .is-right { animation: none !important; transition: none !important; }
-  .milo-trail-milo.is-tilt { transform: none; }
   .confetti { display: none; }
 }
 .cb-list > .lesson-row.cb-card.is-done { border-color: color-mix(in srgb, var(--green-solid) 45%, transparent); background: color-mix(in srgb, var(--green-solid) 7%, var(--surface)); box-shadow: 0 5px 0 color-mix(in srgb, var(--green-solid) 35%, transparent); }
 .wsb-tasks .mini-btn.is-active { color: #15803d; border-color: #86efac; }
 .praise-spots .mini-btn.is-on { border-color: var(--blue); background: var(--blue-soft); color: var(--blue); }
-.qz-round.fx-toggle.is-on { background: radial-gradient(circle at 35% 30%, #ffb3e0, #d6409f 70%); box-shadow: 0 4px 0 #a32b78, 0 8px 16px rgb(120 20 80 / .25); }
 .qz .choice { border: 3px solid var(--qz-gold); border-bottom-width: 6px; border-bottom-color: var(--qz-gold-d); border-radius: 18px; background: linear-gradient(180deg, #fffefa, #fff3d6); color: var(--qz-navy); box-shadow: inset 0 0 0 3px #fff, 0 6px 12px rgb(120 70 0 / .12); }
-.qz .choice:hover:not(:disabled) { background: linear-gradient(180deg, #fffaf0, #ffe9b8); }
-.qz .choice[aria-pressed="true"] { border-color: #2f6fd6; border-bottom-color: #1d47a8; background: linear-gradient(180deg, #f2f7ff, #dce8ff); box-shadow: inset 0 0 0 3px #fff, 0 0 0 4px rgb(47 111 214 / .25); }
 .qz .choice.is-right { border-color: #2fb34a; border-bottom-color: #198a33; background: linear-gradient(180deg, #f0fff2, #ccf3d4); color: #0f6a2c; }
 .qz .choice.is-wrong { border-color: #e5484d; border-bottom-color: #b3261e; background: linear-gradient(180deg, #fff5f4, #ffd9d5); color: #9c2a22; }
 .pen-colors button.is-on, .wb-colors button.is-on { box-shadow: 0 0 0 3px #a78bfa; }

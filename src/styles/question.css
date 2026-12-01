@@ -42,13 +42,8 @@
   .question-tools { flex-wrap: nowrap; gap: 8px; margin-top: 8px; }
   .question-tools .button { flex: 1 1 auto; min-width: 0; min-height: 44px; padding: 6px 12px; font-size: 15px; gap: 6px; white-space: nowrap; }
 }
-.qz-board.question-card { position: relative; padding: 26px 30px 30px; border: 14px solid transparent; border-radius: 28px;
-  background: linear-gradient(180deg, #fffdf7, #fff6e3) padding-box, linear-gradient(150deg, #d79a5c 0%, #9b6232 35%, #c4834a 62%, #7d4c24 100%) border-box;
-  box-shadow: 0 0 0 3px #6e4420, inset 0 0 0 3px #f5dfb8, 0 20px 40px rgb(60 30 0 / .35); }
 .qz-board .question-prompt { color: var(--qz-navy); text-align: center; }
 /* màn hình nhỏ */
 @media (max-width: 900px) {
   .qz-brand small, .qz-brand .brand-word { display: none; }
-  .qz-round.icon-button { width: 44px; height: 44px; }
-  .qz-board.question-card { padding: 18px 16px 20px; border-width: 10px; border-radius: 22px; }
 }

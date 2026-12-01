@@ -10,8 +10,6 @@
   .nd30-place { font-size: 13pt; font-style: italic; }
   .nd30-sign { width: 100%; border-collapse: collapse; margin-top: 12pt; }
   .nd30-sign td { border: 0; padding: 0; vertical-align: top; }
-  .nd30-sign .role { font-size: 13pt; font-weight: bold; text-transform: uppercase; text-align: center; margin: 0; }
-  .nd30-sign .name { font-size: 14pt; font-weight: bold; text-align: center; }
 }
 
 /* ====================================================================== Trợ lý AI (BYOK) — nút nổi, bảng hội thoại, cài đặt API key */

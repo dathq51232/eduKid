@@ -7,27 +7,12 @@
   
   
   .notebook { margin-right: 14px; }
-  
-  
-  
-  
-  .footer { flex-wrap: wrap; padding-block: 20px; }
 }
 @media (max-width: 520px) {
   body { font-size: 17px; }
   .wrap { width: calc(100% - 32px); }
-  .brand { font-size: 22px; }
   .top-cta { padding: 10px 14px; font-size: 15px; }
-  
-  .notebook { padding-left: 62px; }
-  .notebook::before { left: 42px; }
   .notebook p.line { font-size: 22px; }
-  .journey { padding-block: 64px; }
-  
-  
-  .answers { grid-template-columns: repeat(2, 1fr); }
-  
-  .footer { align-items: flex-start; flex-direction: column; }
 }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; padding: 10px 24px; border: 0; border-radius: 999px; font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; white-space: nowrap; transition: transform 160ms ease, box-shadow 160ms ease; }
 .btn:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
@@ -109,8 +94,6 @@
 .home-final-cta-secondary { background: var(--surface); color: var(--brand-blue); border: 1px solid var(--line-strong); }
 :root[data-theme="dark"] .home-final-cta { background: linear-gradient(110deg, #15233f, #12302a); }
 :root[data-theme="dark"] .home-parent-icon { background: #12382a; color: #8ee0b5; }
-:root[data-theme="dark"] .home-parent-card.tone-blue .home-parent-icon { background: #1c3157; color: #a9c5ff; }
-:root[data-theme="dark"] .home-parent-card.tone-yellow .home-parent-icon { background: #3b2f12; color: #fde68a; }
 
 @media (max-width: 960px) {
   .home-hero-card { grid-template-columns: 1fr; padding: 36px 24px 96px; }
@@ -198,8 +181,6 @@
 
 /* Nút .btn bị tắt (vd chưa đủ điều kiện): nhìn rõ là đang tắt, cả nền sáng lẫn nền tối */
 .btn:disabled, .btn[aria-disabled="true"] { opacity: .45; cursor: not-allowed; box-shadow: none; transform: none; filter: saturate(.4); }
-.home .btn { transition: transform 150ms ease, box-shadow 150ms ease; }
-.home .btn:hover { transform: translateY(-2px); }
 .home .btn:active { transform: translateY(2px); box-shadow: none; }
 .home-btn-ghost { min-height: 54px; padding: 12px 24px; border-radius: 999px; background: #fff; color: var(--ink); font-weight: 700; box-shadow: var(--lift); }
 .home-btn-ghost svg { width: 20px; height: 20px; }
