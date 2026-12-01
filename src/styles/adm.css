@@ -467,3 +467,11 @@ a.adm-row-title:hover { color: var(--link); text-decoration: underline; }
 .sc-issues { margin: 0; padding-left: 18px; font-size: 13px; color: var(--red-deep, #b91c1c); }
 .sc-cell { max-width: 520px; white-space: pre-wrap; }
 @media (max-width: 640px) { .sc-num { width: calc(50% - 6px); } }
+.sc-matrix th, .sc-matrix td { text-align: center; padding: 6px 8px; }
+.sc-matrix th[scope="row"] { text-align: left; white-space: nowrap; }
+.sc-matrix input[type="number"] { width: 56px; padding: 6px; text-align: center; border-radius: 8px; border: 1px solid var(--line, #cbd5e1); background: transparent; color: inherit; }
+.sc-matrix tr.is-off { opacity: .5; }
+.sc-sum { font-weight: 700; font-variant-numeric: tabular-nums; }
+.sc-total { color: var(--blue-deep); font-size: 16px; }
+.sc-stale { color: var(--red-deep, #b91c1c); font-weight: 600; font-size: 14px; }
+.sc-howto { margin: 0; padding-left: 20px; font-size: 14px; display: grid; gap: 2px; }

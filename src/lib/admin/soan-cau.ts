@@ -48,82 +48,114 @@ function outcomesText(t: SoanTarget): string[] {
   return list.map((o) => `${o.code}: ${o.text}`);
 }
 
-const EXAMPLE = `Câu 1. [L1] [Chọn 1]
+/** Mẫu trả lời của từng dạng (chỉ đưa vào prompt các dạng quản trị đã chọn) */
+const EXAMPLE: Record<SoanType, string> = {
+  single_choice: `[Chọn 1]
 <đề bài>
 A. <phương án>
 B. <phương án>
 C. <phương án>
 D. <phương án>
 Đáp án: B
-Lời giải: <giải thích ngắn, từng bước>
-
-Câu 2. [L3] [Điền]
-<đề bài, có chỗ trống …>
-Đáp án: <đáp án> | <cách viết khác cũng đúng>
-Lời giải: …
-
-Câu 3. [L4] [Chọn nhiều]
-<đề bài>
+Lời giải: <giải thích ngắn, từng bước>`,
+  multiple_choice: `[Chọn nhiều]
+<đề bài, ghi rõ "Chọn TẤT CẢ …">
 A. …
 B. …
 C. …
 D. …
 Đáp án: A, C
-Lời giải: …
-
-Câu 4. [L2] [Đúng/Sai]
+Lời giải: …`,
+  true_false: `[Đúng/Sai]
 <một nhận định>
 Đáp án: Sai
-Lời giải: …
-
-Câu 5. [L3] [Sắp xếp]
+Lời giải: …`,
+  fill_blank: `[Điền]
+<đề bài, có chỗ trống …>
+Đáp án: <đáp án> | <cách viết khác cũng đúng>
+Lời giải: …`,
+  ordering: `[Sắp xếp]
 <yêu cầu sắp xếp>
 Thứ tự đúng: <mục 1> / <mục 2> / <mục 3> / <mục 4>
-Lời giải: …
-
-Câu 6. [L2] [Nối]
+Lời giải: …`,
+  matching: `[Nối]
 <yêu cầu nối>
 Nối: <vế trái 1> = <vế phải 1>
 Nối: <vế trái 2> = <vế phải 2>
 Nối: <vế trái 3> = <vế phải 3>
-Lời giải: …`;
+Lời giải: …`,
+};
 
-/** Mẫu prompt điền sẵn — quản trị chép vào trợ lý AI, chép kết quả vào Word rồi nạp lại ở trang Soạn câu */
-export function buildPrompt(t: SoanTarget, counts: Record<Level, number>, types: SoanType[]): string {
+/** Ma trận số câu: dạng × cấp */
+export type SoanMatrix = Record<SoanType, Record<Level, number>>;
+export type PlanItem = { n: number; type: SoanType; level: Level };
+const LVS: Level[] = [1, 2, 3, 4, 5];
+/** Kế hoạch từng câu: xếp theo cấp tăng dần, các dạng xen kẽ trong cùng cấp */
+export function planOf(m: SoanMatrix): PlanItem[] {
+  const out: PlanItem[] = [];
+  for (const level of LVS) {
+    const left = SOAN_TYPES.map((type) => ({ type, k: m[type]?.[level] ?? 0 }));
+    while (left.some((x) => x.k > 0)) for (const x of left) if (x.k > 0) { out.push({ n: out.length + 1, type: x.type, level }); x.k--; }
+  }
+  return out;
+}
+
+/** Mẫu prompt điền sẵn — quản trị bấm "Tạo prompt", chép vào trợ lý AI, nạp lại kết quả ở trang Soạn câu */
+export function buildPrompt(t: SoanTarget, m: SoanMatrix): string {
   const k = knowledgeFor(t.lessonId);
-  const total = Object.values(counts).reduce((a, b) => a + b, 0);
-  const lv = ([1, 2, 3, 4, 5] as Level[]).filter((l) => counts[l] > 0)
-    .map((l) => `- L${l} ${LEVELS[l].name} (${LEVELS[l].describe}): ${counts[l]} câu`);
+  const plan = planOf(m);
+  const used = SOAN_TYPES.filter((ty) => plan.some((p) => p.type === ty));
   const yccd = outcomesText(t);
-  return [
+  const colSum = LVS.map((l) => used.reduce((a, ty) => a + (m[ty][l] ?? 0), 0));
+  const table = used.map((ty) => {
+    const row = LVS.map((l) => m[ty][l] ?? 0);
+    return `| ${TYPE_TAG[ty]} | ${row.join(' | ')} | ${row.reduce((a, b) => a + b, 0)} |`;
+  });
+  const lines: string[] = [
     `Bạn là giáo viên tiểu học giỏi, soạn câu hỏi luyện tập môn ${SUBJECT_NAME[t.subject]} lớp ${t.grade} theo Chương trình GDPT 2018 cho ứng dụng học tập EduChain Kids.`,
     '',
     '## Bài cần soạn',
     `- Bài: ${t.title}${t.isAdvanced ? ' (chuyên đề nâng cao — dành cho học sinh khá, giỏi, ôn sân chơi trí tuệ)' : ''}`,
-    t.description ? `- Nội dung: ${t.description}` : '',
-    yccd.length ? `- Yêu cầu cần đạt:\n${yccd.map((x) => `  - ${x}`).join('\n')}` : '',
-    k?.points.length ? `- Kiến thức cần nhớ:\n${k.points.map((x) => `  - ${x}`).join('\n')}` : '',
-    t.samples.length ? `- Câu mẫu đang có trong bài (để biết giọng văn và độ khó, KHÔNG chép lại):\n${t.samples.map((x) => `  - ${x}`).join('\n')}` : '',
+  ];
+  if (t.description) lines.push(`- Nội dung: ${t.description}`);
+  if (yccd.length) lines.push('- Yêu cầu cần đạt:', ...yccd.map((x) => `  - ${x}`));
+  if (k?.points.length) lines.push('- Kiến thức cần nhớ:', ...k.points.map((x) => `  - ${x}`));
+  if (t.samples.length) lines.push('- Câu mẫu đang có trong bài (để biết giọng văn và độ khó, KHÔNG chép lại):', ...t.samples.map((x) => `  - ${x}`));
+  lines.push(
     '',
-    `## Số câu: ${total} câu, theo cấp độ`,
-    ...lv,
+    `## Số câu: đúng ${plan.length} câu, theo ma trận dạng × cấp độ`,
+    '| Dạng | L1 | L2 | L3 | L4 | L5 | Tổng |',
+    '|---|---|---|---|---|---|---|',
+    ...table,
+    `| Tổng | ${colSum.join(' | ')} | ${plan.length} |`,
     '',
-    `## Dạng câu được dùng: ${types.map((x) => TYPE_TAG[x]).join(', ')}`,
+    'Cấp độ:',
+    ...LVS.filter((l) => colSum[l - 1] > 0).map((l) => `- L${l} ${LEVELS[l].name}: ${LEVELS[l].describe}`),
+    '',
+    '## Kế hoạch từng câu (giữ đúng số thứ tự, cấp và dạng)',
+    ...plan.map((p) => `- Câu ${p.n}: [L${p.level}] [${TYPE_TAG[p.type]}]`),
     '',
     '## Yêu cầu bắt buộc',
     `- Đúng kiến thức lớp ${t.grade}, không dùng kiến thức hay số lớn hơn chương trình của lớp; cấp độ càng cao càng nhiều bước suy luận.`,
     '- Mọi phép tính, đáp án, lời giải phải tính lại cho chắc đúng. Câu chọn chỉ có MỘT đáp án đúng (trừ dạng Chọn nhiều).',
     '- Phương án nhiễu là lỗi sai học sinh hay mắc, không vô lí. Không lặp câu, không chép nguyên văn sách giáo khoa.',
+    '- Đề bài không được để lộ đáp án (vd. gợi ý trong ngoặc không được viết sẵn từ cần điền).',
     '- Lời văn trong sáng, gần gũi với học sinh tiểu học; tên người, đồ vật Việt Nam. Viết đúng chính tả tiếng Việt.',
     '- Không dùng tên khoa cử (thi Hương, thi Hội, thi Đình, Trạng nguyên…) hay tên con giáp làm tên dạng bài.',
     '- Lời giải ngắn gọn, nêu cách làm từng bước để học sinh tự hiểu.',
     '',
-    '## Định dạng trả lời (BẮT BUỘC đúng y hệt, mỗi ý một dòng, không thêm lời mở đầu hay kết luận)',
-    'Mỗi câu bắt đầu bằng "Câu <số>. [L<cấp>] [<dạng>]". Dạng là một trong: Chọn 1, Chọn nhiều, Đúng/Sai, Điền, Sắp xếp, Nối.',
-    'Điền: nhiều cách viết đúng thì ngăn bằng " | ". Sắp xếp: ghi các mục theo THỨ TỰ ĐÚNG, ngăn bằng " / ". Nối: mỗi cặp một dòng "Nối: trái = phải".',
+    '## Định dạng mỗi câu (BẮT BUỘC đúng y hệt, mỗi ý một dòng)',
+    'Dòng đầu: "Câu <số>. [L<cấp>] [<dạng>]", tiếp theo là đề bài và các dòng như mẫu của dạng đó:',
+  );
+  for (const ty of used) lines.push('', `Câu …. [L…] ${EXAMPLE[ty]}`);
+  lines.push(
     '',
-    EXAMPLE,
-  ].filter((x) => x !== '').join('\n').replace(/\n## /g, '\n\n## ');
+    '## Cách trả lời',
+    '1. Trả TOÀN BỘ câu hỏi trong MỘT khối mã văn bản (```text … ```) để tôi bấm nút sao chép một lần.',
+    '2. Nếu bạn tạo được file, tạo thêm file Word (.docx) có đúng nội dung khối mã đó (mỗi dòng một đoạn, không bảng, không đánh số tự động) để tôi tải về.',
+    '3. Không viết thêm lời mở đầu, nhận xét hay kết luận ngoài khối mã.',
+  );
+  return lines.join('\n');
 }
 
 // =====================================================================================================
@@ -157,7 +189,7 @@ function splitRaw(lines: string[]): Raw[] {
   let inSol = false;
   for (const line0 of lines) {
     const line = line0.replace(/\*\*/g, '').trim();
-    if (!line) continue;
+    if (!line || line.startsWith('```')) continue; // khối mã của trợ lý AI
     const h = HEAD.exec(line);
     if (h) {
       const tags = [...h[2].matchAll(/\[([^\]]+)\]/g)].map((m) => m[1].trim());
@@ -255,7 +287,8 @@ function toDraft(r: Raw, subject: SubjectCode, grade: number, existing: Set<stri
     key = { pairs: Object.fromEntries(r.pairs) };
   }
   if (!explanation) issues.push('Nên có "Lời giải:" để học sinh hiểu cách làm.');
-  if (existing.has(fold(prompt).replace(/\s+/g, ' '))) issues.push('Trùng đề với một câu đã có trong bài.');
+  // Sắp xếp / Nối thường dùng chung câu lệnh — chỉ so đề với các dạng còn lại
+  if (type !== 'ordering' && type !== 'matching' && existing.has(fold(prompt).replace(/\s+/g, ' '))) issues.push('Trùng đề với một câu đã có trong bài.');
   // Máy kiểm dùng chung với Kho câu hỏi của giáo viên: tính lại phép tính, phạm vi số của lớp, bản sắc
   if (type !== 'ordering' && type !== 'matching') {
     const d: Draft = { id: String(r.n), type, prompt, options, correct: correctText, muc: 2, lessonId: '', explanation, source: '', include: true };
@@ -274,7 +307,7 @@ export function parseSoan(lines: string[], subject: SubjectCode, grade: number, 
   const drafts = splitRaw(lines).map((r) => toDraft(r, subject, grade, existing));
   const seen = new Map<string, number>();
   for (const d of drafts) {
-    const k = fold(d.prompt).replace(/\s+/g, ' ');
+    const k = `${fold(d.prompt).replace(/\s+/g, ' ')}|${JSON.stringify(d.key)}`; // cùng đề và cùng đáp án mới là trùng
     if (seen.has(k) && d.prompt) d.issues.push(`Trùng đề với Câu ${seen.get(k)} trong file.`);
     else seen.set(k, d.n);
   }
