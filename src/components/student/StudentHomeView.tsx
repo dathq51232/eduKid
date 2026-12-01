@@ -9,8 +9,7 @@ import { KidThemePicker, ThemedMilo } from '@/components/learn/KidWorld';
 import { DailyChest, StickerShelf } from '@/components/learn/KidRewards';
 import RoomJoin from '@/components/classroom/RoomJoin';
 import SignOutButton from '@/components/classroom/SignOutButton';
-import KnowledgeMap from '@/components/student/KnowledgeMap';
-import type { mapState } from '@/components/student/knowledge-map-progress';
+import KnowledgeMapTabs, { type GradeMap } from '@/components/student/KnowledgeMapTabs';
 import { MUC_NAME, SUBJECT_NAME, dueInfo, type MyAssignment } from '@/lib/classroom/assignments';
 import { owlOf, whenLabel, type MyRoom } from '@/lib/classroom/rooms';
 import type { learningStreak } from '@/lib/streak';
@@ -22,7 +21,6 @@ import '@/styles/result.css';
 import '@/styles/task.css';
 import '@/styles/hsm.css';
 
-type MapState = ReturnType<typeof mapState>;
 export type StudentResult = { id: string; lesson_title: string | null; lesson_code: string; subject_code: SubjectCode | null; grade: number | null; muc: number | null; score: number; total: number; points: number; created_at: string };
 
 export type StudentHomeProps = {
@@ -42,7 +40,9 @@ export type StudentHomeProps = {
   workHref: (t: MyAssignment) => string | null;
   review?: StudentResult;
   reviewHref: string | null;
-  map: { grade: number; title: string; state: MapState; hrefs?: Record<string, string> } | null;
+  /** bản đồ kiến thức các khối (Toán 1–5) và khối mở sẵn */
+  maps: GradeMap[];
+  mapGrade: number;
   lessonsDone: number;
   points: number;
   games: number;
@@ -186,9 +186,9 @@ export default function StudentHomeView(p: StudentHomeProps) {
       </div>
 
       {/* ===== Bản đồ kiến thức ===== */}
-      {p.map && (
+      {p.maps.length > 0 && (
         <section className="hsm-card hsm-map" id="ban-do" aria-label="Bản đồ kiến thức">
-          <KnowledgeMap grade={p.map.grade} state={p.map.state} hrefs={p.map.hrefs} compact />
+          <KnowledgeMapTabs maps={p.maps} initial={p.mapGrade} />
         </section>
       )}
 
