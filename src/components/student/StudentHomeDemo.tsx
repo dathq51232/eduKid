@@ -5,7 +5,7 @@
 //  B. Lớp 3–5: thẻ học có tiến độ (mục tiêu ngày, học tiếp, bài cô giao, môn học, huy hiệu, thử thách tuần) + thanh tab.
 import { useEffect, useState } from 'react';
 import { BookOpen, ChevronRight, Gamepad2, Home, Settings, Trophy, User, Volume2 } from 'lucide-react';
-import KnowledgeMapDemo from './KnowledgeMapDemo';
+import KnowledgeMapDemo, { type DemoMaps } from './KnowledgeMapDemo';
 import { speakText } from '@/lib/speech';
 import '@/styles/hs2.css';
 
@@ -46,7 +46,7 @@ function say(text: string) {
   void speakText(text);
 }
 
-export default function StudentHomeDemo() {
+export default function StudentHomeDemo({ maps }: { maps: DemoMaps }) {
   const [mode, setMode] = useState<Mode>('nho');
   useEffect(() => { const q = new URLSearchParams(location.search).get('lop'); if (q === 'lon' || q === 'bando') setMode(q); }, []);
   return (
@@ -57,7 +57,7 @@ export default function StudentHomeDemo() {
         <button type="button" aria-pressed={mode === 'lon'} onClick={() => setMode('lon')}>Lớp 3–5 · Thẻ học</button>
         <button type="button" aria-pressed={mode === 'bando'} onClick={() => setMode('bando')}>Bản đồ kiến thức</button>
       </div>
-      {mode === 'nho' ? <SmallKids /> : mode === 'lon' ? <BigKids onOpenMap={() => setMode('bando')} /> : <KnowledgeMapDemo />}
+      {mode === 'nho' ? <SmallKids /> : mode === 'lon' ? <BigKids onOpenMap={() => setMode('bando')} /> : <KnowledgeMapDemo maps={maps} />}
     </div>
   );
 }

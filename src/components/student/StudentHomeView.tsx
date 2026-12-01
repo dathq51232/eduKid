@@ -9,8 +9,7 @@ import { KidThemePicker, ThemedMilo } from '@/components/learn/KidWorld';
 import { DailyChest, StickerShelf } from '@/components/learn/KidRewards';
 import RoomJoin from '@/components/classroom/RoomJoin';
 import SignOutButton from '@/components/classroom/SignOutButton';
-import KnowledgeMap from '@/components/student/KnowledgeMap';
-import type { MapState } from '@/components/student/knowledge-map-types';
+import KnowledgeMapSubjects, { type SubjectMap } from '@/components/student/KnowledgeMapSubjects';
 import { MUC_NAME, SUBJECT_NAME, dueInfo, type MyAssignment } from '@/lib/classroom/assignments';
 import { owlOf, whenLabel, type MyRoom } from '@/lib/classroom/rooms';
 import type { learningStreak } from '@/lib/streak';
@@ -41,8 +40,8 @@ export type StudentHomeProps = {
   workHref: (t: MyAssignment) => string | null;
   review?: StudentResult;
   reviewHref: string | null;
-  /** bản đồ kiến thức Toán đúng khối của em (null: khối chưa có bản đồ) */
-  map: { grade: number; title: string; state: MapState; hrefs?: Record<string, string> } | null;
+  /** bản đồ kiến thức đúng khối của em, mỗi môn một bản (Toán, Tiếng Việt, Tiếng Anh) */
+  maps: SubjectMap[];
   lessonsDone: number;
   points: number;
   games: number;
@@ -186,9 +185,9 @@ export default function StudentHomeView(p: StudentHomeProps) {
       </div>
 
       {/* ===== Bản đồ kiến thức ===== */}
-      {p.map && (
+      {p.maps.length > 0 && (
         <section className="hsm-card hsm-map" id="ban-do" aria-label="Bản đồ kiến thức">
-          <KnowledgeMap grade={p.map.grade} state={p.map.state} hrefs={p.map.hrefs} compact />
+          <KnowledgeMapSubjects maps={p.maps} compact />
         </section>
       )}
 
