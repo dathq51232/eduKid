@@ -29,6 +29,7 @@ import { progressRecap } from '@/lib/parent/recap';
 import type { BillingOffer, BillingPublic, PaymentRow } from '@/lib/billing';
 import GuidedTour, { TourHelpButton } from '@/components/tour/GuidedTour';
 import { createClient } from '@/lib/supabase/server';
+import { learningStreak } from '@/lib/streak';
 import { KIND_INFO, KIND_ORDER, buildActivities, type ChessRow, type GameRow, type LessonRow, type RecentRow } from '@/lib/parent/activity';
 import '@/styles/adm.css';
 import '@/styles/fam.css';
@@ -61,6 +62,8 @@ type Overview = {
   contacts?: Contact[];
 };
 const WD = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+/** môn của bài theo mã bài (kết quả cũ chưa lưu subject_code): toanN-…, tvN-…, taN-… */
+const subjectOfCode = (code: string): string | null => (/^toan/.test(code) ? 'toan' : /^tv\d/.test(code) ? 'tieng-viet' : /^ta\d/.test(code) ? 'tieng-anh' : null);
 const weekday = (iso: string) => WD[new Date(`${iso}T00:00:00`).getDay()];
 const VN_TZ = { timeZone: 'Asia/Ho_Chi_Minh' } as const;
 /** hạn nộp: "T6, 21/11" */
@@ -488,7 +491,7 @@ export default async function ParentsPage() {
   const [{ data: kids }, { data: results }] = ids.length
     ? await Promise.all([
         supabase.from('students').select('id, display_name, grade').in('id', ids),
-        supabase.from('lesson_results').select('student_id, lesson_title, lesson_code, score, total, points, created_at').in('student_id', ids).order('created_at', { ascending: false }).limit(100),
+        supabase.from('lesson_results').select('student_id, lesson_title, lesson_code, subject_code, score, total, points, created_at').in('student_id', ids).order('created_at', { ascending: false }).limit(500),
       ])
     : [{ data: [] }, { data: [] }];
   const children = (kids ?? []) as Child[];
@@ -497,60 +500,214 @@ export default async function ParentsPage() {
   const h = await headers();
   const origin = `${h.get('x-forwarded-proto') ?? 'https'}://${h.get('x-forwarded-host') ?? h.get('host') ?? 'educhainkids.vn'}`;
 
+  // ---- Bố cục mới (cùng khung "phx" với trang phụ huynh dùng PIN của con): tổng quan cả nhà + thẻ từng con ----
+  const vnDate = (t: string | number) => new Date(new Date(t).getTime() + 7 * 3600_000).toISOString().slice(0, 10);
+  const todayVn = vnDate(Date.now());
+  const last7 = Array.from({ length: 7 }, (_, i) => vnDate(Date.now() - (6 - i) * 86400_000));
+  const DAYS = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
+  const dateLabel = `${DAYS[new Date(`${todayVn}T00:00:00Z`).getUTCDay()]}, ${todayVn.slice(8)}/${todayVn.slice(5, 7)}/${todayVn.slice(0, 4)}`;
+  const lunar = solarToLunar(+todayVn.slice(8), +todayVn.slice(5, 7), +todayVn.slice(0, 4));
+  const accessOf = new Map(famKids.map((k) => [k.student_id, k]));
+  const kidStats = children.map((c, idx) => {
+    const mine = all.filter((r) => r.student_id === c.id && r.total > 0);
+    const best = new Map<string, number>();
+    for (const r of mine) best.set(r.lesson_code, Math.max(best.get(r.lesson_code) ?? 0, r.points));
+    const pct = (r: Result) => (r.score * 100) / r.total;
+    const avg = mine.length ? Math.round(mine.reduce((t, r) => t + pct(r), 0) / mine.length) : null;
+    const perDay = last7.map((d) => mine.filter((r) => vnDate(r.created_at) === d).length);
+    const bySubj = Object.keys(SUBJ).map((k) => {
+      const rs = mine.filter((r) => (r.subject_code ?? subjectOfCode(r.lesson_code)) === k);
+      return { k, n: rs.length, pct: rs.length ? Math.round(rs.reduce((t, r) => t + pct(r), 0) / rs.length) : null };
+    });
+    const weak = bySubj.filter((x) => x.pct !== null && x.pct < 70).sort((a, b) => (a.pct ?? 0) - (b.pct ?? 0))[0];
+    const st = learningStreak(mine.map((r) => r.created_at));
+    return {
+      c, idx, mine, avg, perDay, bySubj, weak,
+      done: best.size,
+      points: [...best.values()].reduce((a, b) => a + b, 0),
+      perfect: mine.filter((r) => r.score === r.total).length,
+      streak: st.streak,
+      today: st.studiedToday,
+      week: perDay.reduce((a, b) => a + b, 0),
+      acc: accessOf.get(c.id) ?? null,
+      short: c.display_name.trim().split(/\s+/).slice(-1)[0] || c.display_name,
+    };
+  });
+  const famWeek = kidStats.reduce((t, k) => t + k.week, 0);
+  const graded = kidStats.flatMap((k) => k.mine);
+  const famAvg = graded.length ? Math.round(graded.reduce((t, r) => t + (r.score * 100) / r.total, 0) / graded.length) : null;
+  const famStreak = Math.max(0, ...kidStats.map((k) => k.streak));
+  const studiedToday = kidStats.filter((k) => k.today).length;
+  const AV = ['#2563eb', '#22a447', '#f08a1c', '#7c4dd6', '#e2437f', '#0891b2'];
+  const accText = (k: (typeof kidStats)[number]) => {
+    const r = k.acc?.access_reason;
+    const until = k.acc?.access_until ? new Date(k.acc.access_until).toLocaleDateString('vi-VN', { day: 'numeric', month: 'numeric', ...VN_TZ }) : '';
+    return r === 'trial' ? { cls: 'is-wait', t: `Học thử đến ${until}` } : r === 'paid' ? { cls: 'is-ok', t: `Đã đóng phí đến ${until}` } : r === 'expired' ? { cls: 'is-off', t: 'Hết hạn học' } : null;
+  };
+  const firstName = viewer.displayName.trim().split(/\s+/).slice(-1)[0] || viewer.displayName;
+  const avStyle = (i: number) => ({ '--av': AV[i % AV.length] }) as React.CSSProperties;
+
   return (
     <>
-      <ParentHeader signedIn={false} />
-      <main className="dash wrap">
-        <div className="dash-head">
-          <div><p className="dash-kicker">Phụ huynh</p><h1>Chào {viewer.displayName}!</h1></div>
-          <div className="gt-head-btns"><TourHelpButton label="Hướng dẫn" /><SignOutButton /></div>
+      <div className="phx">
+      <ParentHeader />
+      <aside className="phx-side" aria-label="Góc phụ huynh">
+        <div className="phx-side-hd">
+          <Link href="/phu-huynh" className="phx-brand" aria-label="EduChain Kids — Góc phụ huynh"><BrandLogo size={32} /></Link>
+          <SideToggle />
         </div>
+        <span className="phx-role"><Users aria-hidden="true" /> Phụ huynh</span>
+        <nav className="phx-nav">
+          <a href="#tong-quan" title="Tổng quan"><Home aria-hidden="true" /> Tổng quan</a>
+          {kidStats.map((k) => (
+            <a key={k.c.id} href={`#con-${k.c.id}`} title={k.c.display_name}><span className="phx-nav-av" style={avStyle(k.idx)} aria-hidden="true">{k.short.charAt(0).toUpperCase()}</span> {k.c.display_name}</a>
+          ))}
+          <a href="#fam-title" title="Quản lý các con"><Users aria-hidden="true" /> Quản lý các con</a>
+          <a href="#ma-moi-t" title="Con học ở trường"><Send aria-hidden="true" /> Con học ở trường</a>
+        </nav>
+        <div className="phx-side-ft">
+          <Link href="/phu-huynh/tien-ich" className="phx-side-link" title="Tiện ích gia đình"><Settings2 aria-hidden="true" /> Tiện ích gia đình</Link>
+          <TourHelpButton className="phx-side-link" label="Hướng dẫn" />
+          <SignOutButton className="phx-side-link" />
+        </div>
+      </aside>
+      <main className="ph phx-main">
         <GuidedTour id="ph-tai-khoan-v1" />
+        <header className="phx-bar">
+          <p className="phx-date">
+            <CalendarDays aria-hidden="true" /> {dateLabel}
+            <span className="phx-lunar" title={`Ngày ${lunar.day} tháng ${LUNAR_MONTH_NAME[lunar.month]} năm ${canChiYear(lunar.year)}`}><Moon aria-hidden="true" /> {lunar.day}/{lunar.month}{lunar.leap ? ' nhuận' : ''}</span>
+          </p>
+          <span className="phx-bar-sp" />
+          <ShareApp who="parent" className="phx-share" />
+          <ThemeToggle className="phx-theme" />
+          <a href="#fam-title" className="phx-me" title="Quản lý các con">
+            <span className="phx-me-av" aria-hidden="true"><Image src="/brand/ph/fam.webp" alt="" width={128} height={128} /></span>
+            <span className="phx-me-tx"><small>Phụ huynh</small><b>{firstName}</b></span>
+          </a>
+        </header>
 
+        {/* ① Lời chào + tranh + số liệu cả nhà */}
+        <section className="phx-hero is-family" id="tong-quan">
+          <div className="phx-hello">
+            <h1>Chào {firstName}! <span aria-hidden="true">👋</span></h1>
+            <p>{children.length
+              ? (studiedToday ? `Hôm nay đã có ${studiedToday}/${children.length} con vào học. Cùng các con tiến bộ mỗi ngày nhé!` : 'Hôm nay các con chưa vào học. Nhắc con học 10 phút thôi nhé!')
+              : 'Thêm con để con tự học và ba mẹ theo dõi thành tích ngay tại đây.'}</p>
+          </div>
+          <Image className="phx-hero-art" src="/brand/home/eco-ph.webp" alt="" width={640} height={709} priority aria-hidden="true" />
+          <ul className="phx-stats" data-tour="tien-do">
+            <li className="is-blue"><span className="phx-stat-ic" aria-hidden="true"><Users /></span><b>{children.length}</b><small>Con đang theo dõi</small></li>
+            <li className="is-green"><span className="phx-stat-ic" aria-hidden="true"><CheckCircle2 /></span><b>{famAvg === null ? '—' : `${famAvg}%`}</b><small>Đúng trung bình</small></li>
+            <li className="is-yellow"><span className="phx-stat-ic" aria-hidden="true"><Clock /></span><b>{famWeek}</b><small>Bài làm 7 ngày qua</small></li>
+            <li className="is-pink"><span className="phx-stat-ic" aria-hidden="true"><Trophy /></span><b>{famStreak}</b><small>Chuỗi ngày học dài nhất</small></li>
+          </ul>
+        </section>
+
+        {/* ② Các con: thẻ tóm tắt, bấm để xuống phần của con */}
+        {kidStats.length > 0 && (
+          <ul className="phx-kids" aria-label="Các con">
+            {kidStats.map((k) => {
+              const a = accText(k);
+              return (
+                <li key={k.c.id}>
+                  <a href={`#con-${k.c.id}`} className="phx-kidcard" style={avStyle(k.idx)}>
+                    <span className="phx-kidcard-av" aria-hidden="true">{k.short.charAt(0).toUpperCase()}</span>
+                    <span className="phx-kidcard-tx">
+                      <b>{k.c.display_name}</b>
+                      <small>Lớp {k.c.grade}{k.today ? ' · hôm nay đã học' : ''}</small>
+                      {a && <em className={a.cls}>{a.t}</em>}
+                    </span>
+                    <span className="phx-kidcard-ns">
+                      <span className="phx-kidcard-n"><b>{k.avg === null ? '—' : `${k.avg}%`}</b><small>đúng trung bình</small></span>
+                      <span className="phx-kidcard-n"><b>{k.done}</b><small>bài đã làm</small></span>
+                      <span className="phx-kidcard-n is-fire"><b>{k.streak}</b><small>ngày học liền</small></span>
+                    </span>
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+
+        {/* ③ Từng con: tiến độ theo môn, bài làm 7 ngày, thành tích, bài gần đây */}
+        {kidStats.map((k) => (
+          <section key={k.c.id} className="phx-card phx-child" id={`con-${k.c.id}`} aria-labelledby={`con-t-${k.c.id}`} style={avStyle(k.idx)}>
+            <header className="phx-child-hd">
+              <span className="phx-kidcard-av" aria-hidden="true">{k.short.charAt(0).toUpperCase()}</span>
+              <div>
+                <h2 id={`con-t-${k.c.id}`}>{k.c.display_name}</h2>
+                <p className="phx-sub">Lớp {k.c.grade} · {k.mine.length ? `${k.mine.length} lần làm bài gần đây` : 'chưa làm bài nào'}</p>
+              </div>
+            </header>
+            <div className="phx-prog">
+              <ul className="phx-subj">
+                {k.bySubj.map((x, i) => (
+                  <li key={x.k} className={`tone-${['blue', 'pink', 'violet'][i]}`}>
+                    <span className="phx-subj-ic" aria-hidden="true"><Image src={`/brand/ph/${x.k}.webp`} alt="" width={128} height={128} /></span>
+                    <span className="phx-subj-tx"><b>{SUBJ[x.k]}</b><i aria-hidden="true"><i style={{ width: `${x.pct ?? 0}%` }} /></i></span>
+                    <strong className={x.pct === null ? 'is-none' : undefined}>{x.pct === null ? 'Chưa làm' : `${x.pct}%`}</strong>
+                  </li>
+                ))}
+              </ul>
+              <div className="phx-chart" aria-label={`Số bài 7 ngày qua: ${k.perDay.join(', ')}`}>
+                <p>Bài làm trong tuần</p>
+                {k.week === 0 ? <p className="phx-empty">7 ngày qua {k.short} chưa làm bài nào. Khi con luyện bài, biểu đồ sẽ hiện ở đây.</p> : (
+                  <div className="phx-bars">
+                    {last7.map((d, i) => (
+                      <div key={d} className={d === todayVn ? 'is-today' : undefined}>
+                        {d === todayVn && k.perDay[i] > 0 && <em>{k.perDay[i]} bài</em>}
+                        <span><i style={{ height: `${k.perDay[i] ? 16 + (k.perDay[i] / Math.max(1, ...k.perDay)) * 84 : 6}%` }} /></span>
+                        <small>{weekday(d)}</small>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+            <ul className="phx-ach" aria-label={`Thành tích của ${k.c.display_name}`}>
+              <li className="tone-0"><Image src="/brand/ph/medal.webp" alt="" width={128} height={128} aria-hidden="true" /><b>{k.done}</b><small>bài đã làm</small></li>
+              <li className="tone-1"><Image src="/brand/ph/star.webp" alt="" width={128} height={128} aria-hidden="true" /><b>{k.points}</b><small>điểm tích luỹ</small></li>
+              <li className="tone-2"><Image src="/brand/ph/target.webp" alt="" width={128} height={128} aria-hidden="true" /><b>{k.perfect}</b><small>lần đúng hết</small></li>
+              <li className="tone-3"><Image src="/brand/ph/cup.webp" alt="" width={128} height={128} aria-hidden="true" /><b>{k.streak}</b><small>ngày học liền</small></li>
+            </ul>
+            {k.weak && <p className="ph-tip">💡 {k.short} còn chưa chắc môn <b>{SUBJ[k.weak.k]}</b> (đúng {k.weak.pct}%). Ba mẹ động viên con làm lại các bài môn này nhé.</p>}
+            {k.mine.length > 0 && (
+              <ul className="ph-feed" aria-label="Bài làm gần đây">
+                {k.mine.slice(0, 5).map((r, i) => {
+                  const p = Math.round((r.score * 100) / r.total);
+                  const sj = r.subject_code ?? subjectOfCode(r.lesson_code);
+                  return (
+                    <li key={i}>
+                      <span className="ph-feed-ic" aria-hidden="true"><Star /></span>
+                      <span className="ph-feed-tx"><b>{r.lesson_title ?? r.lesson_code}</b><small>{(sj && SUBJ[sj]) || 'Luyện bài'} · {fmtWhen(r.created_at)}</small></span>
+                      <span className={`ph-feed-rs ${p >= 80 ? 'is-good' : p >= 50 ? 'is-mid' : 'is-low'}`}>{r.score}/{r.total}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+        ))}
+
+        {/* ④ Quản lý các con (thêm con, mã gia đình, PIN, học phí) */}
         {famErr ? <p className="adm-alert is-warn">Chưa bật “Học tại nhà”: hãy chạy <code>supabase/migrations/0047_family_accounts.sql</code> trên Supabase.</p>
           : <FamilyPanel kids={famKids} code={famCode} origin={origin} />}
 
-        <section className="dash-card" data-tour="ma-moi">
-          <h2>Con học ở trường có dùng EduChain Kids?</h2>
-          <p className="dash-muted">Nhập mã mời do thầy cô chủ nhiệm cấp để xem tiến độ của con ở lớp. Bạn chỉ xem được tiến độ của con đã liên kết.</p>
-          <RedeemInviteForm />
-        </section>
-
-        {children.length > 0 && <h2 className="fam-progress-h" data-tour="tien-do">Tiến độ học tập</h2>}
-        {children.map((c) => {
-          const mine = all.filter((r) => r.student_id === c.id);
-          const best = new Map<string, number>();
-          for (const r of mine) best.set(r.lesson_code, Math.max(best.get(r.lesson_code) ?? 0, r.points));
-          const avg = mine.length ? Math.round(mine.reduce((s, r) => s + (r.score * 100) / r.total, 0) / mine.length) : 0;
-          return (
-            <section key={c.id} className="dash-section child-block">
-              <h2>{c.display_name} <span className="dash-muted">· Lớp {c.grade}</span></h2>
-              <ul className="stat-row">
-                <li className="stat-tile tone-blue"><span>Bài đã làm</span><strong>{best.size}</strong></li>
-                <li className="stat-tile tone-green"><span>Đúng trung bình</span><strong>{mine.length ? `${avg}%` : '—'}</strong></li>
-                <li className="stat-tile tone-yellow"><span>Điểm tích luỹ</span><strong>{[...best.values()].reduce((a, b) => a + b, 0)}</strong></li>
-              </ul>
-              {mine.length === 0 ? <p className="dash-muted">Con chưa làm bài nào khi đăng nhập.</p> : (
-                <ul className="result-list">
-                  {mine.slice(0, 10).map((r, i) => (
-                    <li key={i}>
-                      <span className="result-title">{r.lesson_title ?? r.lesson_code}</span>
-                      <span className="result-score">{r.score}/{r.total}</span>
-                      <span className="result-points"><Star aria-hidden="true" /> {r.points}</span>
-                      <span className="result-date">{new Date(r.created_at).toLocaleDateString('vi-VN')}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-          );
-        })}
-        {/* Tiện ích gia đình (lịch, thu chi) để cuối trang */}
-        <div className="ph-utils-live" aria-label="Tiện ích gia đình" data-tour="tien-ich">
-          <MiniCalendar href="/phu-huynh/tien-ich" />
-          <MoneyCard href="/phu-huynh/tien-ich?xem=thu-chi" title="Thu chi gia đình" />
+        {/* ⑤ Con học ở trường | Tiện ích gia đình */}
+        <div className="phx-row is-2" data-tour="tien-ich">
+          <section className="phx-card" data-tour="ma-moi" aria-labelledby="ma-moi-t">
+            <h2 id="ma-moi-t"><Send aria-hidden="true" /> Con học ở trường có dùng EduChain Kids?</h2>
+            <p className="phx-sub">Nhập mã mời do thầy cô chủ nhiệm cấp để xem tiến độ của con ở lớp. Bạn chỉ xem được tiến độ của con đã liên kết.</p>
+            <RedeemInviteForm />
+          </section>
+          <div className="ph-utils-live" aria-label="Tiện ích gia đình">
+            <MiniCalendar href="/phu-huynh/tien-ich" />
+            <MoneyCard href="/phu-huynh/tien-ich?xem=thu-chi" title="Thu chi gia đình" />
+          </div>
         </div>
       </main>
+      </div>
     </>
   );
 }
