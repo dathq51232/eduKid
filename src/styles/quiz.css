@@ -64,3 +64,14 @@
   .qz .quiz-bar-inner { flex-wrap: wrap; }
   .qz .quiz-submit { min-height: 44px; }
 }
+
+/* Dãy số câu: tự xuống dòng, không thanh cuộn ngang (bài 20–30 câu); máy hẹp thì ô nhỏ lại */
+.qz .quiz-nav { flex-wrap: wrap; justify-content: center; overflow: visible; }
+@media (max-width: 640px) {
+  .qz .quiz-nav { gap: 4px; padding: 4px 6px; }
+  .qz .quiz-nav .nav-dot { width: 30px; height: 30px; border-radius: 9px; font-size: 13px; }
+  .qz .quiz-nav .nav-dot svg { width: 13px; height: 13px; }
+}
+/* Hết tổng thời gian: báo trước khi tự nộp bài */
+.qz-timeup { position: fixed; top: 40%; left: 50%; z-index: 60; display: flex; align-items: center; gap: 10px; margin: 0; padding: 16px 22px; border: 3px solid #fff; border-radius: 20px; background: #e5484d; box-shadow: 0 12px 30px rgb(0 0 0 / .25); color: #fff; font-size: 20px; font-weight: 900; transform: translate(-50%, -50%); }
+.qz-timeup svg { width: 28px; height: 28px; }

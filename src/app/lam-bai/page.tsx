@@ -1,11 +1,11 @@
 'use client';
 
 // Trang làm bài.
-// - Câu hỏi được sắp từ dễ đến khó (L1 → L5); mỗi câu có đồng hồ đếm ngược riêng (src/lib/levels.ts).
+// - Câu hỏi được sắp từ dễ đến khó (L1 → L5); đồng hồ đếm ngược TỔNG thời gian của cả bài (em chọn ở màn chuẩn bị); thời gian chuẩn từng câu (src/lib/levels.ts) vẫn dùng để tính thưởng nhanh.
 // - Bấm "Kiểm tra": chấm, báo đúng/sai rồi tự sang câu tiếp theo chưa làm.
 // - Bấm "Để sau" (hoặc chọn số câu ở hàng ô phía trên) để bỏ qua; câu bỏ qua giữ nguyên thời gian còn lại và câu đang
 //   làm dở, em quay lại làm bất cứ lúc nào. Câu đã chấm thì không làm lại trong lượt này.
-// - Hết giờ: nếu em đã chọn/điền đáp án thì chấm đáp án đó, nếu chưa thì tính là "hết giờ".
+// - Hết tổng thời gian: các câu chưa làm tính là "hết giờ" rồi tự nộp bài (đáp án đã chọn vẫn gửi máy chủ chấm lại).
 // - Đồng hồ tạm dừng khi đang nghe đọc đề, khi mở hộp thoại hoặc khi chuyển sang ứng dụng/tab khác.
 // - Kết thúc: tính tổng thời gian, số câu đúng, điểm và điểm tích luỹ rồi chuyển sang trang kết quả.
 
@@ -91,10 +91,10 @@ const MAX_SWAPS = 3; // số lần được đổi câu trong một lượt làm
 function TimerPill({ remainingMs, limitSec, paused }: { remainingMs: number; limitSec: number; paused: boolean }) {
   const sec = Math.max(0, Math.ceil(remainingMs / 1000));
   const ratio = Math.max(0, Math.min(1, remainingMs / (limitSec * 1000)));
-  const tone = sec <= 5 ? 'is-danger' : ratio <= 0.25 ? 'is-low' : 'is-ok';
+  const tone = sec <= Math.min(30, limitSec * 0.1) ? 'is-danger' : ratio <= 0.25 ? 'is-low' : 'is-ok';
   const mmss = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
   return (
-    <div className={`qz-pill qz-time ${tone}${paused ? ' is-paused' : ''}`} role="timer" aria-label={`Còn ${sec} giây${paused ? ', đồng hồ đang tạm dừng' : ''}`}>
+    <div className={`qz-pill qz-time ${tone}${paused ? ' is-paused' : ''}`} role="timer" aria-label={`Thời gian làm bài còn ${Math.floor(sec / 60)} phút ${sec % 60} giây${paused ? ', đồng hồ đang tạm dừng' : ''}`}>
       <AlarmClock aria-hidden="true" />
       <b aria-hidden="true">{mmss}</b>
       {paused && <small aria-hidden="true">dừng</small>}
@@ -230,6 +230,10 @@ function LamBaiContent() {
   }, [phase, current]);
   const toggleFx = () => setFx((v) => { saveFx(!v); return !v; });
   const finishedRef = useRef(false);
+  // Đồng hồ TỔNG của cả bài (đúng tổng thời gian em chọn ở màn chuẩn bị): chạy khi đang làm câu, hết giờ thì nộp bài
+  const [totalLeftMs, setTotalLeftMs] = useState(0);
+  const totalLeftRef = useRef(0);
+  const [timeUp, setTimeUp] = useState(false);
 
   const q = order[current];
   const item = q ? items[q.id] : undefined;
@@ -247,6 +251,10 @@ function LamBaiContent() {
     }
     itemsRef.current = init;
     setItems(init);
+    const total = baseOrder.reduce((t, x) => t + x.timeLimit * 1000, 0);
+    totalLeftRef.current = total;
+    setTotalLeftMs(total);
+    setTimeUp(false);
     setCurrent(0);
     setPhase('intro');
     setFeedback(null);
@@ -423,21 +431,23 @@ function LamBaiContent() {
     void submit(q.id, item.answer, false);
   };
 
-  const handleTimeUp = useCallback(
-    (id: string) => {
-      stopSpeaking();
-      setIsSpeaking(false);
-      const it = itemsRef.current[id];
-      // Em đã chọn/điền đáp án nhưng chưa bấm Kiểm tra: chấm luôn đáp án đó
-      void submit(id, it.touched && isAnswered(it.answer) ? it.answer : null, true);
-    },
-    [submit],
-  );
+  const handleTimeUpAll = useCallback(() => {
+    if (finishedRef.current) return;
+    stopSpeaking();
+    setIsSpeaking(false);
+    const next = { ...itemsRef.current };
+    for (const [id, it] of Object.entries(next)) if (!isDone(it.status)) next[id] = { ...it, status: 'timeout', points: 0, speedBonus: 0 };
+    itemsRef.current = next;
+    setItems(next);
+    setTimeUp(true);
+    playIf('timeout');
+    window.setTimeout(() => finish(), 1800);
+  }, [finish]);
 
   // ---------------------------------------------------------------------------
   // Đồng hồ: chạy khi đang làm câu hiện tại và không bị tạm dừng
   // ---------------------------------------------------------------------------
-  const running = phase === 'quiz' && !!q && !!item && !isDone(item.status) && !feedback && !isChecking && !dialog && !hidden && !isSpeaking;
+  const running = phase === 'quiz' && !timeUp && !!q && !!item && !isDone(item.status) && !feedback && !isChecking && !dialog && !hidden && !isSpeaking;
   useEffect(() => {
     if (!running || !q) return;
     const id = q.id;
@@ -445,10 +455,11 @@ function LamBaiContent() {
     // Thời gian trôi được cộng dồn và chỉ ghi vào state khi số giây hiển thị đổi (≈1 lần/giây thay vì 5 lần/giây):
     // cả trang làm bài không phải vẽ lại liên tục → mượt hơn trên máy yếu.
     let pend = 0;
-    const flush = (remaining: number) => {
+    const flush = () => {
       const it = itemsRef.current[id];
-      if (!it) return;
-      patch(id, { remainingMs: remaining, spentMs: it.spentMs + (it.remainingMs - remaining) });
+      if (it) patch(id, { spentMs: it.spentMs + pend });
+      totalLeftRef.current = Math.max(0, totalLeftRef.current - pend);
+      setTotalLeftMs(totalLeftRef.current);
       pend = 0;
     };
     const timer = window.setInterval(() => {
@@ -458,27 +469,27 @@ function LamBaiContent() {
       const it = itemsRef.current[id];
       if (!it || isDone(it.status)) return;
       pend += dt;
-      const remaining = Math.max(0, it.remainingMs - pend);
-      const before = Math.ceil(it.remainingMs / 1000);
+      const remaining = Math.max(0, totalLeftRef.current - pend);
+      const before = Math.ceil(totalLeftRef.current / 1000);
       const after = Math.ceil(remaining / 1000);
       if (after < before) {
         const snd = timerSoundFor(after, timerSoundRef.current);
         if (snd) playIf(snd);
-        flush(remaining);
+        flush();
       }
       if (remaining <= 0) {
         window.clearInterval(timer);
-        handleTimeUp(id);
+        handleTimeUpAll();
       }
     }, 200);
     return () => {
       window.clearInterval(timer);
       // dừng / sang câu khác: ghi nốt phần thời gian chưa ghi
       const it = itemsRef.current[id];
-      if (pend > 0 && it && !isDone(it.status)) flush(Math.max(0, it.remainingMs - pend));
+      if (pend > 0 && it && !isDone(it.status)) flush();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [running, q?.id, patch, handleTimeUp]);
+  }, [running, q?.id, patch, handleTimeUpAll]);
 
   // Tự sang câu tiếp sau khi báo đúng/sai (dừng nếu em mở lời giải hoặc hộp thoại)
   useEffect(() => {
@@ -817,7 +828,7 @@ function LamBaiContent() {
             <span className="qz-track"><span style={{ width: `${progressPercent}%` }} /></span>
             <b className="quiz-count">{doneCount}/{order.length}</b>
           </div>
-          <TimerPill remainingMs={item.remainingMs} limitSec={q.timeLimit} paused={paused && phase === 'quiz'} />
+          <TimerPill remainingMs={totalLeftMs} limitSec={Math.max(1, totalLimitSec)} paused={paused && phase === 'quiz'} />
           <span className="qz-hud-gap" />
           <button type="button" className="icon-button qz-round" aria-pressed={soundEnabled} aria-label={soundEnabled ? 'Tắt âm thanh' : 'Bật âm thanh'} onClick={() => setSoundEnabled((v) => !v)}>
             {soundEnabled ? <Volume2 size={22} aria-hidden="true" /> : <VolumeX size={22} aria-hidden="true" />}
@@ -860,6 +871,7 @@ function LamBaiContent() {
       </div>
 
       <main className={`learn-main${motion ? ' fx-on' : ''}`} style={{ paddingBottom: 240 }}>
+        {timeUp && <p className="qz-timeup" role="alert"><AlarmClock aria-hidden="true" /> Hết giờ làm bài rồi! Milo nộp bài giúp em nhé…</p>}
         <section className="question-card qz-board">
           {motion && fb?.kind === 'correct' && <Confetti burst={fb.id} big={comboHit > 0} />}
           {comboHit > 0 && (
