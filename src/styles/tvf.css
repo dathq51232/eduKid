@@ -1,0 +1,33 @@
+/* Xác minh tài khoản giáo viên (tiền tố tvf-) — trang Thông tin cá nhân + nhắc ở trang chủ giáo viên */
+.tvf { --c: #2f6bea; display: grid; gap: 12px; margin: 18px 0; padding: 18px 20px; border: 1px solid color-mix(in srgb, var(--c) 30%, var(--line)); border-left: 6px solid var(--c); border-radius: 18px; background: color-mix(in srgb, var(--c) 6%, var(--surface)); scroll-margin-top: 90px; }
+.tvf.is-verified { --c: #16a34a; } .tvf.is-submitted { --c: #d97706; } .tvf.is-more_info { --c: #d97706; } .tvf.is-rejected { --c: #dc2626; }
+.tvf-hd { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.tvf h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 19px; }
+.tvf h2 svg { width: 22px; height: 22px; color: var(--c); }
+.tvf-badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 99px; background: color-mix(in srgb, var(--c) 15%, var(--surface)); color: var(--c); font-size: 13.5px; font-weight: 800; }
+.tvf-badge svg { width: 16px; height: 16px; }
+.tvf-lead, .tvf-muted { margin: 0; color: var(--muted); font-size: 14.5px; }
+.tvf-steps { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.tvf-steps li { display: flex; align-items: flex-start; gap: 8px; color: var(--muted); font-size: 14px; }
+.tvf-steps li svg { flex: none; width: 18px; height: 18px; }
+.tvf-steps li.is-ok { color: #15803d; font-weight: 700; }
+.tvf-ok, .tvf-wait, .tvf-note { margin: 0; padding: 10px 12px; border-radius: 12px; font-size: 14px; }
+.tvf-ok { background: color-mix(in srgb, #16a34a 12%, var(--surface)); }
+.tvf-wait { background: color-mix(in srgb, #d97706 12%, var(--surface)); }
+.tvf-note { background: color-mix(in srgb, #dc2626 10%, var(--surface)); }
+.tvf-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.tvf-form label { display: grid; gap: 4px; font-size: 14px; font-weight: 700; }
+.tvf-form input[type="tel"], .tvf-form select { min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); font: inherit; font-weight: 500; }
+.tvf-file, .tvf-hint, .tvf-consent, .tvf-err, .tvf-form > button { grid-column: 1 / -1; }
+.tvf-file input { padding: 10px; border: 2px dashed var(--line); border-radius: 12px; background: var(--surface); font: inherit; font-weight: 500; }
+.tvf-file small { color: var(--muted); font-weight: 500; }
+.tvf-hint { margin: 0; color: var(--muted); font-size: 13px; }
+.tvf-consent { display: flex !important; align-items: flex-start; gap: 8px; font-weight: 500 !important; }
+.tvf-consent input { flex: none; width: 18px; height: 18px; margin-top: 2px; }
+.tvf-err { margin: 0; color: #dc2626; font-size: 14px; font-weight: 700; }
+.tvf-form > button { justify-self: start; }
+/* nhắc ở trang chủ giáo viên */
+.tvf-nudge { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0; padding: 10px 14px; border: 1px solid color-mix(in srgb, #2f6bea 30%, var(--line)); border-radius: 14px; background: color-mix(in srgb, #2f6bea 7%, var(--surface)); font-size: 14px; }
+.tvf-nudge svg { flex: none; width: 20px; height: 20px; color: #2f6bea; }
+.tvf-nudge a { margin-left: auto; color: #2f6bea; font-weight: 800; }
+@media (max-width: 640px) { .tvf-form { grid-template-columns: 1fr; } .tvf { padding: 14px; } }

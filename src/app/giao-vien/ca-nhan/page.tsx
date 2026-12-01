@@ -4,6 +4,7 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { ChevronLeft } from 'lucide-react';
 import TeacherProfileForm, { type TeacherProfile } from '@/components/classroom/TeacherProfileForm';
+import TeacherVerifyCard, { type Verification } from '@/components/classroom/TeacherVerifyCard';
 import { getViewer } from '@/lib/auth/viewer';
 import { schoolName } from '@/lib/classroom/teacher-home';
 import { createClient } from '@/lib/supabase/server';
@@ -24,11 +25,14 @@ export default async function TeacherProfilePage() {
   if (!viewer.isTeacher && !viewer.isAdmin) redirect('/giao-vien');
 
   const supabase = await createClient();
-  const [{ data: auth }, cp, school] = await Promise.all([
+  const [{ data: auth }, cp, school, vf] = await Promise.all([
     supabase.auth.getUser(),
     supabase.rpc('community_profile'),
     schoolName(viewer.teacherSchoolId).catch(() => null),
+    // xác minh giáo viên (migration 0087) — chưa chạy thì thẻ báo "sắp mở"
+    supabase.rpc('teacher_my_verification'),
   ]);
+  const verification = vf.error ? null : (((vf.data ?? []) as Verification[])[0] ?? null);
   const meta = (auth.user?.user_metadata ?? {}) as Record<string, unknown>;
   const c = (cp.error ? null : cp.data) as { bio?: string; subjects?: string[]; grades?: number[]; book?: string; showSchool?: boolean } | null;
   const xhRaw = (await cookies()).get('gv-xung-ho')?.value;
@@ -49,6 +53,7 @@ export default async function TeacherProfilePage() {
       <Link href="/giao-vien" className="cn-back"><ChevronLeft aria-hidden="true" /> Trang chủ</Link>
       <h1>Thông tin cá nhân</h1>
       <p className="cn-lead">Thêm, sửa hoặc xoá thông tin của {initial.xh === 'thay' ? 'thầy' : initial.xh === 'co' ? 'cô' : 'thầy cô'}. Số điện thoại và ngày sinh chỉ mình {initial.xh === 'thay' ? 'thầy' : initial.xh === 'co' ? 'cô' : 'thầy cô'} xem được.</p>
+      {viewer.isTeacher && <TeacherVerifyCard userId={viewer.userId} initial={verification} defaultPhone={initial.phone} />}
       <TeacherProfileForm initial={initial} />
     </main>
   );
