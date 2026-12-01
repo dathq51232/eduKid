@@ -21,7 +21,7 @@ type Result = StudentResult;
 /** Mục tiêu mỗi tuần: số ngày có học */
 const WEEK_GOAL = 5;
 
-export default async function StudentHome({ searchParams }: { searchParams: Promise<{ phong?: string; khoi?: string }> }) {
+export default async function StudentHome({ searchParams }: { searchParams: Promise<{ phong?: string }> }) {
   const viewer = await getViewer();
   if (viewer.state === 'not_configured') return (<><LearnHeader /><main className="dash wrap"><NotConfigured title="Trang của em" /></main></>);
   // quét mã QR phòng thi khi chưa đăng nhập: đăng nhập xong quay lại đúng phòng
@@ -66,7 +66,8 @@ export default async function StudentHome({ searchParams }: { searchParams: Prom
   const points = [...best.values()].reduce((a, b) => a + b, 0);
   // Khối theo lớp em đang học (năm sau lên lớp thì theo lớp mới), không có lớp thì theo hồ sơ học sinh
   const cls = pickCurrentClass(memberships);
-  const grade = cls?.grade ?? validGrade((me as { grade?: number } | null)?.grade) ?? 1;
+  // lớp gia đình (do phụ huynh tạo) không mang khối của em → dùng khối trong hồ sơ
+  const grade = (cls?.gradeOf ? cls.grade : null) ?? validGrade((me as { grade?: number } | null)?.grade) ?? 1;
   const name = (me as { display_name?: string } | null)?.display_name ?? 'em';
   const firstName = name.trim().split(/\s+/).slice(-1)[0];
 
@@ -81,17 +82,12 @@ export default async function StudentHome({ searchParams }: { searchParams: Prom
   const reviewHref = review?.subject_code ? lessonHref(review.lesson_code, review.subject_code, review.grade ?? grade, review.muc) : null;
 
 
-  // Bản đồ kiến thức Toán: tính sẵn cho mọi khối đã có bản đồ (em học bài khối khác thì chọn khối đó),
-  // mở sẵn khối ?khoi=N nếu có, không thì khối của lớp em. Mức từng trạm tính từ bài em đã làm.
-  const maps = [1, 2, 3, 4, 5].flatMap((g) => {
-    const def = mapOfGrade(g);
-    if (!def) return [];
-    const state = mapState(def, list);
-    const hrefs = locked ? Object.fromEntries(def.nodes.map((n) => [n.id, PAY])) : mapHrefs(def, state, list);
-    return [{ grade: def.grade, title: def.title, state, hrefs, lit: Object.values(state).filter((s) => s.level >= 3).length }];
-  });
-  const khoi = Number(sp.khoi);
-  const mapGrade = maps.some((m) => m.grade === khoi) ? khoi : grade;
+  // Bản đồ kiến thức Toán theo khối của em (tự nhận ở trên): mức từng trạm tính từ bài em đã làm
+  const def = mapOfGrade(grade);
+  const kmState = def ? mapState(def, list) : null;
+  const map = def && kmState
+    ? { grade: def.grade, title: def.title, state: kmState, hrefs: locked ? Object.fromEntries(def.nodes.map((n) => [n.id, PAY])) : mapHrefs(def, kmState, list) }
+    : null;
 
   return (
     <>
@@ -113,8 +109,7 @@ export default async function StudentHome({ searchParams }: { searchParams: Prom
         workHref={workHref}
         review={review}
         reviewHref={reviewHref}
-        maps={maps}
-        mapGrade={mapGrade}
+        map={map}
         lessonsDone={best.size}
         points={points}
         games={games ?? 0}
