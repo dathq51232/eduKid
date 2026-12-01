@@ -21,7 +21,8 @@ const withTraps = (q: PracticeQuestion, traps: { v: string; why: string }[]): Pr
 // =========================================================================================
 // 1. GIẢI CÂU ĐỐ
 // =========================================================================================
-type Riddle = { q: string; a: string; w: string[]; g: number };
+/** h: câu đố KHÓ (gợi ý gián tiếp, ví von, đánh đố) — chỉ dùng ở cấp L4–L5 */
+type Riddle = { q: string; a: string; w: string[]; g: number; h?: true };
 const RIDDLES: Riddle[] = [
   { g: 1, q: 'Con gì tai dài, mắt hồng, thích ăn cà rốt, chạy nhảy tung tăng?', a: 'con thỏ', w: ['con mèo', 'con chó', 'con gà'] },
   { g: 1, q: 'Con gì sáng sớm gáy vang “ò ó o” gọi cả nhà thức dậy?', a: 'con gà trống', w: ['con vịt', 'con chim sẻ', 'con mèo'] },
@@ -37,13 +38,33 @@ const RIDDLES: Riddle[] = [
   { g: 1, q: 'Cái gì mở ra như cái nấm, che mưa che nắng, gấp lại cầm tay?', a: 'cái ô', w: ['cái nón', 'cái mũ', 'cái quạt'] },
   { g: 1, q: 'Cái gì ban ngày tỏa nắng, sưởi ấm muôn nơi, tối đến thì lặn?', a: 'mặt trời', w: ['mặt trăng', 'ngôi sao', 'đám mây'] },
   { g: 1, q: 'Cái gì ban đêm mới sáng, lúc tròn lúc khuyết?', a: 'mặt trăng', w: ['mặt trời', 'cầu vồng', 'đám mây'] },
+  { g: 1, q: 'Con gì kêu “gâu gâu”, ngày đêm trông nhà cho chủ?', a: 'con chó', w: ['con mèo', 'con gà', 'con lợn'] },
+  { g: 1, q: 'Con gì kêu “quạc quạc”, bơi giỏi dưới ao?', a: 'con vịt', w: ['con gà', 'con mèo', 'con chim sẻ'] },
+  { g: 1, q: 'Quả gì vỏ màu cam, bóc ra có nhiều múi, vắt lấy nước uống?', a: 'quả cam', w: ['quả táo', 'quả chuối', 'quả dưa hấu'] },
+  { g: 1, q: 'Cái gì hình chóp, đội lên đầu để che nắng che mưa?', a: 'cái nón', w: ['cái ô', 'cái áo', 'đôi giày'] },
+  { g: 1, q: 'Cái gì có nhiều trang giấy kẻ ô, em dùng để viết bài hằng ngày?', a: 'quyển vở', w: ['cái thước', 'bút chì', 'cục tẩy'] },
+  { g: 1, h: true, q: 'Không chân mà chạy khắp nơi, không tay mà làm cây cối nghiêng ngả. Là gì?', a: 'cơn gió', w: ['cơn mưa', 'đám mây', 'mặt trời'] },
+  { g: 1, h: true, q: 'Từ trên trời rơi xuống, chẳng ai nhặt lên được; cây cỏ uống no nê. Là gì?', a: 'cơn mưa', w: ['cơn gió', 'tia nắng', 'cầu vồng'] },
+  { g: 1, h: true, q: 'Mắt tròn xoe, ngày thì ngủ, đêm thì thức bay đi bắt chuột ngoài đồng. Là con gì?', a: 'con cú mèo', w: ['con chim sẻ', 'con gà', 'con vịt'] },
+  { g: 1, h: true, q: 'Mình mảnh như que, đầu đỏ như hạt đậu, quẹt nhẹ một cái là bùng lên ngọn lửa. Là cái gì?', a: 'que diêm', w: ['cây nến', 'bút chì', 'cây kim'] },
+  { g: 1, h: true, q: 'Có cánh mà chẳng có lông, chở người bay qua những đám mây. Là cái gì?', a: 'máy bay', w: ['con chim', 'cánh diều', 'con bướm'] },
+  { g: 1, h: true, q: 'Khô thì treo trên móc, ướt thì lau mặt cho em mỗi sáng. Là cái gì?', a: 'khăn mặt', w: ['cái áo', 'cái chăn', 'cái gối'] },
+  { g: 1, h: true, q: 'Không phải ngọn đèn mà sáng nhấp nháy, đêm hè bay lượn ngoài vườn. Là con gì?', a: 'con đom đóm', w: ['con muỗi', 'con chuồn chuồn', 'con bướm'] },
+  { g: 1, h: true, q: 'Bụng to mà chẳng biết ăn, mở cửa ra thấy lạnh, đồ ăn cất vào lâu hỏng. Là cái gì?', a: 'tủ lạnh', w: ['cái nồi', 'cái bếp', 'cái quạt'] },
   { g: 2, q: 'Cái gì có kim mà không biết khâu, chạy suốt ngày đêm vẫn ở nguyên chỗ?', a: 'cái đồng hồ', w: ['cái máy khâu', 'cái quạt', 'chiếc xe đạp'] },
   { g: 2, q: 'Cái gì có răng mà không biết cắn, ngày ngày giúp em chải tóc?', a: 'cái lược', w: ['cái kéo', 'cái cưa', 'bàn chải'] },
   { g: 2, q: 'Cái gì có bảy màu, hiện trên trời sau cơn mưa?', a: 'cầu vồng', w: ['đám mây', 'tia chớp', 'ông mặt trời'] },
   { g: 2, q: 'Con gì mang nhà trên lưng, đi đâu cũng chậm rãi từng bước?', a: 'con rùa', w: ['con cua', 'con cá', 'con ếch'] },
   { g: 2, q: 'Con gì nhỏ xíu, đi thành hàng dài, khiêng mồi về tổ?', a: 'con kiến', w: ['con ong', 'con bướm', 'con muỗi'] },
+  { g: 2, h: true, q: 'Mình đầy những mắt mà chẳng nhìn thấy gì, đầu đội vương miện lá xanh. Là quả gì?', a: 'quả dứa', w: ['quả mít', 'quả na', 'quả bưởi'] },
+  { g: 2, h: true, q: 'Ngày ngày đứng trên cột cao giữa sân trường, gió thổi thì bay phấp phới, sáng thứ Hai cả trường đứng chào. Là gì?', a: 'lá cờ', w: ['cánh diều', 'chiếc khăn', 'cái ô'] },
+  { g: 2, h: true, q: 'Không có cánh mà bay cao, có sợi dây giữ lại không cho đi xa, gió càng to bay càng vui. Là gì?', a: 'cánh diều', w: ['máy bay', 'con chim', 'đám mây'] },
+  { g: 2, h: true, q: 'Đứng ở ngã tư, có ba con mắt: mắt xanh cho đi, mắt đỏ bảo dừng. Là gì?', a: 'đèn giao thông', w: ['đèn pin', 'ngọn nến', 'mặt trăng'] },
   { g: 3, q: 'Cái gì không có chân mà đi khắp nơi, mang thư từ, tin tức đến mọi nhà qua mạng?', a: 'thư điện tử', w: ['con tem', 'phong bì', 'cái loa'] },
-  { g: 3, q: 'Cái gì càng lấy đi nhiều thì càng to ra?', a: 'cái hố', w: ['quả bóng', 'đống cát', 'cái túi'] },
+  { g: 3, h: true, q: 'Cái gì càng lấy đi nhiều thì càng to ra?', a: 'cái hố', w: ['quả bóng', 'đống cát', 'cái túi'] },
+  { g: 3, h: true, q: 'Cái gì của em mà người khác dùng nhiều hơn em?', a: 'tên của em', w: ['quần áo của em', 'sách vở của em', 'đồ chơi của em'] },
+  { g: 3, h: true, q: 'Cái gì càng lau càng ướt?', a: 'cái khăn lau', w: ['cái chổi', 'chiếc lá', 'áo mưa'] },
+  { g: 3, h: true, q: 'Có cổ mà không có đầu, có hai tay mà không có bàn tay. Là cái gì?', a: 'cái áo', w: ['cái quần', 'đôi giày', 'cái mũ'] },
 ];
 // Đố chữ: đổi dấu thanh
 type WordRiddle = { q: string; a: string; w: string[]; g: number };
@@ -54,8 +75,11 @@ const WORD_RIDDLES: WordRiddle[] = [
   { g: 2, q: 'Có dấu sắc thì mọc ở trên cây. Đổi sang dấu huyền thì dùng để … phẳng quần áo. Đó là tiếng gì?', a: 'lá – là', w: ['lá – lả', 'hoa – hòa', 'cành – cánh'] },
   { g: 3, q: 'Có dấu hỏi thì mọc xanh ngoài đồng cho trâu ăn. Đổi sang dấu huyền thì là con chim chân dài hay lội ruộng. Đó là tiếng gì?', a: 'cỏ – cò', w: ['cỏ – có', 'cá – cà', 'lúa – lụa'] },
 ];
-const riddle: Tpl = (r, c, l) => {
-  const list = RIDDLES.filter((x) => x.g <= c.grade && (l <= 2 ? x.g === 1 || x.g === c.grade : true));
+/** Câu đố hợp lớp: hard = true chỉ câu khó, false chỉ câu dễ */
+const riddlesOf = (c: AdvCtx, hard: boolean) => RIDDLES.filter((x) => x.g <= c.grade && !!x.h === hard);
+const riddle = (hard: boolean): Tpl => (r, c, l) => {
+  const list = riddlesOf(c, hard).filter((x) => hard || l > 1 || x.g === 1 || x.g === c.grade);
+  if (!list.length) return null;
   const x = r.pick(list);
   return Q.sc(`Giải câu đố: ${x.q}`, r.shuffle([x.a, ...x.w]), x.a, meta(c, l, 'doc', 'TV.DOCHIEU', `Đáp án: ${x.a}.`, `Đọc kĩ từng gợi ý trong câu đố rồi loại dần: chỉ ${x.a} đúng với tất cả các gợi ý.`, 'cau_do'));
 };
@@ -65,17 +89,30 @@ const wordRiddle: Tpl = (r, c, l) => {
   const x = r.pick(list);
   return Q.sc(`Đố chữ: ${x.q}`, r.shuffle([x.a, ...x.w]), x.a, meta(c, l, 'doc', 'TV.DAUTHANH', `Đáp án: ${x.a}.`, 'Giữ nguyên âm và vần, chỉ đổi dấu thanh; thử từng tiếng xem có khớp cả hai gợi ý không.', 'do_chu'));
 };
-/** Lớp 1: câu đố + chọn vật được tả (tranh chữ) */
-const riddleWhich: Tpl = (r, c, l) => {
-  const pool = RIDDLES.filter((x) => x.g <= c.grade);
-  const [x, y, z] = r.sample(pool, 3);
+/** Câu đố ngược: cho lời giải, chọn câu đố đúng (hard: câu đúng là câu đố khó) */
+const riddleWhich = (hard: boolean): Tpl => (r, c, l) => {
+  const x = r.pick(riddlesOf(c, hard).length ? riddlesOf(c, hard) : riddlesOf(c, false));
+  const [y, z] = r.sample(RIDDLES.filter((o) => o.g <= c.grade && o.a !== x.a), 2);
   if (new Set([x.a, y.a, z.a]).size < 3) return null;
   return Q.sc(`Câu đố nào có lời giải là “${x.a}”?`, r.shuffle([x.q, y.q, z.q]), x.q, meta(c, l, 'doc', 'TV.DOCHIEU', `Câu đố về ${x.a}: ${x.q}`, `Đọc từng câu đố, tìm câu có các gợi ý khớp với ${x.a}.\nCâu đúng: ${x.q}`, 'cau_do_nguoc'));
 };
+/** L5: giải cùng lúc HAI câu đố (có ít nhất một câu khó) — chọn cặp lời giải đúng thứ tự */
+const riddlePair: Tpl = (r, c, l) => {
+  const x = r.pick(riddlesOf(c, true));
+  const y = r.pick(RIDDLES.filter((o) => o.g <= c.grade && o.a !== x.a));
+  const [a, b] = r.chance(0.5) ? [x, y] : [y, x];
+  const wa = r.pick(a.w.filter((w) => w !== b.a)), wb = r.pick(b.w.filter((w) => w !== a.a));
+  const right = `${a.a} – ${b.a}`;
+  const opts = [...new Set([right, `${b.a} – ${a.a}`, `${wa} – ${b.a}`, `${a.a} – ${wb}`])];
+  if (opts.length < 4) return null;
+  return Q.sc(`Giải hai câu đố:\n(1) ${a.q}\n(2) ${b.q}\nLời giải của câu (1) và câu (2) lần lượt là:`, r.shuffle(opts), right, meta(c, l, 'doc', 'TV.DOCHIEU',
+    `(1) ${a.a}; (2) ${b.a}.`, `Giải từng câu đố riêng, rồi chọn cặp đúng THỨ TỰ: câu (1) trước, câu (2) sau.\n(1) ${a.a}\n(2) ${b.a}`, 'cau_do_doi'));
+};
+// L1–L3 câu đố dễ (tả trực tiếp); L4 câu đố khó (ví von, đánh đố) / đố chữ; L5 hai câu đố một lúc, câu đố khó hỏi ngược
 export const TV_CAU_DO: TplPool = {
-  1: [riddle], 2: [riddle], 3: [riddle, riddleWhich],
-  4: [(r, c, l) => (c.grade === 1 ? riddleWhich(r, c, l) : wordRiddle(r, c, l)), riddleWhich],
-  5: [(r, c, l) => (c.grade === 1 ? riddleWhich(r, c, l) : wordRiddle(r, c, l)), riddle],
+  1: [riddle(false)], 2: [riddle(false)], 3: [riddleWhich(false), riddle(false)],
+  4: [riddle(true), (r, c, l) => (c.grade === 1 ? riddle(true)(r, c, l) : wordRiddle(r, c, l))],
+  5: [riddlePair, riddleWhich(true)],
 };
 
 // =========================================================================================
@@ -156,6 +193,22 @@ const SENT: { g: number; parts: string[] }[] = [
   { g: 1, parts: ['Con bò', 'gặm cỏ', 'trên đồi.'] },
   { g: 1, parts: ['Mặt trời', 'mọc', 'ở đằng đông.'] },
   { g: 1, parts: ['Bà', 'trồng', 'rau cải', 'sau nhà.'] },
+  { g: 1, parts: ['Bé Na', 'tưới', 'những chậu hoa', 'ngoài hiên.'] },
+  { g: 1, parts: ['Chú mèo', 'nằm ngủ', 'bên', 'bếp lửa.'] },
+  { g: 1, parts: ['Anh Hai', 'dắt tay', 'bé Bin', 'qua đường.'] },
+  { g: 1, parts: ['Đàn cá', 'đớp', 'mồi', 'trong hồ.'] },
+  { g: 1, parts: ['Ông', 'đọc', 'báo', 'bên cửa sổ.'] },
+  { g: 1, parts: ['Bà', 'kể', 'chuyện cổ tích', 'cho em nghe.'] },
+  { g: 1, parts: ['Em', 'cho', 'gà', 'ăn thóc.'] },
+  { g: 1, parts: ['Cô giáo', 'khen', 'cả lớp', 'chăm ngoan.'] },
+  { g: 1, parts: ['Bố', 'sửa', 'chiếc xe đạp', 'cho em.'] },
+  { g: 1, parts: ['Chiều nay,', 'bố', 'sửa', 'cái quạt', 'trong phòng khách.'] },
+  { g: 1, parts: ['Mỗi sáng,', 'bà', 'quét', 'lá rụng', 'ngoài sân.'] },
+  { g: 1, parts: ['Hôm qua,', 'lớp em', 'trồng', 'cây xanh', 'ở vườn trường.'] },
+  { g: 1, parts: ['Ngoài vườn,', 'mẹ', 'hái', 'rau cải', 'nấu canh.'] },
+  { g: 1, parts: ['Tối nay,', 'cả nhà', 'cùng', 'xem', 'phim hoạt hình.'] },
+  { g: 1, parts: ['Ở sân trường,', 'các bạn', 'nhảy', 'dây', 'giờ ra chơi.'] },
+  { g: 1, parts: ['Sau bữa cơm,', 'em', 'rửa', 'bát', 'giúp mẹ.'] },
   { g: 2, parts: ['Mỗi sáng,', 'em', 'dậy sớm', 'tập thể dục.'] },
   { g: 2, parts: ['Những chú chim sẻ', 'ríu rít', 'gọi nhau', 'trên mái nhà.'] },
   { g: 2, parts: ['Lớp em', 'trồng', 'một hàng cây xanh', 'bên cổng trường.'] },
@@ -165,6 +218,8 @@ const SENT: { g: number; parts: string[] }[] = [
   { g: 2, parts: ['Chú công nhân', 'đang', 'sửa', 'con đường.'] },
   { g: 2, parts: ['Mùa hè,', 'em', 'về quê', 'thăm bà.'] },
   { g: 2, parts: ['Những bông hoa', 'nở', 'rực rỡ', 'trong vườn.'] },
+  { g: 2, parts: ['Cuối tuần,', 'cả lớp', 'dọn vệ sinh', 'sân trường', 'thật sạch.'] },
+  { g: 2, parts: ['Trong giờ Tiếng Việt,', 'cô giáo', 'kể', 'một câu chuyện', 'rất hay.'] },
   { g: 3, parts: ['Dòng sông quê em', 'uốn quanh', 'cánh đồng lúa', 'xanh mướt.'] },
   { g: 3, parts: ['Mùa xuân về,', 'cây cối', 'đâm chồi', 'nảy lộc.'] },
   { g: 3, parts: ['Các chú bộ đội', 'ngày đêm', 'canh giữ', 'biển trời quê hương.'] },
@@ -174,21 +229,44 @@ const SENT: { g: number; parts: string[] }[] = [
   { g: 3, parts: ['Tiếng ve', 'râm ran', 'báo hiệu', 'mùa hè đến.'] },
   { g: 3, parts: ['Các bạn nhỏ', 'chơi đùa', 'dưới gốc đa', 'đầu làng.'] },
   { g: 3, parts: ['Chiếc thuyền', 'lướt', 'trên dòng sông', 'xanh biếc.'] },
+  { g: 3, parts: ['Mùa thu,', 'bầu trời', 'trong xanh', 'và', 'cao vời vợi.'] },
+  { g: 3, parts: ['Ven đường làng,', 'hàng tre xanh', 'nghiêng mình', 'trong', 'gió sớm.'] },
+  { g: 3, parts: ['Sáng sớm,', 'những giọt sương', 'còn đọng', 'trên', 'ngọn cỏ non.'] },
+  { g: 3, parts: ['Bên bờ ao,', 'mấy chú ếch', 'ngồi', 'kêu', 'ồm ộp.'] },
+  { g: 3, parts: ['Trong khu vườn nhỏ,', 'những bông hồng', 'đã', 'nở', 'đỏ thắm.'] },
   { g: 4, parts: ['Vào mùa thu,', 'những chiếc lá vàng', 'lặng lẽ', 'rơi xuống mặt đất.'] },
   { g: 4, parts: ['Nhờ chăm chỉ luyện tập,', 'bạn Minh', 'đã đạt giải nhất', 'cuộc thi bơi.'] },
   { g: 4, parts: ['Trên cánh đồng rộng,', 'các bác nông dân', 'đang gặt', 'lúa chín vàng.'] },
+  { g: 4, parts: ['Nhờ chăm chỉ học tập,', 'Lan', 'đã', 'tiến bộ', 'rất nhanh.'] },
+  { g: 4, parts: ['Giữa trưa hè,', 'các chú công nhân', 'vẫn miệt mài', 'xây', 'ngôi trường mới.'] },
+  { g: 4, parts: ['Mỗi khi hè về,', 'tiếng ve', 'lại', 'râm ran', 'khắp các ngả đường.'] },
+  { g: 4, parts: ['Dưới ánh nắng chiều,', 'cánh đồng lúa', 'chín vàng', 'trải dài', 'tít tắp.'] },
+  { g: 4, parts: ['Sau giờ học,', 'chúng em', 'thường', 'đọc sách', 'ở thư viện.'] },
   { g: 5, parts: ['Mặc dù trời mưa to,', 'các bạn học sinh', 'vẫn đến trường', 'đúng giờ.'] },
   { g: 5, parts: ['Khi bình minh lên,', 'cả khu rừng', 'bừng tỉnh', 'sau giấc ngủ dài.'] },
   { g: 5, parts: ['Để bảo vệ môi trường,', 'chúng em', 'trồng thêm cây xanh', 'quanh trường học.'] },
+  { g: 5, parts: ['Tuy còn nhỏ tuổi,', 'Nam', 'đã biết', 'giúp đỡ', 'những người xung quanh.'] },
+  { g: 5, parts: ['Khi mùa xuân đến,', 'muôn loài hoa', 'đua nhau', 'khoe sắc', 'thắm tươi.'] },
+  { g: 5, parts: ['Nhờ sự giúp đỡ của thầy cô,', 'Minh', 'đã', 'vượt qua', 'mọi khó khăn.'] },
+  { g: 5, parts: ['Mặc dù gặp nhiều khó khăn,', 'các chú bộ đội', 'vẫn', 'kiên cường', 'bám trụ nơi biên giới.'] },
+  { g: 5, parts: ['Từ trên cao nhìn xuống,', 'dòng sông', 'như', 'một dải lụa', 'mềm mại.'] },
 ];
-const sentence = (long: boolean): Tpl => (r, c, l) => {
-  const list = SENT.filter((x) => x.g <= c.grade && (long ? x.parts.length >= 4 || x.g >= 2 : x.parts.length <= 4));
+/** Độ khó theo số nhóm từ (3 → 4 → 5) và theo lớp của câu; L4–L5 ưu tiên câu của lớp em (hoặc lớp liền dưới) */
+const SENT_LV: Record<Level, (n: number, g: number, grade: number) => boolean> = {
+  1: (n) => n === 3,
+  2: (n, g, grade) => n === 3 || (n === 4 && g < grade) || (grade === 1 && n === 4),
+  3: (n) => n === 4,
+  4: (n, g, grade) => (n === 4 && g >= grade - 1) || (n === 5 && g < grade - 1),
+  5: (n, g, grade) => n === 5 && g >= grade - 1,
+};
+const sentence: Tpl = (r, c, l) => {
+  const list = SENT.filter((x) => x.g <= c.grade && SENT_LV[l](x.parts.length, x.g, c.grade));
   if (!list.length) return null;
   const x = r.pick(list);
   const full = x.parts.join(' ');
   return Q.ord(`Sắp xếp các nhóm từ thành câu đúng: ${r.shuffle(x.parts).join(' / ')}`, x.parts, meta(c, l, 'cau', 'TV.XEPCAU', `Câu đúng: ${full}`, `Tìm phần chỉ ai (con gì, cái gì) đứng đầu câu, viết hoa chữ đầu; phần có dấu chấm đứng cuối câu.\nCâu đúng: ${full}`, 'sap_xep_cau'));
 };
-export const TV_SAP_XEP: TplPool = { 1: [sentence(false)], 2: [sentence(false)], 3: [sentence(false), sentence(true)], 4: [sentence(true)], 5: [sentence(true)] };
+export const TV_SAP_XEP: TplPool = { 1: [sentence], 2: [sentence], 3: [sentence], 4: [sentence], 5: [sentence] };
 
 // =========================================================================================
 // 4. TÌM TỪ KHÁC LOẠI
@@ -243,6 +321,12 @@ const SIMILE: [string, string, string[], number][] = [
   ['Trắng như', 'tuyết', ['than', 'mực', 'quạ'], 2], ['Đỏ như', 'son', ['than', 'mực', 'lá'], 3], ['Cao như', 'sếu', ['kiến', 'nấm', 'chuột'], 3],
   ['Đẹp như', 'tiên', ['than', 'sên', 'bùn'], 3], ['Lạnh như', 'băng', ['lửa', 'nắng hè', 'than hồng'], 3], ['Chua như', 'giấm', ['đường', 'mật', 'sữa'], 3],
   ['Thẳng như', 'ruột ngựa', ['lưỡi câu', 'sừng trâu', 'vòng tròn'], 4], ['Vững như', 'bàn thạch', ['lá cây', 'bông gòn', 'sợi chỉ'], 4],
+  ['Đông như', 'kiến', ['voi', 'hổ', 'sư tử'], 2], ['Nhẹ như', 'bông', ['đá', 'sắt', 'chì'], 2], ['Nặng như', 'chì', ['bông', 'lông', 'giấy'], 2],
+  ['Ngọt như', 'đường', ['muối', 'giấm', 'chanh'], 2], ['Mặn như', 'muối', ['đường', 'mật', 'sữa'], 2], ['Sáng như', 'ban ngày', ['đêm', 'mực', 'than'], 2],
+  ['Yếu như', 'sên', ['voi', 'trâu', 'hổ'], 2], ['Gầy như', 'que củi', ['quả bóng', 'con voi', 'cái thùng'], 2],
+  ['Rẻ như', 'bèo', ['vàng', 'ngọc', 'kim cương'], 3], ['Im như', 'tờ', ['chợ vỡ', 'ong vỡ tổ', 'sấm'], 3], ['Cứng như', 'thép', ['bông', 'bún', 'nước'], 3],
+  ['Mềm như', 'bún', ['thép', 'đá', 'sắt'], 3], ['Ướt như', 'chuột lột', ['mèo con', 'chim sẻ', 'cá khô'], 3],
+  ['Rõ như', 'ban ngày', ['đêm tối', 'sương mù', 'mây đen'], 4], ['Chắc như', 'đinh đóng cột', ['bông gòn', 'bọt nước', 'sợi tóc'], 4],
 ];
 const PROVERBS: [string, string, string[], number][] = [
   ['Uống nước nhớ nguồn', 'Biết ơn những người đã làm ra điều tốt cho mình', ['Uống nước phải đun sôi', 'Nhớ đường đến con suối', 'Nước nguồn là nước sạch nhất'], 3],
@@ -255,13 +339,14 @@ const PROVERBS: [string, string, string[], number][] = [
   ['Thua keo này, bày keo khác', 'Thất bại thì không nản, tìm cách khác để làm lại', ['Đã thua thì nên bỏ cuộc', 'Chơi keo thì phải thắng', 'Đổi keo dán khác cho chắc'], 5],
 ];
 const simile: Tpl = (r, c, l) => {
-  const list = SIMILE.filter((x) => x[3] <= c.grade && (l <= 2 ? x[3] <= 2 : true));
+  const list = SIMILE.filter((x) => x[3] <= c.grade && (l === 1 ? x[3] <= 2 : l === 2 ? x[3] >= Math.min(3, c.grade) : true));
   const [head, a, w] = r.pick(list);
   return Q.sc(`Điền từ thích hợp để được thành ngữ: “${head} …”`, r.shuffle([a, ...w]), a, meta(c, l, 'tu', 'TV.SOSANH', `Thành ngữ: ${head} ${a}.`, `Thành ngữ so sánh lấy hình ảnh quen thuộc có đặc điểm nổi bật nhất: ${head.toLowerCase()} ${a}.`, 'thanh_ngu'));
 };
 const simileMatch: Tpl = (r, c, l) => {
   const list = SIMILE.filter((x) => x[3] <= c.grade);
   const picks = r.sample(list, 4);
+  if (new Set(picks.map((x) => x[1])).size < 4) return null; // hai thành ngữ cùng vế sau (Sáng như / Rõ như ban ngày)
   return Q.mt(`Nối để được thành ngữ đúng: ${picks.map((x) => `${x[0]} …`).join('; ')}`, picks.map((x) => [`${x[0]} …`, x[1]] as [string, string]), meta(c, l, 'tu', 'TV.SOSANH', picks.map((x) => `${x[0]} ${x[1]}`).join('; ') + '.', `Mỗi thành ngữ so sánh với hình ảnh có đặc điểm đó nổi bật nhất:\n${picks.map((x) => `${x[0]} ${x[1]}`).join('\n')}`, 'thanh_ngu'));
 };
 const proverb: Tpl = (r, c, l) => {

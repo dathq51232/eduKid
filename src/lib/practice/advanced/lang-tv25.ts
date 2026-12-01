@@ -89,6 +89,10 @@ const SOSANH: [string, string, string][] = [
   ['Lá cờ đỏ thắm như ngọn lửa.', 'lá cờ', 'ngọn lửa'], ['Cánh đồng lúa vàng như tấm thảm khổng lồ.', 'cánh đồng lúa', 'tấm thảm khổng lồ'],
   ['Mái tóc của bà trắng như cước.', 'mái tóc của bà', 'cước'], ['Những chiếc lá bàng to như cái quạt nan.', 'những chiếc lá bàng', 'cái quạt nan'],
   ['Cầu vồng cong cong như chiếc cầu bảy màu.', 'cầu vồng', 'chiếc cầu bảy màu'],
+  ['Hạt sương long lanh như hạt ngọc.', 'hạt sương', 'hạt ngọc'], ['Mặt hồ phẳng lặng như tấm gương.', 'mặt hồ', 'tấm gương'],
+  ['Đám mây trắng xốp như bông.', 'đám mây', 'bông'], ['Con đường làng quanh co như dải lụa.', 'con đường làng', 'dải lụa'],
+  ['Quả bưởi tròn như quả bóng.', 'quả bưởi', 'quả bóng'], ['Hoa giấy đỏ rực như những đốm lửa.', 'hoa giấy', 'những đốm lửa'],
+  ['Tiếng suối trong như tiếng hát xa.', 'tiếng suối', 'tiếng hát xa'], ['Những ngôi sao nhỏ lấp lánh như những ngọn đèn.', 'những ngôi sao nhỏ', 'những ngọn đèn'],
 ];
 /** câu nhân hoá: [câu, sự vật được nhân hoá, hai từ khác trong câu] */
 const NHANHOA: [string, string, [string, string]][] = [
@@ -98,10 +102,17 @@ const NHANHOA: [string, string, [string, string]][] = [
   ['Những bông hoa cười tươi đón nắng mai.', 'những bông hoa', ['nắng mai', 'cười tươi']],
   ['Cô mây nhởn nhơ dạo chơi trên bầu trời.', 'mây', ['bầu trời', 'dạo chơi']],
   ['Anh đom đóm cầm đèn đi gác suốt đêm.', 'đom đóm', ['cầm đèn', 'suốt đêm']],
+  ['Chú mèo mướp ngồi rửa mặt, chải râu rất điệu.', 'mèo mướp', ['rửa mặt', 'chải râu']],
+  ['Bác trống trường gọi chúng em vào lớp.', 'trống trường', ['chúng em', 'vào lớp']],
+  ['Cây bàng già đứng trầm ngâm giữa sân trường.', 'cây bàng', ['sân trường', 'trầm ngâm']],
+  ['Chị trăng tròn nhìn em mỉm cười.', 'trăng', ['em', 'mỉm cười']],
+  ['Những giọt mưa nhảy nhót trên mái tôn.', 'những giọt mưa', ['mái tôn', 'nhảy nhót']],
+  ['Cậu bút chì chăm chỉ cùng em vẽ tranh.', 'bút chì', ['tranh', 'chăm chỉ']],
 ];
 /** câu kể bình thường (không so sánh, không nhân hoá) */
 const THUONG = ['Em đi học lúc sáu giờ sáng.', 'Mẹ mua cho em một chiếc cặp mới.', 'Sân trường có nhiều cây bàng.', 'Bố đọc báo trong phòng khách.',
-  'Lớp em có ba mươi bạn.', 'Chiều nay, cả nhà đi thăm ông bà.'];
+  'Lớp em có ba mươi bạn.', 'Chiều nay, cả nhà đi thăm ông bà.', 'Hôm nay, lớp em học môn Toán.', 'Ông em trồng một cây bưởi trước sân.',
+  'Chủ nhật, em giúp mẹ nhặt rau.', 'Thư viện trường em có rất nhiều sách.', 'Bạn Hà ngồi ở bàn đầu.', 'Buổi tối, cả nhà quây quần ăn cơm.'];
 const TT_O: Record<number, string> = { 3: 'V3.TU.06', 4: 'V4.TU.06', 5: 'V5.TU.01' };
 const ttMeta = (l: Level, g: number, e: string, s: string) => meta(l, TT_O[g] ?? 'V3.TU.06', 'TV.SOSANH', e, s, 'bien_phap');
 const SS_WHY = 'So sánh: đặt hai sự vật cạnh nhau, nối bằng từ so sánh (như, giống như, tựa như…).';

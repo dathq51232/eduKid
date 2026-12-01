@@ -13,6 +13,7 @@ const STEPS = [
   ['Tiếng Việt: chính tả & trình bày mọi câu chữ', 'check-tieng-viet.ts', [fast ? '5' : '20']],
   ['Đếm hình', 'check-count-shapes.ts', []],
   ['Đổi bộ câu hỏi không trùng', 'check-sets.ts', []],
+  ['Nâng cao: 3 mức tăng dần độ khó', 'check-muc-nc.ts', []],
   ['Ma trận & đề kiểm tra', 'check-exams.ts', []],
   ['Trò chơi học tập', 'check-games.ts', []],
   ['Toán song ngữ: bản dịch tiếng Anh', 'check-song-ngu.ts', fast ? ['nhanh'] : []],

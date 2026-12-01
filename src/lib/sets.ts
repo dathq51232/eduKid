@@ -95,6 +95,12 @@ export function generatorFor(lessonId: string): string | null {
 }
 /** Toán (bài theo sách): chỉ dùng câu sinh mới; các bài khác: trộn câu soạn sẵn với câu sinh mới */
 const generatorOnly = (lessonId: string) => isPracticeId(lessonId) || /^toan\d-kntt-/.test(lessonId);
+const isAdvanced = (lessonId: string) => /^nc[1-5]-/.test(lessonId);
+/** Chuyên đề nâng cao: bộ đổi / chọn mức KHÔNG lấy lại câu của bộ câu gốc (em đã làm bộ gốc rồi — mức nào cũng phải là câu mới) */
+function withBase(lessonId: string, avoid: Avoid): Avoid {
+  const own = eligiblePool(lessonId).filter((e) => e.own);
+  return { ...avoid, ids: new Set([...avoid.ids, ...own.map((e) => e.id)]), cores: new Set([...avoid.cores, ...own.map((e) => e.core)]) };
+}
 
 // ---------------------------------------------------------------------------
 // Tạo bộ câu
@@ -105,7 +111,7 @@ export function buildSet(lessonId: string, seed: number, muc: Muc, avoid: Avoid 
   const quota = scaleQuota(plan.quota, n);
   const gen = generatorFor(lessonId);
   if (gen && generatorOnly(lessonId)) return generatedSet(r, gen, quota, avoid);
-  return mixedSet(r, lessonId, { ...plan, quota }, gen, avoid);
+  return mixedSet(r, lessonId, { ...plan, quota }, gen, isAdvanced(lessonId) ? withBase(lessonId, avoid) : avoid);
 }
 
 const REPEAT_NOTE = 'Bài này còn ít dạng câu nên có vài câu giống bộ trước.';
@@ -161,7 +167,7 @@ function generatedSet(r: Rng, gen: string, quota: Partial<Record<Level, number>>
 function mixedSet(r: Rng, lessonId: string, plan: { name: string; minLevel: Level; quota: Partial<Record<Level, number>> }, gen: string | null, avoid: Avoid): BuiltSet {
   // Câu soạn sẵn của bộ trước không dùng lại
   // Chuyên đề nâng cao: chỉ lấy câu soạn sẵn của CHÍNH chuyên đề (không bù câu bài thường khác chủ đề)
-  const advanced = /^nc[1-5]-/.test(lessonId);
+  const advanced = isAdvanced(lessonId);
   const pool = eligiblePool(lessonId).filter((e) => (!advanced || e.own) && !avoid.ids.has(e.id) && !avoid.prompts.has(e.prompt) && !avoid.cores.has(e.core));
   const picks: SetPick[] = [];
   const seenPrompt = new Set<string>();
@@ -187,7 +193,8 @@ function mixedSet(r: Rng, lessonId: string, plan: { name: string; minLevel: Leve
     if (!need) continue;
     const own = r.shuffle(pool.filter((e) => e.level === lv && e.own));
     const other = r.shuffle(pool.filter((e) => e.level === lv && !e.own));
-    const fromBank = gen ? Math.min(need, r.int(Math.floor(need / 2), Math.ceil(need / 2))) : need;
+    // Chuyên đề nâng cao: mọi câu đều sinh mới đúng cấp độ (kho soạn sẵn chỉ là bộ gốc — đã loại ở trên)
+    const fromBank = gen ? (advanced ? 0 : Math.min(need, r.int(Math.floor(need / 2), Math.ceil(need / 2)))) : need;
     let got = 0;
     for (const e of [...own, ...other]) {
       if (got >= fromBank) break;
@@ -231,12 +238,19 @@ function mixedSet(r: Rng, lessonId: string, plan: { name: string; minLevel: Leve
       added++;
     }
   }
-  // Còn thiếu mà có bộ sinh: sinh thêm câu KHÔNG TRÙNG ở cấp độ bất kỳ (trước khi phải dùng câu khác chủ đề / câu cũ)
-  for (let t = 0; gen && deficit > 0 && t < 300; t++) {
-    const q = genOne(LEVELS[t % LEVELS.length]);
-    if (!q) continue;
-    picks.push({ kind: 'gen', q });
-    deficit--;
+  // Còn thiếu mà có bộ sinh: sinh thêm câu KHÔNG TRÙNG, ưu tiên cấp độ của mức rồi đến cấp LIỀN KỀ
+  // (trên mức trước, dưới mức sau) — không để câu L1 lọt vào bộ Đỉnh cao khi còn câu L2, L3
+  const inQuota = LEVELS.filter((lv) => (plan.quota[lv] ?? 0) > 0);
+  const top = inQuota.length ? inQuota[inQuota.length - 1] : 5;
+  const fillOrder = [...[...inQuota].reverse(), ...LEVELS.filter((lv) => lv > top), ...LEVELS.filter((lv) => lv < min).reverse()];
+  for (const lv of fillOrder) {
+    for (let t = 0; gen && deficit > 0 && t < 60; t++) {
+      const q = genOne(lv);
+      if (!q) continue;
+      picks.push({ kind: 'gen', q });
+      deficit--;
+      if (lv < min) added++;
+    }
   }
   // Hết câu mới thật sự (bài rất ít câu, không có bộ sinh): đành dùng lại câu của bộ trước để đủ bộ
   let repeated = 0;
