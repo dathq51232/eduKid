@@ -1,5 +1,4 @@
 /* Kiểu riêng khu vực "rv-" (tách khỏi globals.css để trang khác không phải tải; kèm quy tắc của lớp hay đi cùng, đúng thứ tự gốc) */
-.sync-note.is-ok { color: #15803d; }
 
 .adm-alert { padding: 10px 14px; border-radius: 10px; font-size: 15px; }
 .adm-alert.is-error { background: var(--bg-fde8e6); color: var(--fg-8c1d18); }
@@ -9,7 +8,6 @@
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; padding: 10px 24px; border: 0; border-radius: 999px; font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; white-space: nowrap; transition: transform 160ms ease, box-shadow 160ms ease; }
 .btn:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
 .btn-primary { color: #fff; background: var(--blue); box-shadow: var(--shadow-sm); }
-.dash-form.is-row .adm-alert { grid-column: 1 / -1; }
 .dash-muted { color: var(--muted); font-size: 15px; }
 @media print {
   body { background: #fff !important; }
@@ -19,13 +17,10 @@
 }
 .sr-award-form .btn { justify-self: start; }
 .vnedu-export .adm-alert { margin: 0; padding: 4px 10px; font-size: 0.85rem; }
-.assign-paper-form .dash-muted { flex-basis: 100%; margin: 0; font-size: 13px; }
 .praise-dl .btn-primary { grid-column: 1 / -1; }
 
 /* Nút .btn bị tắt (vd chưa đủ điều kiện): nhìn rõ là đang tắt, cả nền sáng lẫn nền tối */
 .btn:disabled, .btn[aria-disabled="true"] { opacity: .45; cursor: not-allowed; box-shadow: none; transform: none; filter: saturate(.4); }
-.home .btn { transition: transform 150ms ease, box-shadow 150ms ease; }
-.home .btn:hover { transform: translateY(-2px); }
 .home .btn:active { transform: translateY(2px); box-shadow: none; }
 
 /* nút */
@@ -39,8 +34,6 @@
 /* công cụ trên lớp: nút gọn hơn để vừa một hàng */
 .ct .btn { min-height: 44px; padding: 8px 16px; font-size: 15px; }
 .adm-alert.is-ok { background: #e7f8ee; border-color: #86d3a5; color: #166534; }
-.planner-editor.is-full > .dash-muted { display: none; }
-.kt-section .dash-muted { margin: -4px 0 12px; }
 :root[data-theme="dark"] .adm-alert.is-ok { background: color-mix(in srgb, #166534 24%, var(--surface)); color: color-mix(in srgb, #166534 40%, #fff); border-color: color-mix(in srgb, #86d3a5 35%, var(--surface)); }
 .rv-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px 16px; }
 .rv-head h2 { margin: 0 0 4px; font-size: 22px; }

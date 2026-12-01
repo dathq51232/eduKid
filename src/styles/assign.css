@@ -7,27 +7,12 @@
   
   
   .notebook { margin-right: 14px; }
-  
-  
-  
-  
-  .footer { flex-wrap: wrap; padding-block: 20px; }
 }
 @media (max-width: 520px) {
   body { font-size: 17px; }
   .wrap { width: calc(100% - 32px); }
-  .brand { font-size: 22px; }
   .top-cta { padding: 10px 14px; font-size: 15px; }
-  
-  .notebook { padding-left: 62px; }
-  .notebook::before { left: 42px; }
   .notebook p.line { font-size: 22px; }
-  .journey { padding-block: 64px; }
-  
-  
-  .answers { grid-template-columns: repeat(2, 1fr); }
-  
-  .footer { align-items: flex-start; flex-direction: column; }
 }
 
 .adm-field { display: grid; gap: 6px; font-size: 14px; font-weight: 600; }
@@ -52,7 +37,6 @@
 /* ===== Giao bài ===== */
 .assign-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; align-items: end; }
 .assign-form .assign-lesson { grid-column: span 2; }
-.assign-form .comments-actions, .assign-form .assign-pick { grid-column: 1 / -1; }
 .assign-target { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px 20px; border: 0; padding: 0; margin: 0; }
 .assign-target legend { font-weight: 700; font-size: 14px; margin-bottom: 4px; }
 .assign-pick ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 2px 12px; max-height: 280px; overflow: auto; }

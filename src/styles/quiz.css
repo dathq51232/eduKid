@@ -3,7 +3,6 @@
 /* Nút bấm to, có cạnh dưới dày như nút thật */
 .button, .top-cta { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 12px 24px; border: 0; border-radius: 14px; border-bottom: 4px solid rgb(var(--ink-rgb) / .3); font: inherit; font-size: 17px; font-weight: 600; cursor: pointer; }
 .button:active, .top-cta:active { transform: translateY(2px); border-bottom-width: 2px; }
-.button-dark { color: #ffffff; background: var(--ink); }
 .button:disabled { color: var(--muted); background: var(--bg-e6ebf3); border-bottom-color: var(--bg-c5cfdd); cursor: not-allowed; transform: none; }
 
 /* Làm bài */
@@ -12,7 +11,6 @@
 
 .quiz-count { flex: none; padding: 2px 14px; border: 2px solid var(--line-strong); border-radius: 999px; background: var(--bg-ffffff); font-weight: 600; font-size: 16px; }
 @media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
   
   .button:active, .top-cta:active { transform: none; }
   .progress-fill { transition: none; }
@@ -31,7 +29,6 @@
 .button, .top-cta { border-radius: 999px; border-bottom: 0; box-shadow: var(--shadow-sm); font-weight: 700; }
 .button:active, .top-cta:active { transform: translateY(1px); }
 .button-dark { color: #fff; background: var(--blue); }
-.button:disabled { box-shadow: none; }
 
 /* Khối nội dung: viền mảnh 1px thay cho viền 2px, cùng một kiểu bóng nhẹ */
 .games-hero, .lesson, .lesson-row, .question-card, .intro-card, .score-box, .review-item, .empty-state,
@@ -62,7 +59,6 @@
 .qz .quiz-count { font-size: 22px; font-weight: 900; color: var(--qz-navy); white-space: nowrap; }
 .qz .quiz-submit { min-height: 52px; border-radius: 999px; box-shadow: 0 4px 0 #0c1630; }
 .qz .quiz-nav { width: fit-content; max-width: min(820px, calc(100% - 24px)); padding: 6px 8px; border-radius: 16px; background: rgb(255 255 255 / .6); backdrop-filter: blur(4px); }
-.qz .feedback-actions .button-yellow, .qz .feedback-actions .button-dark { border: 0; background: linear-gradient(180deg, #3b82f6, #1f5fd6); color: #fff; box-shadow: 0 4px 0 #1846a3; padding-inline: 26px; }
 /* màn hình nhỏ */
 @media (max-width: 900px) {
   .qz .quiz-bar-inner { flex-wrap: wrap; }

@@ -15,9 +15,6 @@
 .dash-empty { display: flex; flex-wrap: wrap; align-items: center; gap: 20px; padding: 24px; border-radius: 26px; background: var(--surface); box-shadow: var(--shadow-sm); }
 .dash-empty h1 { font-size: clamp(26px, 4vw, 38px); }
 .dash-empty p { margin-top: 6px; color: var(--muted); }
-.class-progress .dash-card-head { margin-bottom: 12px; }
-.student-progress .dash-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; }
-.child-block { padding-top: 6px; }
 @media (max-width: 700px) {
   .dash-form.is-row { grid-template-columns: 1fr; }
 }
@@ -32,7 +29,6 @@
 .dash-back svg { width: 18px; height: 18px; }
 @media print { .dash-back { display: none !important; } }
 .comments-toolbar { display: grid; gap: 12px; }
-.assign-paper-form .dash-muted { flex-basis: 100%; margin: 0; font-size: 13px; }
 .tuition-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .praise-card { padding: 18px 20px; border-radius: 18px; background: var(--surface); box-shadow: var(--shadow-sm); }
 .praise-note { margin: 0; font-size: 14px; }
@@ -57,7 +53,6 @@
 .dash-archive .btn { color: var(--muted); box-shadow: inset 0 0 0 2px var(--line-strong), 0 4px 0 rgb(var(--ink-rgb) / .08); }
 .dash-archive .btn:hover { color: var(--ink); }
 .callon.is-full { min-height: 100vh; padding: 16px 24px; background: var(--bg, #f5f8ff); }
-.diary-grid > .dash-card { margin: 0; }
 .diary-legend { display: none; }
 .diary-panel { position: sticky; top: 90px; display: grid; gap: 8px; }
 .diary-side { display: grid; gap: 10px; }
@@ -92,7 +87,6 @@
 @media (max-width: 640px) { .diary-panel.is-open ~ .diary-mobile-bar { display: none; } .diary-panel.is-open { top: auto; padding-bottom: 24px; } }
 .tdy-empty { display: grid; gap: 10px; justify-items: start; padding: 10px 0; }
 .tmr:fullscreen, .tmr.is-full { display: block; background: #0f1626; }
-.tmr.is-full:not(:fullscreen) { position: fixed; inset: 0; z-index: 95; }
 .inb-empty { padding: 24px 0; }
 .gm-note { margin-top: 12px; font-size: 14px; }
 .gv.is-full { position: fixed; inset: 0; z-index: 150; background: var(--paper, #fff); padding: 10px; display: flex; flex-direction: column; }
@@ -108,15 +102,10 @@
 .praise-preview .praise-card { display: grid; gap: 12px; }
 .wb.is-full { background: var(--bg, #f8fafc); padding: 10px; height: 100vh; grid-template-rows: auto 1fr; overflow: hidden; }
 .planner-editor.is-full { position: fixed; inset: 0; z-index: 80; margin: 0; border-radius: 0; padding: 10px 16px; display: grid; grid-template-rows: auto minmax(0, 1fr); overflow: hidden; }
-.planner-editor.is-full > .dash-muted { display: none; }
 .kho-note { margin: 8px 0 0; font-size: 12.5px; }
 .kh-lead { margin: 4px 0 0; }
 .kh-modal-box > .dash-section { margin: 0; }
 .sp-hint { margin: 0; font-size: 13px; }
-.ph-util .dash-back { justify-self: start; }
-.kt-section .dash-muted { margin: -4px 0 12px; }
-.class-manager > .dash-head { align-items: center; }
-.class-manager .cm-add { padding: 12px 18px; }
 .rv-empty, .rv-src { margin: 0; }
 .dkp-tip { margin: 0; }
 .icr-tip { margin: 10px 0 0; font-size: 13px; }

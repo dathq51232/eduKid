@@ -7,27 +7,12 @@
   
   
   .notebook { margin-right: 14px; }
-  
-  
-  
-  
-  .footer { flex-wrap: wrap; padding-block: 20px; }
 }
 @media (max-width: 520px) {
   body { font-size: 17px; }
   .wrap { width: calc(100% - 32px); }
-  .brand { font-size: 22px; }
   .top-cta { padding: 10px 14px; font-size: 15px; }
-  
-  .notebook { padding-left: 62px; }
-  .notebook::before { left: 42px; }
   .notebook p.line { font-size: 22px; }
-  .journey { padding-block: 64px; }
-  
-  
-  .answers { grid-template-columns: repeat(2, 1fr); }
-  
-  .footer { align-items: flex-start; flex-direction: column; }
 }
 
 .dash { display: grid; gap: 22px; padding-block: 28px 64px; }

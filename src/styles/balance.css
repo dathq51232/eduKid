@@ -1,9 +1,7 @@
 /* Kiểu riêng khu vực "balance-" (tách khỏi globals.css để trang khác không phải tải; kèm quy tắc của lớp hay đi cùng, đúng thứ tự gốc) */
 .choice.is-right { background: var(--mint); border-color: var(--green); color: var(--fg-11704c); }
 .choice.is-wrong { background: var(--bg-ffe1de); border-color: var(--red); color: var(--fg-9c2a22); }
-.fill-input.is-right { background: var(--mint); border-color: var(--green); }
 .fill-input.is-wrong { background: var(--bg-ffe1de); border-color: var(--red); }
-.blank-input.is-right { background: var(--mint); border-color: var(--green); }
 .blank-input.is-wrong { background: var(--bg-ffe1de); border-color: var(--red); }
 .pattern-option { display: grid; width: 100%; min-height: 88px; place-items: center; padding: 8px; border: 2px solid var(--line-strong); border-bottom-width: 5px; border-radius: 16px; background: var(--bg-ffffff); cursor: pointer; transition: transform 160ms ease, background-color 160ms ease; }
 .pattern-option:hover:not([aria-disabled="true"]) { transform: translateY(-2px); background: var(--bg-fff3d1); }
@@ -30,16 +28,12 @@
 @media (prefers-reduced-motion: reduce) {
   .main-nav-link, .game-filter, .game-card, .level-chip, .pattern-option, .memory-inner { transition: none; }
   .main-nav-link:hover, .game-filter:hover, .game-card:hover, .level-option:hover .level-chip, .pattern-option:hover:not([aria-disabled="true"]) { transform: none; }
-  .maze-btn:active, .sudoku-key:active:not(:disabled) { transform: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .balance-beam, .balance-pan { transition: none; }
 }
-.fx-on .choice.is-right, .fx-on .question-card .is-right { animation: right-glow 1200ms ease-out; }
 .choice.is-right { box-shadow: 0 0 0 3px rgba(31, 157, 107, .2); }
 @media (prefers-reduced-motion: reduce) {
-  .lesson-decor-motif, .milo-trail-milo, .milo-trail-bubble, .fx-on .choice.is-right, .fx-on .question-card .is-right { animation: none !important; transition: none !important; }
-  .milo-trail-milo.is-tilt { transform: none; }
   .confetti { display: none; }
 }
 .qz .choice.is-right { border-color: #2fb34a; border-bottom-color: #198a33; background: linear-gradient(180deg, #f0fff2, #ccf3d4); color: #0f6a2c; }

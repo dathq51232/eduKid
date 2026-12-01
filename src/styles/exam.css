@@ -9,27 +9,15 @@
   
   
   .notebook { margin-right: 14px; }
-  
-  
-  
-  
-  .footer { flex-wrap: wrap; padding-block: 20px; }
 }
 @media (max-width: 520px) {
   body { font-size: 17px; }
   .wrap { width: calc(100% - 32px); }
-  .brand { font-size: 22px; }
   .top-cta { padding: 10px 14px; font-size: 15px; }
-  
-  .notebook { padding-left: 62px; }
-  .notebook::before { left: 42px; }
   .notebook p.line { font-size: 22px; }
-  .journey { padding-block: 64px; }
   
   
   .answers { grid-template-columns: repeat(2, 1fr); }
-  
-  .footer { align-items: flex-start; flex-direction: column; }
 }
 
 .adm-field { display: grid; gap: 6px; font-size: 14px; font-weight: 600; }
@@ -121,8 +109,6 @@
 .exam-outcomes input { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--blue); flex: none; }
 
 .roster-table { font-variant-numeric: tabular-nums; }
-.diary-grid > .dash-card { margin: 0; }
-.kh-modal-box > .dash-section { margin: 0; }
 .adm-filters .adm-field { min-width: 160px; }
 .tsh-main > .dash.wrap:has(> .class-manager) { padding-top: 14px; }
 :root[data-theme="dark"] .exam-muc.m1 { background: color-mix(in srgb, #166534 24%, var(--surface)); color: color-mix(in srgb, #166534 40%, #fff); }

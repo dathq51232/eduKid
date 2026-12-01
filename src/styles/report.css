@@ -1,22 +1,11 @@
 /* Kiểu riêng khu vực "report-" (tách khỏi globals.css để trang khác không phải tải; kèm quy tắc của lớp hay đi cùng, đúng thứ tự gốc) */
 
 .notebook p.line { font-family: var(--font-display, 'Quicksand'), sans-serif; font-size: 26px; font-weight: 600; line-height: 48px; }
-.sync-note.is-ok { color: #15803d; }
 @media (max-width: 520px) {
   body { font-size: 17px; }
   .wrap { width: calc(100% - 32px); }
-  .brand { font-size: 22px; }
   .top-cta { padding: 10px 14px; font-size: 15px; }
-  
-  .notebook { padding-left: 62px; }
-  .notebook::before { left: 42px; }
   .notebook p.line { font-size: 22px; }
-  .journey { padding-block: 64px; }
-  
-  
-  .answers { grid-template-columns: repeat(2, 1fr); }
-  
-  .footer { align-items: flex-start; flex-direction: column; }
 }
 @media print {
   body { background: #fff !important; }

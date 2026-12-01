@@ -1,12 +1,9 @@
 /* Kiểu riêng khu vực "te-" (tách khỏi globals.css để trang khác không phải tải; kèm quy tắc của lớp hay đi cùng, đúng thứ tự gốc) */
-.sync-note.is-ok { color: #15803d; }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; padding: 10px 24px; border: 0; border-radius: 999px; font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; white-space: nowrap; transition: transform 160ms ease, box-shadow 160ms ease; }
 .btn:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
 .btn-sm { min-height: 44px; padding: 8px 20px; font-size: 16px; }
 .btn-outline { color: var(--brand-blue); background: var(--surface); box-shadow: inset 0 0 0 2px var(--brand-blue); }
 .btn-outline:hover { box-shadow: inset 0 0 0 2px var(--brand-blue), var(--shadow-md); }
-.pin-dots span.is-on { background: var(--brand-blue); box-shadow: none; }
-.role-pick label.is-on { background: var(--blue-soft); color: var(--brand-blue); box-shadow: inset 0 0 0 2px var(--brand-blue); }
 .sr-award-form .btn { justify-self: start; }
 .gaps-periods .mini-btn.is-on { background: var(--blue); color: var(--on-brand); box-shadow: none; }
 .plan-edit .mini-btn.is-on { background: var(--blue); color: var(--on-brand); box-shadow: none; }
@@ -15,8 +12,6 @@
 
 /* Nút .btn bị tắt (vd chưa đủ điều kiện): nhìn rõ là đang tắt, cả nền sáng lẫn nền tối */
 .btn:disabled, .btn[aria-disabled="true"] { opacity: .45; cursor: not-allowed; box-shadow: none; transform: none; filter: saturate(.4); }
-.home .btn { transition: transform 150ms ease, box-shadow 150ms ease; }
-.home .btn:hover { transform: translateY(-2px); }
 .home .btn:active { transform: translateY(2px); box-shadow: none; }
 
 /* nút */
@@ -29,9 +24,7 @@
 /* công cụ trên lớp: nút gọn hơn để vừa một hàng */
 .ct .btn { min-height: 44px; padding: 8px 16px; font-size: 15px; }
 .ct .btn-sm { min-height: 38px; padding: 6px 14px; font-size: 14px; }
-.mode-race .callon-result.is-big { left: 4%; right: 4%; }
 .praise-spots .mini-btn.is-on { border-color: var(--blue); background: var(--blue-soft); color: var(--blue); }
-.qz-round.fx-toggle.is-on { background: radial-gradient(circle at 35% 30%, #ffb3e0, #d6409f 70%); box-shadow: 0 4px 0 #a32b78, 0 8px 16px rgb(120 20 80 / .25); }
 .pen-colors button.is-on, .wb-colors button.is-on { box-shadow: 0 0 0 3px #a78bfa; }
 
 .sp { display: grid; gap: 12px; }
@@ -39,11 +32,6 @@
 /* ===== Khối tiện ích trên dashboard (uw-): Lịch hôm nay, Thu chi tháng này — dương = xanh, âm = cam như trang Lịch ===== */
 .uw { --uw-s: #2457c5; --uw-s-bg: #e7efff; --uw-l: #c2410c; --uw-l-bg: #ffedd5;
   display: grid; gap: 10px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); color: var(--ink); box-shadow: var(--shadow-sm); min-width: 0; }
-
-:root[data-theme="dark"] .uw { --uw-s: #8fb0ff; --uw-s-bg: rgb(96 140 255 / .16); --uw-l: #fdba74; --uw-l-bg: rgb(251 146 60 / .16); }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .uw { --uw-s: #8fb0ff; --uw-s-bg: rgb(96 140 255 / .16); --uw-l: #fdba74; --uw-l-bg: rgb(251 146 60 / .16); }
-}
 .te-h1-en { color: var(--muted); font-size: .62em; font-weight: 700; }
 .te-sync { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: var(--surface-2); color: var(--muted); font-size: 13.5px; font-weight: 700; }
 .te-sync svg { width: 16px; height: 16px; }
@@ -88,8 +76,6 @@
 .te-en { font-weight: 700; color: var(--ink); font-size: 16.5px; line-height: 1.4; }
 .te-vi { color: var(--muted); font-size: 14.5px; line-height: 1.4; }
 .te-bi.is-big .te-en { font-size: 18px; }
-.te .is-hidden { filter: blur(5px); user-select: none; transition: filter 160ms ease; }
-.te .is-hidden:hover { filter: none; }
 /* Lộ trình */
 .te-road { display: grid; gap: 14px; }
 .te-next { position: relative; display: grid; gap: 2px; padding: 14px 52px 14px 18px; border: 0; border-radius: 18px; background: linear-gradient(120deg, #2457c5, #4b7be0); color: #fff; text-align: left; font: inherit; cursor: pointer; box-shadow: var(--shadow-sm); }

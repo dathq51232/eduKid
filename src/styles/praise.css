@@ -15,9 +15,6 @@
 .btn-primary { color: #fff; background: var(--blue); box-shadow: var(--shadow-sm); }
 .btn-outline { color: var(--brand-blue); background: var(--surface); box-shadow: inset 0 0 0 2px var(--brand-blue); }
 .btn-outline:hover { box-shadow: inset 0 0 0 2px var(--brand-blue), var(--shadow-md); }
-.pin-dots span.is-on { background: var(--brand-blue); box-shadow: none; }
-.role-pick label.is-on { background: var(--blue-soft); color: var(--brand-blue); box-shadow: inset 0 0 0 2px var(--brand-blue); }
-.dash-form.is-row .adm-alert { grid-column: 1 / -1; }
 .dash-section { display: grid; gap: 12px; }
 .dash-muted { color: var(--muted); font-size: 15px; }
 .roster-table { width: 100%; border-collapse: collapse; font-size: 15px; }
@@ -33,10 +30,7 @@
   .login-card { border-color: #999; color: #000; }
 }
 .sr-award-form .btn { justify-self: start; }
-.sr-fill .mini-btn { min-height: 26px; padding: 2px 8px; }
 .vnedu-export .adm-alert { margin: 0; padding: 4px 10px; font-size: 0.85rem; }
-.assign-paper-form .dash-muted { flex-basis: 100%; margin: 0; font-size: 13px; }
-.gaps-periods .mini-btn { text-decoration: none; }
 .gaps-periods .mini-btn.is-on { background: var(--blue); color: var(--on-brand); box-shadow: none; }
 .plan-edit .mini-btn.is-on { background: var(--blue); color: var(--on-brand); box-shadow: none; }
 .fx-toggle.is-on { background: var(--bg-fff3d1); color: var(--fg-7a4d00); }
@@ -110,14 +104,11 @@
 
 .praise-style { display: inline-block; padding: 0 6px; border-radius: 6px; background: #fff3d0; color: #8a5a00; font-size: 12px; }
 .praise-style.is-formal { background: #fde8e6; color: #9a1b1b; }
-.planner-import .mini-btn { white-space: nowrap; }
 .report-bar .adm-field { min-width: 200px; }
 
 /* Nút .btn bị tắt (vd chưa đủ điều kiện): nhìn rõ là đang tắt, cả nền sáng lẫn nền tối */
 .btn:disabled, .btn[aria-disabled="true"] { opacity: .45; cursor: not-allowed; box-shadow: none; transform: none; filter: saturate(.4); }
 .praise-pick-hint { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.home .btn { transition: transform 150ms ease, box-shadow 150ms ease; }
-.home .btn:hover { transform: translateY(-2px); }
 .home .btn:active { transform: translateY(2px); box-shadow: none; }
 
 /* nút */
@@ -193,7 +184,6 @@
 .praise-ph-item.is-shown { box-shadow: 0 0 0 2px var(--blue); }
 .praise-ph-item > span { overflow-wrap: anywhere; }
 .praise-ph-acts { display: flex; gap: 4px; }
-.praise-ph-acts .mini-btn { padding: 2px 8px; font-size: 12px; }
 .praise-unmatched { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .praise-unmatched li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13.5px; }
 .praise-unmatched li > span { flex: 1 1 140px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
@@ -205,20 +195,14 @@
 @media (max-width: 900px) { .praise-tabs { position: static; } }
 .praise-check { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
 .praise-check input { width: 18px; height: 18px; accent-color: var(--blue); }
-.qz-round.fx-toggle.is-on { background: radial-gradient(circle at 35% 30%, #ffb3e0, #d6409f 70%); box-shadow: 0 4px 0 #a32b78, 0 8px 16px rgb(120 20 80 / .25); }
 .pen-colors button.is-on, .wb-colors button.is-on { box-shadow: 0 0 0 3px #a78bfa; }
-.planner-editor.is-full > .dash-muted { display: none; }
-.kh-modal-box > .dash-section { margin: 0; }
 .adm-filters .adm-field { min-width: 160px; }
 .mini-btn.is-primary { background: var(--brand-blue); color: #fff; box-shadow: none; }
 .mini-btn.is-primary:hover:not(:disabled) { background: var(--brand-blue); color: #fff; filter: brightness(1.08); }
-.kt-section .dash-muted { margin: -4px 0 12px; }
 .class-manager .roster-table .mini-btn { min-height: 32px; padding: 3px 9px; font-size: 13px; }
 @media (max-width: 1279px) {
   .class-manager .roster-table .mini-btn:has(svg) { flex-direction: column; gap: 1px; min-width: 46px; min-height: 40px; padding: 3px 6px; justify-content: center; font-size: 11px; line-height: 1.1; }
   .class-manager .roster-table .mini-btn:has(svg) svg { width: 15px; height: 15px; }
-  .class-manager .roster-table .mini-btn .mb-full { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .class-manager .roster-table .mini-btn .mb-short { display: block; white-space: nowrap; }
 }
 :root[data-theme="dark"] .praise-custom-tag { background: color-mix(in srgb, #f3e8ff 14%, var(--surface)); }
 :root[data-theme="dark"] .praise-style { background: color-mix(in srgb, #8a5a00 24%, var(--surface)); color: color-mix(in srgb, #8a5a00 40%, #fff); }

@@ -3,13 +3,11 @@
 /* Làm bài */
 .quiz-bar { position: sticky; top: var(--learn-top-h, 74px); z-index: 20; border-bottom: 3px solid var(--line-strong); background: var(--paper); }
 .icon-button { display: grid; flex: none; width: 48px; height: 48px; place-items: center; border: 2px solid var(--line-strong); border-radius: 14px; background: var(--bg-ffffff); color: var(--ink); cursor: pointer; }
-.icon-button:hover { background: var(--yellow); }
 
 .question-card { padding: 28px; border: 2px solid var(--line-strong); border-radius: 18px; background: var(--bg-ffffff); box-shadow: var(--shadow-lg); }
 @media (max-width: 520px) {
   .question-card { padding: 20px; }
 }
-.order-actions .icon-button:disabled { opacity: .35; cursor: default; }
 
 /* Thẻ chung: bo tròn hơn, viền nhạt */
 .lesson-row, .question-card, .lesson, .auth-card, .intro-card { border-radius: 20px; }
@@ -18,8 +16,6 @@
 .button-yellow, .top-cta, .sticker, .grade-chip:hover, .back-link:hover, .lesson-row.is-next .lesson-no,
 .icon-button:hover, .result-card, .order-no, .adm-qnum, .nav-dot.is-current:not(.is-wrong):not(.is-correct):not(.is-timeout), .points-pop, .review-points, .maze-btn,
 .toc-link.is-next .toc-no, .toc-fab, .points-chip { color: #1e2b4a; }
-.pin-dots span.is-on { background: var(--brand-blue); box-shadow: none; }
-.role-pick label.is-on { background: var(--blue-soft); color: var(--brand-blue); box-shadow: inset 0 0 0 2px var(--brand-blue); }
 
 /* Khối nội dung: viền mảnh 1px thay cho viền 2px, cùng một kiểu bóng nhẹ */
 .games-hero, .lesson, .lesson-row, .question-card, .intro-card, .score-box, .review-item, .empty-state,
@@ -28,7 +24,6 @@
 .gaps-periods .mini-btn.is-on { background: var(--blue); color: var(--on-brand); box-shadow: none; }
 /* Màn hình rất hẹp (iPhone SE, máy Android nhỏ ~320–380px) */
 @media (max-width: 380px) {
-  .quiz-bar .icon-button { width: 40px; height: 40px; border-radius: 12px; }
   .swap-count { font-size: 13px; }
 }
 .plan-edit .mini-btn.is-on { background: var(--blue); color: var(--on-brand); box-shadow: none; }
@@ -74,12 +69,6 @@
 .qz-time.is-danger b { color: #d32f2f; }
 .qz-hud-gap { flex: 1; }
 .qz-round.icon-button { width: 52px; height: 52px; border: 3px solid #fff; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #5aa2ff, #1f5fd6 70%); color: #fff; box-shadow: 0 4px 0 #1846a3, 0 8px 16px rgb(20 50 120 / .3); }
-.qz-round.icon-button:hover { filter: brightness(1.08); }
-.qz-round.icon-button[aria-pressed="false"] { background: radial-gradient(circle at 35% 30%, #b6c2d8, #7c8aa6 70%); box-shadow: 0 4px 0 #5d6a85; }
-.qz-round.fx-toggle.is-on { background: radial-gradient(circle at 35% 30%, #ffb3e0, #d6409f 70%); box-shadow: 0 4px 0 #a32b78, 0 8px 16px rgb(120 20 80 / .25); }
-.qz-board.question-card { position: relative; padding: 26px 30px 30px; border: 14px solid transparent; border-radius: 28px;
-  background: linear-gradient(180deg, #fffdf7, #fff6e3) padding-box, linear-gradient(150deg, #d79a5c 0%, #9b6232 35%, #c4834a 62%, #7d4c24 100%) border-box;
-  box-shadow: 0 0 0 3px #6e4420, inset 0 0 0 3px #f5dfb8, 0 20px 40px rgb(60 30 0 / .35); }
 .qz-student { display: flex; align-items: center; gap: 10px; padding: 6px 16px 6px 6px; border: 3px solid #fff; border-radius: 999px; background: linear-gradient(180deg, #2f6fd6, #1f4fb8); color: #fff; box-shadow: 0 4px 0 #173d8f; font-weight: 700; }
 .qz-student-av { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: #fff; }
 .qz-student-av svg { width: 26px; height: 26px; fill: #2f6fd6; }
@@ -103,7 +92,6 @@
 @media (max-width: 900px) {
   .qz-brand small, .qz-brand .brand-word { display: none; }
   .qz-round.icon-button { width: 44px; height: 44px; }
-  .qz-board.question-card { padding: 18px 16px 20px; border-width: 10px; border-radius: 22px; }
 }
 /* màn hình nhỏ */
 @media (max-width: 900px) {

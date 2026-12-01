@@ -1,8 +1,5 @@
 /* Kiểu riêng khu vực "icr-" (tách khỏi globals.css để trang khác không phải tải; kèm quy tắc của lớp hay đi cùng, đúng thứ tự gốc) */
 .dash-muted { color: var(--muted); font-size: 15px; }
-.assign-paper-form .dash-muted { flex-basis: 100%; margin: 0; font-size: 13px; }
-.planner-editor.is-full > .dash-muted { display: none; }
-.kt-section .dash-muted { margin: -4px 0 12px; }
 .icr-ratios { display: flex; flex-wrap: wrap; gap: 6px; }
 .icr-ratios button { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: 700 13px var(--font-display), sans-serif; cursor: pointer; }
 .icr-ratios button.is-on { background: #7c3aed; border-color: #7c3aed; color: #fff; }

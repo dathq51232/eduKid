@@ -9,9 +9,6 @@
 .lb-row.is-me { box-shadow: inset 0 0 0 2px var(--blue); }
 .lb-rank { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; font-weight: 800; }
 .lb-rank svg { width: 20px; height: 20px; }
-.lb-row.top-1 .lb-rank { background: #fde68a; color: #92400e; }
-.lb-row.top-2 .lb-rank { background: #e5e7eb; color: #374151; }
-.lb-row.top-3 .lb-rank { background: #fed7aa; color: #9a3412; }
 .lb-name { overflow: hidden; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
 .lb-name em { color: var(--blue); font-style: normal; font-weight: 600; }
 .lb-meta { color: var(--muted); font-size: 13px; }
@@ -23,5 +20,3 @@
   .lb-grid { grid-template-columns: 1fr; }
 }
 .mp-hist li.is-me { justify-self: end; border-radius: 14px 14px 4px 14px; background: var(--blue-soft); }
-.kh-modal-box > .dash-section { margin: 0; }
-:root[data-theme="dark"] .lb-row.top-2 .lb-rank { background: var(--surface-2); color: var(--ink); }

@@ -3,10 +3,8 @@
 /* Nút bấm to, có cạnh dưới dày như nút thật */
 .button, .top-cta { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 12px 24px; border: 0; border-radius: 14px; border-bottom: 4px solid rgb(var(--ink-rgb) / .3); font: inherit; font-size: 17px; font-weight: 600; cursor: pointer; }
 .button:active, .top-cta:active { transform: translateY(2px); border-bottom-width: 2px; }
-.button-yellow, .top-cta { color: var(--ink); background: var(--yellow); }
 .button:disabled { color: var(--muted); background: var(--bg-e6ebf3); border-bottom-color: var(--bg-c5cfdd); cursor: not-allowed; transform: none; }
 @media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
   
   .button:active, .top-cta:active { transform: none; }
   .progress-fill { transition: none; }
@@ -33,7 +31,6 @@
 .button, .top-cta { border-radius: 999px; border-bottom: 0; box-shadow: var(--shadow-sm); font-weight: 700; }
 .button:active, .top-cta:active { transform: translateY(1px); }
 .button-yellow, .top-cta { color: #1e2b4a; background: var(--brand-yellow); }
-.button:disabled { box-shadow: none; }
 
 /* Thẻ chung: bo tròn hơn, viền nhạt */
 .lesson-row, .question-card, .lesson, .auth-card, .intro-card { border-radius: 20px; }
@@ -52,8 +49,6 @@
   /* màn hình bắt đầu: nút bắt đầu dính đáy màn hình trong lúc em đọc phần giới thiệu */
   .intro-start { position: sticky; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 6; box-shadow: 0 6px 18px rgb(31 42 68 / .28), 0 0 0 6px var(--surface); }
 }
-.qz .feedback-actions .button-yellow, .qz .feedback-actions .button-dark { border: 0; background: linear-gradient(180deg, #3b82f6, #1f5fd6); color: #fff; box-shadow: 0 4px 0 #1846a3; padding-inline: 26px; }
-.qz .feedback-actions .button-yellow:disabled { background: #b8c4dc; box-shadow: 0 4px 0 #8d9ab5; }
 
 .intro-hero-top {
   display: flex;

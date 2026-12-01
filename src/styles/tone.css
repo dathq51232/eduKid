@@ -16,9 +16,6 @@
 :root[data-theme="dark"] .tone-sky { --tile-bg: #0f3346; --tile-fg: #8fdcff; }
 .home-parent-card { padding: 22px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); }
 .name-btn { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; padding: 12px 8px; border: 0; border-radius: 18px; background: var(--tile-bg); color: var(--ink); font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; transition: transform 140ms ease; }
-.name-btn:hover { transform: translateY(-2px); }
-.pin-dots span.is-on { background: var(--brand-blue); box-shadow: none; }
-.role-pick label.is-on { background: var(--blue-soft); color: var(--brand-blue); box-shadow: inset 0 0 0 2px var(--brand-blue); }
 .status-chip { display: inline-block; padding: 2px 10px; border-radius: 999px; background: var(--tile-bg); color: var(--tile-fg); font-size: 13px; font-weight: 700; }
 .stat-tile { display: grid; gap: 2px; padding: 14px 18px; border-radius: 18px; background: var(--tile-bg); }
 .notebook-cover {
@@ -32,8 +29,6 @@
               0 9px 0 -2px var(--page-edge), 0 10px 0 -2px var(--line-strong), var(--shadow-sm);
   transition: transform 160ms ease;
 }
-.notebook-cover.tone-coral { --nb: var(--nb-coral); }
-.notebook-cover.tone-green { --nb: var(--nb-green); }
 .notebook-cover:hover { transform: translateY(-3px) rotate(-.6deg); }
 .notebook-cover:focus-visible { outline: 3px solid var(--brand-yellow); outline-offset: 4px; }
 @media (max-width: 960px) {
@@ -62,15 +57,8 @@
 .status-chip { font-size: 14px; }
 .status-chip.tone-green { color: #116b33; }
 .status-chip.tone-coral { color: #a8282e; }
-:root[data-theme="dark"] .status-chip.tone-green, :root[data-theme="dark"] .status-chip.tone-coral { color: var(--tile-fg); }
 .tsh-ic { display: inline-grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 8px; background: color-mix(in srgb, var(--tc, #2457c5) 13%, var(--surface)); color: var(--tc, #2457c5); }
-.tsh-ic.tone-blue { --tc: #2457c5; } .tsh-ic.tone-green { --tc: #15803d; } .tsh-ic.tone-yellow { --tc: #b07a00; }
-.tsh-ic.tone-violet { --tc: #6d3fe0; } .tsh-ic.tone-red { --tc: #c2323a; } .tsh-ic.tone-coral { --tc: #d2504f; }
-:root[data-theme="dark"] .tsh-ic.tone-blue { --tc: #7aa3ff; } :root[data-theme="dark"] .tsh-ic.tone-green { --tc: #5bd690; } :root[data-theme="dark"] .tsh-ic.tone-yellow { --tc: #f2c14e; }
-:root[data-theme="dark"] .tsh-ic.tone-violet { --tc: #a98bff; } :root[data-theme="dark"] .tsh-ic.tone-red { --tc: #ff8a8f; } :root[data-theme="dark"] .tsh-ic.tone-coral { --tc: #ff9c8a; }
-.tdy-tool .tsh-ic { width: 36px; height: 36px; border-radius: 11px; }
 @media (max-width: 560px) {
-  .sd-stats .stat-tile { padding: 10px 12px; }
   .sd-stats .stat-tile strong { font-size: 22px; }
   .sd-stats .stat-tile span { font-size: 12.5px; }
 }
@@ -78,7 +66,6 @@
 .tsh-mini-btn .tsh-ic { background: var(--surface-2); color: var(--muted); }
 .tsh-fly-i .tsh-ic { flex: none; width: 30px; height: 30px; border-radius: 9px; }
 .praise-spots .mini-btn.is-on { border-color: var(--blue); background: var(--blue-soft); color: var(--blue); }
-.qz-round.fx-toggle.is-on { background: radial-gradient(circle at 35% 30%, #ffb3e0, #d6409f 70%); box-shadow: 0 4px 0 #a32b78, 0 8px 16px rgb(120 20 80 / .25); }
 .tsh-ic:has(> img.ic3d) { background: color-mix(in srgb, var(--surface-2) 70%, transparent); }
 .pen-colors button.is-on, .wb-colors button.is-on { box-shadow: 0 0 0 3px #a78bfa; }
 .te .tone-blue { --te-c: #2457c5; } .te .tone-green { --te-c: #16a34a; } .te .tone-violet { --te-c: #7c4ddf; }

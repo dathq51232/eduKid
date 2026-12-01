@@ -4,8 +4,6 @@
 
 .tone-blue { --tile-bg: #e4edff; --tile-fg: #2457c5; }
 :root[data-theme="dark"] .tone-blue { --tile-bg: #1c2b4f; --tile-fg: #8fb2ff; }
-.pin-dots span.is-on { background: var(--brand-blue); box-shadow: none; }
-.role-pick label.is-on { background: var(--blue-soft); color: var(--brand-blue); box-shadow: inset 0 0 0 2px var(--brand-blue); }
 .gaps-periods .mini-btn.is-on { background: var(--blue); color: var(--on-brand); box-shadow: none; }
 .plan-edit .mini-btn.is-on { background: var(--blue); color: var(--on-brand); box-shadow: none; }
 .fx-toggle.is-on { background: var(--bg-fff3d1); color: var(--fg-7a4d00); } /* thanh trên của học sinh: trong khu giáo viên đã có thanh bên trái */
@@ -36,10 +34,6 @@
 .tsh-nav.is-on { background: var(--blue-soft); color: var(--brand-blue); font-weight: 700; }
 .tsh-ic { display: inline-grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 8px; background: color-mix(in srgb, var(--tc, #2457c5) 13%, var(--surface)); color: var(--tc, #2457c5); }
 .tsh-ic svg { width: 16px; height: 16px; }
-.tsh-ic.tone-blue { --tc: #2457c5; } .tsh-ic.tone-green { --tc: #15803d; } .tsh-ic.tone-yellow { --tc: #b07a00; }
-.tsh-ic.tone-violet { --tc: #6d3fe0; } .tsh-ic.tone-red { --tc: #c2323a; } .tsh-ic.tone-coral { --tc: #d2504f; }
-:root[data-theme="dark"] .tsh-ic.tone-blue { --tc: #7aa3ff; } :root[data-theme="dark"] .tsh-ic.tone-green { --tc: #5bd690; } :root[data-theme="dark"] .tsh-ic.tone-yellow { --tc: #f2c14e; }
-:root[data-theme="dark"] .tsh-ic.tone-violet { --tc: #a98bff; } :root[data-theme="dark"] .tsh-ic.tone-red { --tc: #ff8a8f; } :root[data-theme="dark"] .tsh-ic.tone-coral { --tc: #ff9c8a; }
 .tsh-me { display: flex; align-items: center; gap: 8px; margin-top: auto; padding: 12px 6px 0; border-top: 1px solid var(--line); }
 .tsh-me-av { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg, #ffc83d, #ff8a5b); color: #1e2b4a; font-weight: 700; }
 .tsh-me-txt { min-width: 0; flex: 1; }
@@ -69,7 +63,6 @@
 .tsh-pal-empty { padding: 18px; color: var(--muted); }
 .tsh-pal-foot { display: flex; align-items: center; gap: 6px; padding: 8px 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12.5px; font-weight: 600; }
 .tsh-pal-foot kbd { margin: 0; }
-.tdy-tool .tsh-ic { width: 36px; height: 36px; border-radius: 11px; }
 /* máy tính bảng & điện thoại: thanh bên thành ngăn kéo; thanh trên gọn; tab dưới đáy */
 @media (max-width: 900px) {
   .tsh-side { position: fixed; left: 0; top: 0; bottom: 0; z-index: 80; width: min(300px, 86vw); transform: translateX(-105%); transition: transform .25s ease; box-shadow: 6px 0 30px rgb(15 23 42 / .2); }
@@ -152,7 +145,6 @@
 @media (prefers-reduced-motion: reduce) { .tsh-fly { animation: none; } }
 @media (max-width: 900px) { .tsh-fly { display: none; } }
 .praise-spots .mini-btn.is-on { border-color: var(--blue); background: var(--blue-soft); color: var(--blue); }
-.qz-round.fx-toggle.is-on { background: radial-gradient(circle at 35% 30%, #ffb3e0, #d6409f 70%); box-shadow: 0 4px 0 #a32b78, 0 8px 16px rgb(120 20 80 / .25); }
 .tsh-ic:has(> img.ic3d) { background: color-mix(in srgb, var(--surface-2) 70%, transparent); }
 .tsh-gtab .tsh-ic img.ic3d, .tsh-fly-i .tsh-ic img.ic3d { width: 22px; height: 22px; }
 .tsh-tabs img.ic3d { width: 24px; height: 24px; margin-inline: auto; }

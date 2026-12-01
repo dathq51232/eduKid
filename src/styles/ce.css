@@ -14,9 +14,6 @@
 .ce-shell i { position: absolute; left: 0; right: 0; background: #fffaf0; border: 5px solid #f0cf75; }
 .ce-shell i:first-child { top: 0; height: 52%; border-bottom: 0; border-radius: 110px 110px 0 0 / 150px 150px 0 0; }
 .ce-shell i:last-child { bottom: 0; height: 52%; border-top: 0; border-radius: 0 0 110px 110px / 0 0 120px 120px; }
-.taps-1 .ce-shell { animation: egg-wobble .5s ease; }
-.taps-2 .ce-shell { animation: egg-wobble .4s ease 2; }
-.taps-3 .ce-shell { animation: egg-wobble .2s ease 3; }
 .ce-egg.is-open .ce-shell { animation: none; }
 .ce-egg.is-open .ce-shell i:first-child { transform: translate(140px, -40px) rotate(70deg); transition: transform .5s cubic-bezier(.2, .9, .3, 1.2); }
 .ce-egg.is-open .ce-shell i:last-child { clip-path: polygon(0 12%, 12% 0, 25% 14%, 38% 0, 50% 14%, 62% 0, 75% 14%, 88% 0, 100% 12%, 100% 100%, 0 100%); }

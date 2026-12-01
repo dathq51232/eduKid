@@ -24,34 +24,18 @@
   
   
   .notebook { margin-right: 14px; }
-  
-  
-  
-  
-  .footer { flex-wrap: wrap; padding-block: 20px; }
 }
 @media (max-width: 520px) {
   body { font-size: 17px; }
   .wrap { width: calc(100% - 32px); }
-  .brand { font-size: 22px; }
   .top-cta { padding: 10px 14px; font-size: 15px; }
-  
-  .notebook { padding-left: 62px; }
-  .notebook::before { left: 42px; }
   .notebook p.line { font-size: 22px; }
-  .journey { padding-block: 64px; }
-  
-  
-  .answers { grid-template-columns: repeat(2, 1fr); }
-  
-  .footer { align-items: flex-start; flex-direction: column; }
 }
 @media (max-width: 760px) {
   .learn-top-inner { flex-wrap: wrap; row-gap: 6px; padding-block: 8px; min-height: 0; }
 }
 @media (min-width: 1100px) {
   .chon-layout { display: grid; grid-template-columns: 270px minmax(0, 760px); justify-content: center; gap: 28px; width: min(1100px, calc(100% - 48px)); margin-inline: auto; }
-  .chon-layout .learn-main { width: 100%; margin-inline: 0; }
 }
 
 /* Thanh trên: trang chủ + trang học */
@@ -72,24 +56,15 @@
 @media (max-width: 760px) {
   .learn-top { position: relative; }
 }
-
-.learn-heading.cb-heading { display: flex; align-items: center; gap: 10px; }
 @media (max-width: 760px) {
   /* đang làm câu hỏi: ẩn menu chung, thanh làm bài lên sát đầu màn hình */
   body:has(.quiz-bar) .learn-top { display: none; }
   .milo-trail { margin: -10px -6px 0; }
   .milo-trail svg { max-height: 58px; }
-  .question-tools .swap-count { padding: 0 6px; font-size: 13px; }
 
   /* --- 2. chọn bài --- */
-  .cb-list > .lesson-row.cb-card { gap: 6px; padding: 12px 14px; }
-  .cb-card .lesson-no { width: 42px; height: 42px; font-size: 20px; font-weight: 800; }
-  .cb-card .lesson-info { padding: 2px 0 0 54px; min-height: 42px; }
   .cb-card .lesson-info h3 { font-size: 17px; padding-right: 78px; }
   .cb-card .lesson-info p { -webkit-line-clamp: 1; font-size: 14px; }
-  .cb-card .lesson-info .lesson-meta { margin-top: 2px; font-size: 14px; }
-  .lesson-actions.cb-actions { padding-top: 8px; gap: 6px; }
-  .lesson-actions.cb-actions { display: grid; grid-template-columns: minmax(0, 1fr); }
   .cb-tools .muc-select select { min-height: 44px; }
 }
 
@@ -114,7 +89,6 @@
   .learn-top-inner { column-gap: 6px; }
   .learn-tools { margin-left: auto; gap: 2px; }
 }
-.cb-heading-row .learn-heading { margin: 0; }
 .tsh-main > .dash.wrap:has(> .class-manager) { padding-top: 14px; }
 /* ===== Trang chủ 11/2026: thanh trên dày hơn + nút Dùng thử, hàng "Tôi là", tiêu đề một kiểu, FAQ mở/đóng, bìa vở vuốt ngang trên điện thoại ===== */
 @media (min-width: 901px) {

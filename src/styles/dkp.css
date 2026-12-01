@@ -1,8 +1,5 @@
 /* Kiểu riêng khu vực "dkp-" (tách khỏi globals.css để trang khác không phải tải; kèm quy tắc của lớp hay đi cùng, đúng thứ tự gốc) */
 .dash-muted { color: var(--muted); font-size: 15px; }
-.assign-paper-form .dash-muted { flex-basis: 100%; margin: 0; font-size: 13px; }
-.planner-editor.is-full > .dash-muted { display: none; }
-.kt-section .dash-muted { margin: -4px 0 12px; }
 .dkp-modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .dkp-modes button { display: grid; grid-template-columns: 56px 1fr; grid-template-rows: auto auto; column-gap: 12px; align-items: center; padding: 12px; border: 2px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
 .dkp-modes button.is-on { border-color: var(--brand-blue); background: var(--blue-soft); }

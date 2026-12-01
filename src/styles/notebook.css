@@ -10,8 +10,6 @@
               0 9px 0 -2px var(--page-edge), 0 10px 0 -2px var(--line-strong), var(--shadow-sm);
   transition: transform 160ms ease;
 }
-.notebook-cover.tone-coral { --nb: var(--nb-coral); }
-.notebook-cover.tone-green { --nb: var(--nb-green); }
 .notebook-cover:hover { transform: translateY(-3px) rotate(-.6deg); }
 .notebook-cover:focus-visible { outline: 3px solid var(--brand-yellow); outline-offset: 4px; }
 .notebook-icon { position: absolute; top: 18px; right: 18px; width: 30px; height: 30px; opacity: .85; }

@@ -5,9 +5,7 @@
 @media (max-width: 600px) { .account-link span { display: none; } .account-link.is-loading { width: 44px; } }
 /* Điện thoại: logo + nút cùng một hàng, menu hàng dưới (bớt một hàng header) */
 @media (max-width: 560px) {
-  .learn-tools .theme-toggle.theme-switch { padding-inline: 2px; }
   .learn-tools .account-link span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .learn-tools .account-link { padding-inline: 10px; }
 }
 .account-cta { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 16px; border-radius: 14px; background: var(--brand-yellow); color: #3b2a00; font-size: 15px; font-weight: 800; white-space: nowrap; box-shadow: 0 4px 0 #d9a21f; }
 .account-cta:hover { filter: brightness(1.04); }

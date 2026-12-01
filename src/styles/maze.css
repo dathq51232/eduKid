@@ -16,8 +16,6 @@
   .maze-pad { grid-template-columns: repeat(3, 76px); grid-template-rows: repeat(3, 64px); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .main-nav-link, .game-filter, .game-card, .level-chip, .pattern-option, .memory-inner { transition: none; }
-  .main-nav-link:hover, .game-filter:hover, .game-card:hover, .level-option:hover .level-chip, .pattern-option:hover:not([aria-disabled="true"]) { transform: none; }
   .maze-btn:active, .sudoku-key:active:not(:disabled) { transform: none; }
 }
 

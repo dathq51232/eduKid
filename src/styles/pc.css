@@ -70,7 +70,6 @@
 .pc-addr-form input { flex: 1 1 160px; min-height: 32px; padding: 4px 8px; border: 1.5px solid var(--blue); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; font-size: 13px; }
 .ct-link.is-danger { color: var(--red); }
 .chs-promo .ct-link { color: #fff; }
-.chs-side > .ct-link { display: inline-flex; align-items: center; gap: 4px; }
 .tdy-done .ct-link { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-weight: 700; }
 .kb-todo .ct-link { display: inline; padding: 0; margin-left: 4px; }
 .tdy-later .ct-link { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-weight: 700; text-align: left; }

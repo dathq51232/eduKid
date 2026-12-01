@@ -1,10 +1,7 @@
 /* Kiểu riêng khu vực "lm-" (tách khỏi globals.css để trang khác không phải tải; kèm quy tắc của lớp hay đi cùng, đúng thứ tự gốc) */
-.book-note { color: var(--muted); font-size: 15px; line-height: 1.5; }
-.cb-list > .lesson-row.cb-card.is-next { border-color: #f5b82e; background: linear-gradient(180deg, color-mix(in srgb, #ffc83d 22%, var(--surface)), var(--surface) 70%); box-shadow: 0 5px 0 #e9ad15, 0 0 0 5px rgb(255 200 61 / .3); }
 .cb-list > .lesson-row.cb-card.is-done { border-color: color-mix(in srgb, var(--green-solid) 45%, transparent); background: color-mix(in srgb, var(--green-solid) 7%, var(--surface)); box-shadow: 0 5px 0 color-mix(in srgb, var(--green-solid) 35%, transparent); }
 .callon.is-full { min-height: 100vh; padding: 16px 24px; background: var(--bg, #f5f8ff); }
 .tmr:fullscreen, .tmr.is-full { display: block; background: #0f1626; }
-.tmr.is-full:not(:fullscreen) { position: fixed; inset: 0; z-index: 95; }
 .gv.is-full { position: fixed; inset: 0; z-index: 150; background: var(--paper, #fff); padding: 10px; display: flex; flex-direction: column; }
 .wb.is-full { background: var(--bg, #f8fafc); padding: 10px; height: 100vh; grid-template-rows: auto 1fr; overflow: hidden; }
 

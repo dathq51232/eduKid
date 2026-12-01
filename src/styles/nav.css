@@ -19,7 +19,3 @@
 .toc-link.is-next .toc-no, .toc-fab, .points-chip { color: #1e2b4a; }
 .nav-dot.is-current { outline-color: var(--brand-blue); }
 .nav-short { display: none; }
-@media (max-width: 760px) {
-  .main-nav-learn .nav-long { display: none; }
-  .main-nav-learn .nav-short { display: inline; }
-}

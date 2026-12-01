@@ -7,10 +7,6 @@
 @media (prefers-reduced-motion: reduce) {
   .btn, .theme-toggle { transition: none; }
 }
-@media (max-width: 640px) {
-  .ph-top .brand .logo-word { display: none; }
-  .ph-top .theme-switch-label { display: none; }
-}
 /* nút chế độ tối dạng công tắc */
 .theme-toggle.theme-switch { display: inline-flex; flex-direction: column; align-items: center; gap: 3px; width: auto; height: auto; min-height: 44px; padding: 4px 6px; border-radius: 14px; background: transparent; box-shadow: none; color: var(--ink); font: inherit; font-size: 12.5px; font-weight: 700; }
 .theme-toggle.theme-switch:hover { transform: none; background: var(--surface-2); }
@@ -27,7 +23,5 @@
 }
 /* Điện thoại: logo + nút cùng một hàng, menu hàng dưới (bớt một hàng header) */
 @media (max-width: 560px) {
-  .learn-tools .theme-toggle.theme-switch { padding-inline: 2px; }
   .learn-tools .account-link span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .learn-tools .account-link { padding-inline: 10px; }
 }
