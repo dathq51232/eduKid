@@ -1,14 +1,13 @@
 'use client';
 /* eslint-disable @next/next/no-img-element -- hình 3D / Milo có sẵn trong public, kích thước tự do */
-// "Bản đồ kiến thức" (Toán theo khối): mỗi trạm là một mắt xích kỹ năng, sáng dần theo mức L1–L5.
+// "Bản đồ kiến thức" (Toán, Tiếng Việt, Tiếng Anh theo khối): mỗi trạm là một mắt xích kỹ năng, sáng dần theo mức L1–L5.
 // Đường nối = kiến thức cần biết trước. Bấm trạm → kiến thức cần nhớ, mẹo của Milo, nút luyện bài.
 // Trạm là thẻ HTML đặt trên lớp SVG tĩnh (không hoạt ảnh trong SVG) để chạy mượt trên máy tính bảng.
 // Dùng ở trang của em (tiến độ thật) và trang demo (tiến độ mẫu).
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { BookOpen, Check, ChevronRight, Lightbulb, Lock, MapPin, Play, Volume2, X } from 'lucide-react';
-import { LEVEL_NAMES, MAP_H, MAP_W, type MapDef, type MapNode, type MapState, type NodeState } from './knowledge-map-types';
-import { MAPS } from './knowledge-maps';
+import { LEVEL_NAMES, MAP_H, MAP_W, type MapDef, type MapNode, type MapState, type NodeState, type RegionId } from './knowledge-map-types';
 import { speakText } from '@/lib/speech';
 import '@/styles/bdk.css';
 import '@/styles/bdi.css';
@@ -36,17 +35,16 @@ function goalText(level: number) {
 }
 
 type Props = {
-  /** khối lớp (1–5) */
-  grade: number;
+  /** bản đồ đã dựng (môn + khối) — dựng ở máy chủ, xem knowledge-map-progress.ts › mapBundle */
+  def: MapDef;
   state: MapState;
   /** đường dẫn luyện bài của từng trạm; không có thì nút luyện dẫn tới #luyen (demo) */
   hrefs?: Record<string, string>;
-  /** bỏ hàng chọn môn khi đặt trong trang của em (đã có tiêu đề mục) */
+  /** dạng cảnh đảo gọn cho Trang của em */
   compact?: boolean;
 };
 
-export default function KnowledgeMap({ grade, state, hrefs, compact }: Props) {
-  const def = MAPS[grade] ?? MAPS[4];
+export default function KnowledgeMap({ def, state, hrefs, compact }: Props) {
   const { nodes: NODES, links: LINKS, regions: REGIONS } = def;
   const byId = useMemo(() => new Map(NODES.map((n) => [n.id, n])), [NODES]);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -106,7 +104,7 @@ export default function KnowledgeMap({ grade, state, hrefs, compact }: Props) {
             const strong = list.filter((n) => st(n.id).level >= 3).length;
             return (
               <section key={r.id} className={`bdi-isle is-${r.id}${list.length > 3 ? ' is-many' : ''}`} aria-label={r.name}>
-                <h3 className="bdi-ribbon"><RegionIcon id={r.id} grade={def.grade} /> {r.name}</h3>
+                <h3 className="bdi-ribbon"><RegionIcon id={r.id} def={def} /> {r.name}</h3>
                 <p className="bdi-sub">{strong}/{list.length} trạm đã vững</p>
                 <div className="bdi-nodes">
                   {list.map((n) => {
@@ -148,13 +146,6 @@ export default function KnowledgeMap({ grade, state, hrefs, compact }: Props) {
   return (
     <div className={`bdk${compact ? ' is-compact' : ''}`}>
       <header className="bdk-head">
-        {!compact && (
-          <div className="bdk-subjects" role="tablist" aria-label="Chọn môn">
-            <button type="button" role="tab" aria-selected="true" className="is-on"><img src="/emoji/f3d/abacus.webp" alt="" />{def.title}</button>
-            <button type="button" role="tab" aria-selected="false" disabled><img src="/emoji/f3d/open-book.webp" alt="" />Tiếng Việt<small>Sắp có</small></button>
-            <button type="button" role="tab" aria-selected="false" disabled><img src="/emoji/f3d/blue-book.webp" alt="" />Tiếng Anh<small>Sắp có</small></button>
-          </div>
-        )}
         <div className="bdk-stats">
           <span className="bdk-stat"><b>{lit}</b>/{total} mắt xích sáng</span>
           {weakCount > 0 && <span className="bdk-stat is-weak"><b>{weakCount}</b> chỗ cần ôn</span>}
@@ -318,7 +309,10 @@ function Chips({ list, state, onGo }: { list: MapNode[]; state: MapState; onGo: 
 }
 
 /** Biểu tượng từng vùng trên dải ruy băng */
-function RegionIcon({ id, grade }: { id: string; grade: number }) {
+function RegionIcon({ id, def }: { id: RegionId; def: MapDef }) {
+  const own = def.regionIcons?.[id];
+  if (own) return <img className="bdi-ric" src={`/emoji/f3d/${own}.webp`} alt="" />;
+  const grade = def.grade;
   if (id === 'ps') return <span className="bdi-ric is-text" aria-hidden="true">+−</span>;
   if (id === 'tk' && grade > 1) return <span className="bdi-ric is-text" aria-hidden="true">📊</span>;
   const src = id === 'so' ? 'abacus' : id === 'hinh' ? 'red-triangle-pointed-up' : 'alarm-clock';

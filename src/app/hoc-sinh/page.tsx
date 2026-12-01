@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation';
 import LearnHeader from '@/components/LearnHeader';
 import NotConfigured from '@/components/classroom/NotConfigured';
 import StudentHomeView, { type StudentResult } from '@/components/student/StudentHomeView';
-import { mapHrefs, mapOfGrade, mapState } from '@/components/student/knowledge-map-progress';
+import { mapBundle, mapHrefs, mapState } from '@/components/student/knowledge-map-progress';
 import { getViewer } from '@/lib/auth/viewer';
 import { learningGate } from '@/lib/auth/gate';
 import { myMemberships, pickCurrentClass, validGrade } from '@/lib/auth/student-grade';
@@ -82,12 +82,15 @@ export default async function StudentHome({ searchParams }: { searchParams: Prom
   const reviewHref = review?.subject_code ? lessonHref(review.lesson_code, review.subject_code, review.grade ?? grade, review.muc) : null;
 
 
-  // Bản đồ kiến thức Toán theo khối của em (tự nhận ở trên): mức từng trạm tính từ bài em đã làm
-  const def = mapOfGrade(grade);
-  const kmState = def ? mapState(def, list) : null;
-  const map = def && kmState
-    ? { grade: def.grade, title: def.title, state: kmState, hrefs: locked ? Object.fromEntries(def.nodes.map((n) => [n.id, PAY])) : mapHrefs(def, kmState, list) }
-    : null;
+  // Bản đồ kiến thức theo khối của em (tự nhận ở trên) cho từng môn: Toán, Tiếng Việt, Tiếng Anh.
+  // Mức từng trạm tính từ bài em đã làm; hết học phí thì nút luyện dẫn tới trang đóng phí.
+  const maps = (['toan', 'tieng-viet', 'tieng-anh'] as const).flatMap((subject) => {
+    const b = mapBundle(subject, grade);
+    if (!b) return [];
+    const state = mapState(b, list);
+    const hrefs = locked ? Object.fromEntries(b.def.nodes.map((n) => [n.id, PAY])) : mapHrefs(b, state, list);
+    return [{ subject, def: b.def, state, hrefs }];
+  });
 
   return (
     <>
@@ -109,7 +112,7 @@ export default async function StudentHome({ searchParams }: { searchParams: Prom
         workHref={workHref}
         review={review}
         reviewHref={reviewHref}
-        map={map}
+        maps={maps}
         lessonsDone={best.size}
         points={points}
         games={games ?? 0}
