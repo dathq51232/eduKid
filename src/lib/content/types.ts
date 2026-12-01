@@ -22,6 +22,8 @@ export type ContentQuestion = {
   skill?: string;
   /** đáp án "bẫy" (lỗi sai thường gặp) của chuyên đề nâng cao — để nhận ra em mắc bẫy nào */
   traps?: { v: string; why: string }[];
+  /** câu quản trị soạn thêm (bảng app_questions, nạp lúc chạy — src/lib/content/extras.ts), không thuộc bộ câu gốc */
+  extra?: true;
 };
 
 // Phạm vi kiến thức của bài — dùng để kiểm tra tự động "không vượt trước".

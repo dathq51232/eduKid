@@ -1,6 +1,6 @@
 // Kho bài soạn sẵn đang có trên máy: trang học của học sinh nạp TỪNG KHỐI khi cần (src/lib/grade-loader.ts) để đỡ phải
 // tải cả 5 khối (hơn 1 MB mã) mỗi lần mở trang; máy chủ / trang giáo viên nạp đủ 5 khối qua src/lib/content/index.ts.
-import type { ContentLesson } from './types';
+import type { ContentLesson, ContentQuestion } from './types';
 
 /** Các bài đã nạp, giữ đúng thứ tự trong từng khối */
 export const CONTENT_LIVE: ContentLesson[] = [];
@@ -14,4 +14,21 @@ export function registerContent(grade: number, list: ContentLesson[]) {
   version++;
 }
 export const contentVersion = () => version;
+
+/**
+ * Câu / chuyên đề quản trị soạn thêm (đã xuất bản) của một khối: nối câu vào cuối bài có sẵn, thêm bài chuyên đề mới.
+ * Gọi một lần cho mỗi khối, SAU registerContent của khối đó.
+ */
+const extrasDone = new Set<number>();
+export function registerExtras(grade: number, lessons: ContentLesson[], questions: Map<string, ContentQuestion[]>) {
+  if (extrasDone.has(grade)) return;
+  extrasDone.add(grade);
+  if (!lessons.length && !questions.size) return;
+  CONTENT_LIVE.push(...lessons.filter((l) => !CONTENT_LIVE.some((x) => x.id === l.id)));
+  for (const l of CONTENT_LIVE) {
+    const add = questions.get(l.id);
+    if (add?.length && l.grade === grade) l.questions = [...l.questions.filter((q) => !q.extra), ...add];
+  }
+  version++;
+}
 export const isContentLoaded = (grade: number) => loaded.has(grade);

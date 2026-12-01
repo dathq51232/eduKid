@@ -436,3 +436,34 @@ a.adm-row-title:hover { color: var(--link); text-decoration: underline; }
 :root[data-theme="dark"] .adm-kn-list .is-bad { background: rgb(220 38 38 / .18); color: #fca5a5; }
 :root[data-theme="dark"] .adm-kn-ok { color: #86efac; }
 :root[data-theme="dark"] .adm-kn-miss { color: #fbbf24; }
+
+/* ---- Chương trình (số liệu thật) + Soạn câu mới (sc-) ---- */
+.adm-extra { color: var(--green-deep, #15803d); font-weight: 700; }
+.sc .adm-card { display: grid; gap: 12px; }
+.sc-step { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0; font-size: 18px; }
+.sc-step > span { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--blue-deep); color: #fff; font-size: 14px; }
+.sc-step small { font-size: 13px; font-weight: 500; }
+.sc-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.sc-grow { flex: 1 1 260px; min-width: 0; }
+.sc-grow select { width: 100%; }
+.sc-num { width: 96px; }
+.sc-num input { width: 100%; }
+.sc-new { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; align-items: end; padding: 12px; border: 1px dashed var(--line, #cbd5e1); border-radius: 12px; }
+.sc-types { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+.sc-prompt, .sc-paste { width: 100%; box-sizing: border-box; font: 13px/1.5 ui-monospace, Consolas, monospace; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line, #cbd5e1); background: var(--surface-2, transparent); color: inherit; resize: vertical; }
+.sc-file { position: relative; overflow: hidden; cursor: pointer; }
+.sc-file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.sc-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.sc-q { padding: 12px 14px; border: 1px solid var(--line, #cbd5e1); border-left: 4px solid var(--green, #22c55e); border-radius: 10px; display: grid; gap: 6px; }
+.sc-q.is-warn { border-left-color: var(--yellow, #eab308); }
+.sc-q.is-bad { border-left-color: var(--red, #ef4444); }
+.sc-q.is-off { opacity: .55; }
+.sc-q-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.sc-q-prompt { margin: 0; white-space: pre-wrap; font-weight: 600; }
+.sc-q-ans, .sc-q-sol { margin: 0; white-space: pre-wrap; }
+.sc-opts { margin: 0; padding-left: 4px; list-style: none; display: grid; gap: 2px; }
+.sc-opts .is-right { font-weight: 700; color: var(--green-deep, #15803d); }
+.sc-opts .is-right::after { content: ' ✓'; }
+.sc-issues { margin: 0; padding-left: 18px; font-size: 13px; color: var(--red-deep, #b91c1c); }
+.sc-cell { max-width: 520px; white-space: pre-wrap; }
+@media (max-width: 640px) { .sc-num { width: calc(50% - 6px); } }

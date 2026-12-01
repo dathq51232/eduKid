@@ -33,7 +33,7 @@ export function draftIssues(d: Draft, subject: SubjectCode, grade: number): stri
     const m = issues.some((i) => i.part === 'đáp án') ? undefined : checkMath(d); // tránh báo hai lần cùng một lỗi đáp án
     if (m) out.push(m);
     const max = gradeMax(grade);
-    const big = [...`${d.prompt} ${d.options.join(' ')}`.matchAll(NUM)].map((x) => Number(x[0].replace(/[.\s]/g, ''))).filter((v) => v > max);
+    const big = [...`${d.prompt} ; ${d.options.join(' ; ')}`.matchAll(NUM)].map((x) => Number(x[0].replace(/[.\s]/g, ''))).filter((v) => v > max);
     if (big.length) out.push(`Số ${big[0].toLocaleString('vi-VN')} lớn hơn phạm vi số của lớp ${grade} (đến ${max.toLocaleString('vi-VN')}) — kiểm tra có vượt chương trình không.`);
   } else {
     // môn khác: vẫn kiểm "đáp án là X" trong lời giải khớp đáp án đúng

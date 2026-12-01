@@ -1,6 +1,6 @@
 // Nạp bài soạn sẵn + bộ sinh câu của MỘT khối cho trang học của học sinh (chọn bài, làm bài).
 // Mỗi khối là một gói mã riêng: em lớp 2 chỉ tải phần lớp 2 thay vì cả 5 khối (trước đây hơn 1,2 MB mã mỗi lần mở trang).
-import { isContentLoaded, registerContent } from './content/store';
+import { isContentLoaded, registerContent, registerExtras } from './content/store';
 import { registerEntries } from './practice/core';
 
 const pending = new Map<number, Promise<void>>();
@@ -13,6 +13,10 @@ async function load(g: number) {
     case 4: { const [c, p] = await Promise.all([import('./content/g4'), import('./practice/g4')]); registerContent(4, c.CONTENT_G4); registerEntries(4, p.ENTRIES_G4); break; }
     case 5: { const [c, p] = await Promise.all([import('./content/g5'), import('./practice/g5')]); registerContent(5, c.CONTENT_G5); registerEntries(5, p.ENTRIES_G5); break; }
   }
+  // Câu / chuyên đề quản trị soạn thêm (đã xuất bản) — lỗi mạng thì bỏ qua
+  const { fetchExtras } = await import('./content/extras');
+  const x = await fetchExtras(g);
+  registerExtras(g, x.lessons, x.questions);
 }
 
 /** Đảm bảo đã nạp khối g (gọi nhiều lần không sao) */
