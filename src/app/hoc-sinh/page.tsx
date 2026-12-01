@@ -6,7 +6,7 @@ import StudentHomeView, { type StudentResult } from '@/components/student/Studen
 import { mapBundle, mapHrefs, mapState } from '@/components/student/knowledge-map-progress';
 import { getViewer } from '@/lib/auth/viewer';
 import { learningGate } from '@/lib/auth/gate';
-import { myMemberships, pickCurrentClass, validGrade } from '@/lib/auth/student-grade';
+import { inFamilyClass, myMemberships, pickCurrentClass, validGrade } from '@/lib/auth/student-grade';
 import { lessonHref, type MyAssignment } from '@/lib/classroom/assignments';
 import { type MyRoom } from '@/lib/classroom/rooms';
 import { createClient } from '@/lib/supabase/server';
@@ -56,7 +56,9 @@ export default async function StudentHome({ searchParams }: { searchParams: Prom
       : t.kind === 'exam' ? `/hoc-sinh/de/${t.id}`
       : t.lesson_code && t.subject ? (locked && t.status !== 'open' ? PAY : lessonHref(t.lesson_code, t.subject, t.grade, t.muc)) : null;
   // Học phí là việc của ba mẹ: em chỉ được nhắc mở Góc Phụ huynh (thẻ học phí ở đó)
-  const PAY = gate.reason === 'plan_locked' ? '/hoc-sinh#tam-khoa' : '/phu-huynh#hoc-phi';
+  // Con trong tài khoản gia đình: ba mẹ đăng nhập bằng email ở trang riêng → không đưa em sang Góc Phụ huynh
+  const familyChild = inFamilyClass(memberships);
+  const PAY = gate.reason === 'plan_locked' ? '/hoc-sinh#tam-khoa' : familyChild ? '/hoc-sinh#nho-ba-me' : '/phu-huynh#hoc-phi';
   const tasks = ((assigned ?? []) as MyAssignment[]);
   const todo = tasks.filter((t) => t.status === 'open' && !t.done)
     .sort((a, b) => (a.due_at ?? '9999').localeCompare(b.due_at ?? '9999'));
@@ -94,8 +96,9 @@ export default async function StudentHome({ searchParams }: { searchParams: Prom
 
   return (
     <>
-      <LearnHeader />
+      <LearnHeader hideParent={familyChild} />
       <StudentHomeView
+        familyChild={familyChild}
         firstName={firstName}
         classLabel={cls ? `Lớp ${cls.name}` : `Lớp ${grade}`}
         grade={grade}

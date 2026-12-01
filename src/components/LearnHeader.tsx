@@ -11,10 +11,12 @@ import '@/styles/parent.css';
 type Props = {
   studentName?: string;
   avatar?: string;
+  /** ẩn lối vào Góc phụ huynh (con trong tài khoản gia đình: ba mẹ có trang riêng đăng nhập bằng email) */
+  hideParent?: boolean;
 };
 
 // Thanh trên cùng của các trang học, cùng bộ nhận diện với trang chủ EduChain Kids.
-export default function LearnHeader({ studentName, avatar }: Props) {
+export default function LearnHeader({ studentName, avatar, hideParent }: Props) {
   return (
     <header className="learn-top">
       <div className="learn-top-inner wrap">
@@ -25,11 +27,13 @@ export default function LearnHeader({ studentName, avatar }: Props) {
         <MainNavigation className="main-nav-learn" />
 
         <div className="learn-tools">
-          <Link href="/phu-huynh" className="parent-top-link" title="Góc phụ huynh" aria-label="Góc phụ huynh">
-            {/* eslint-disable-next-line @next/next/no-img-element -- ảnh nhỏ đã tối ưu sẵn */}
-            <img src="/emoji/nav/phu-huynh.webp" width={20} height={20} alt="" aria-hidden="true" decoding="async" />
-            <span>Phụ huynh</span>
-          </Link>
+          {!hideParent && (
+            <Link href="/phu-huynh" className="parent-top-link" title="Góc phụ huynh" aria-label="Góc phụ huynh">
+              {/* eslint-disable-next-line @next/next/no-img-element -- ảnh nhỏ đã tối ưu sẵn */}
+              <img src="/emoji/nav/phu-huynh.webp" width={20} height={20} alt="" aria-hidden="true" decoding="async" />
+              <span>Phụ huynh</span>
+            </Link>
+          )}
           <ThemeToggle />
           <AccountLink />
         </div>

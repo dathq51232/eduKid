@@ -34,6 +34,14 @@ export function pickCurrentClass(rows: unknown): (StudentClass & { gradeOf: bool
   return list[0] ? { name: list[0].c.name, grade: list[0].c.grade, gradeOf: list[0].school } : null;
 }
 
+/** em là con trong tài khoản gia đình (phụ huynh tự đăng kí bằng email, lớp kind = 'family'): ba mẹ đã có trang riêng */
+export function inFamilyClass(rows: unknown): boolean {
+  return ((rows ?? []) as MembershipRow[]).some((r) => {
+    const c = Array.isArray(r.classes) ? r.classes[0] : r.classes;
+    return c?.kind === 'family' && c.status === 'active';
+  });
+}
+
 export async function studentGradeOf(supabase: SupabaseClient, userId: string): Promise<number | null> {
   const { data: st } = await supabase.from('students').select('id, grade').eq('user_id', userId).eq('status', 'active').maybeSingle();
   if (!st) return null;
