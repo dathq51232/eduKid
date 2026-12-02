@@ -5,6 +5,7 @@
 import { shrinkToFit } from './fit';
 import { F3D_VI, f3dSrc } from './f3d-catalog';
 import { tidySlide } from './tidy';
+import { PHOTO_TOPICS, photoSrc, rankTopics } from './photo-bank';
 import { PHOTO_SRC, uid, type Anim, type El, type Slide } from './types';
 
 export type KitId = 'kham-pha';
@@ -241,5 +242,24 @@ export function kitSlides(out: Slide[], keys: (string | undefined)[], info: KitI
     res.push(kitReskin(s, k, i === out.length - 1, false));
   });
   if (!sumDone && info.points.length + info.goals.length >= 2) res.push(kitSummary(k, info));
-  return pageNumbers(res, k);
+  return pageNumbers(fillPhotos(res, info), k);
+}
+
+/** Lấp khung ảnh trống bằng ảnh kho theo chủ đề của trang (rồi của cả bài): không lặp ở 2 trang liền nhau, mỗi ảnh tối đa 2 trang */
+export function fillPhotos(slides: Slide[], info: KitInfo): Slide[] {
+  const deck = rankTopics(`${info.title} ${info.title} ${info.points.join(' ')} ${info.goals.join(' ')}`, info.subject);
+  const uses = new Map<string, number>();
+  let prev = '';
+  return slides.map((s) => {
+    const slot = s.els.find((e) => e.kind === 'img' && e.role === 'photo' && e.src === PHOTO_SRC);
+    if (!slot) { prev = ''; return s; }
+    const own = rankTopics(s.els.map((e) => (e.kind === 'text' ? e.text : e.kind === 'shape' ? e.text ?? '' : '')).join(' '), info.subject);
+    // chủ đề riêng của trang chỉ được ưu tiên khi cũng thuộc chủ đề cả bài (tránh "3 phút" → đồng hồ)
+    const pick = [...new Set([...own.filter((t) => deck.includes(t)), ...deck])].find((t) => t !== prev && (uses.get(t) ?? 0) < 3);
+    prev = pick ?? '';
+    if (!pick) return s;
+    uses.set(pick, (uses.get(pick) ?? 0) + 1);
+    const topic = PHOTO_TOPICS.find((p) => p.id === pick);
+    return { ...s, els: s.els.filter((e) => !(e.kind === 'img' && e.name === 'Hình chủ đề')).map((e) => (e === slot ? { ...e, src: photoSrc(pick), hide: false, name: `Ảnh minh hoạ · ${topic?.label ?? pick}` } as El : e)) };
+  });
 }
