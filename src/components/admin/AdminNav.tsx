@@ -21,8 +21,10 @@ export default function AdminNav({ counts }: { counts?: NavCounts | null }) {
     { href: '/quan-tri/nguoi-dung', label: 'Người dùng', icon: Users, exact: false, show: isAdmin },
     { href: '/quan-tri/duyet-giao-vien', label: 'Duyệt giáo viên', icon: UserCheck, exact: false, show: isAdmin, n: counts?.teachers_pending },
     { href: '/quan-tri/giao-vien', label: 'Giáo viên', icon: UserCheck, exact: false, show: isAdmin },
-    { href: '/quan-tri/bai-hoc', label: 'Bài học', icon: BookOpen, exact: false, show: true, n: isAdmin ? counts?.lessons_review : undefined },
-    { href: '/quan-tri/chuong-trinh', label: 'Chương trình', icon: ListTree, exact: false, show: true },
+    // Quản trị: "Nội dung học" gộp Bài học + Chương trình (2 trang cũ vẫn mở được từ trong đó); giáo viên giữ 2 mục cũ
+    { href: '/quan-tri/noi-dung', label: 'Nội dung học', icon: BookOpen, exact: false, show: isAdmin, n: counts?.lessons_review, also: ['/quan-tri/bai-hoc', '/quan-tri/chuong-trinh'] },
+    { href: '/quan-tri/bai-hoc', label: 'Bài học', icon: BookOpen, exact: false, show: !isAdmin },
+    { href: '/quan-tri/chuong-trinh', label: 'Chương trình', icon: ListTree, exact: false, show: !isAdmin },
     { href: '/quan-tri/soan-cau', label: 'Soạn câu mới', icon: Wand2, exact: false, show: isAdmin },
     { href: '/quan-tri/tro-ly-claude', label: 'Trợ lý Claude', icon: Bot, exact: false, show: isAdmin, n: counts?.claude_drafts },
     { href: '/quan-tri/xuong-video', label: 'Xưởng video', icon: Clapperboard, exact: false, show: isAdmin },
@@ -38,7 +40,8 @@ export default function AdminNav({ counts }: { counts?: NavCounts | null }) {
       {items.filter((i) => i.show).map((it, i) => {
         if ('sep' in it) return <span key={`sep-${i}`} className="adm-nav-sep" aria-hidden="true" />;
         const { href, label, icon: Icon, exact, n } = it;
-        const active = exact ? pathname === href : pathname.startsWith(href);
+        const also = 'also' in it ? it.also : undefined;
+        const active = exact ? pathname === href : pathname.startsWith(href) || Boolean(also?.some((p) => pathname.startsWith(p)));
         return (
           <Link key={href} href={href} className="adm-nav-link" aria-current={active ? 'page' : undefined} onClick={close}>
             <Icon size={18} aria-hidden="true" /> {label}

@@ -32,6 +32,7 @@ Menu 2 khu: Soạn & dạy · Lớp chủ nhiệm (+ Của tôi); ghim tối đa
 
 ## Quản trị (`src/app/quan-tri`)
 Tổng quan, thông báo, **truy cập** (lượt xem theo đường dẫn — `page_views_hourly`, migration 0049), marketing (UTM), người dùng, duyệt giáo viên, bài học, chương trình, xưởng video, thu phí, nhật ký. Học phí theo học kỳ + ví phí cộng tác của GV.
+- **Nội dung học** (12/2026): quản trị có một mục thay cho Bài học + Chương trình — 4 tab Tổng quan (số liệu, bài thiếu câu + Giao Claude), Bài trong app (theo chủ đề, nhãn nguồn: có sẵn / Claude / quản trị / chờ duyệt / thiếu L4–L5), Mới cập nhật (30 ngày), Chờ duyệt (lô câu Claude, câu nháp quản trị, bài giáo viên gửi); giáo viên vẫn thấy 2 mục cũ — `/quan-tri/noi-dung`, `NoiDungHoc.tsx`, `nd.css`
 - **Trợ lý Claude** (12/2026): quản trị giao việc (soạn câu cho bài, marketing tuần) → lịch Claude Code trên PC quản trị nhận qua `/api/claude-bot` (khoá `CLAUDE_BOT_TOKEN`) → nộp câu NHÁP / bản nháp marketing → quản trị duyệt, xuất bản ở `/quan-tri/tro-ly-claude` (trang Marketing có khối giao việc + bản nháp marketing) — migration 0089, `TroLyClaude.tsx`, `scripts/claude-bot.ts`, `docs/TRO-LY-CLAUDE.md`
 
 ## Công khai / SEO / giao diện
