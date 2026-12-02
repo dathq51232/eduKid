@@ -6,6 +6,7 @@ import { knowledgeFor } from '@/lib/content/knowledge';
 import { MASCOTS, PHASES, buildPlan, buildPlanFromGiaoAn, planSlides, type LessonPlan } from '@/lib/deck/fromLesson';
 import { pickScene } from '@/lib/deck/scenes';
 import { generatePlan } from '@/lib/plans/generate';
+import { KITS } from '@/lib/deck/kit';
 import Grid from './Grid';
 
 /** giáo án mẫu TNXH 2 (thầy cô nạp từ file Word) */
@@ -38,6 +39,6 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ b
     p = buildPlan(l, knowledgeFor(l.id), { mascot: 'professor', warmup: 'quiz', scene: pickScene(`${l.title} ${l.questions.map((q) => q.prompt).join(' ')}`, 'garden'), seed: 1, tiet: 1 });
   }
   const on = new Set(PHASES.flatMap((ph) => p.cands.filter((x) => x.phase === ph.id).slice(0, p.defaults[ph.id]).map((x) => x.key)));
-  const slides = planSlides(p, on, {}, { mascot: MASCOTS[0].src, math: subject === 'toan', clean: kieu === 'thanh-lich' ? subject : undefined, kit: kieu === 'kham-pha' ? 'kham-pha' : undefined });
+  const slides = planSlides(p, on, {}, { mascot: MASCOTS[0].src, math: subject === 'toan', clean: kieu === 'thanh-lich' ? subject : undefined, kit: KITS.find((k) => k.id === kieu)?.id });
   return <Grid title={`${name} · ${kieu} · ${slides.length} trang`} slides={slides} />;
 }

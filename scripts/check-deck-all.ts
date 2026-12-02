@@ -10,6 +10,7 @@ import { pickScene } from '../src/lib/deck/scenes';
 import { LAYOUTS, relayout, relayoutBlocker } from '../src/lib/deck/relayout';
 import { SW, SH, quizText, quizImage, type El, type Slide } from '../src/lib/deck/types';
 import { deckFromIdeas } from '../src/lib/deck/fromIdeas';
+import { KITS } from '../src/lib/deck/kit';
 import { formatOf, setContentOf } from '../src/lib/deck/fromLesson';
 import { ideasFor, planOf } from '../src/lib/plans/idea-bank';
 import { generatePlan } from '../src/lib/plans/generate';
@@ -77,7 +78,7 @@ for (const l of CONTENT) {
   noScene(slides, l.id);
   // phong cách Thanh lịch (mặc định khi tạo bài thao giảng)
   planSlides(p, on, {}, { mascot: MASCOTS[0].src, math: l.subject === 'toan', clean: l.subject }).forEach((s, i) => checkSlide(s, `${l.id} · thanh lịch ${i + 1}`));
-  planSlides(p, on, {}, { mascot: MASCOTS[0].src, math: l.subject === 'toan', kit: 'kham-pha' }).forEach((s, i) => checkSlide(s, `${l.id} · khám phá ${i + 1}`));
+  for (const k of KITS) planSlides(p, on, {}, { mascot: MASCOTS[0].src, math: l.subject === 'toan', kit: k.id }).forEach((s, i) => checkSlide(s, `${l.id} · ${k.id} ${i + 1}`));
   decks++; pages += slides.length;
   dividers += slides.filter((s) => s.els.some((e) => e.role === 'divider') && s.els.filter(isRead).length <= 2).length;
 }

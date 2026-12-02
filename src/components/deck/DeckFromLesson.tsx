@@ -340,7 +340,7 @@ function PlanEditor({ plan, ed, setEd, mascot, setMascot, warmup, setWarmup, div
       <div className="dfl-opt"><b>Khởi động</b><span className="dk-seg">{WARMUPS.map((w) => <button key={w.id} type="button" className={warmup === w.id ? 'is-on' : ''} onClick={() => setWarmup(w.id)}>{w.icon} {w.label}</button>)}</span></div>
       <div className="dfl-opt"><b>Cảnh nền</b><span className="dfl-scenes">{SCENES_SORTED.map((s) => <button key={s.id} type="button" className={ed.scene === s.id ? 'is-on' : ''} onClick={() => setEd({ scene: s.id })}><i>{s.icon}</i>{s.label}{ed.autoScene === s.id ? ' ✨' : ''}</button>)}</span></div>
       <div className="dfl-opt"><b>Phong cách</b><span className="dk-seg dfl-looks">
-        {KITS.map((k) => <button key={k.id} type="button" title={k.sub} className={theme === k.id ? 'is-on' : ''} onClick={() => setTheme(k.id)}>🌾 {k.name}</button>)}
+        {KITS.map((k) => <button key={k.id} type="button" title={k.sub} className={theme === k.id ? 'is-on' : ''} onClick={() => setTheme(k.id)}>{k.emoji} {k.name}</button>)}
         <button type="button" title="Nền giấy, một màu nhấn, chữ rõ, hiệu ứng nhẹ — hợp thao giảng" className={theme === 'thanh-lich' ? 'is-on' : ''} onClick={() => setTheme('thanh-lich')}>✨ Thanh lịch</button>
         <button type="button" className={theme === '' ? 'is-on' : ''} onClick={() => setTheme('')}>🏞️ Cảnh minh hoạ</button>
         {THEME_SETS.map((t) => <button key={t.id} type="button" title={t.sub} className={theme === t.id ? 'is-on' : ''} onClick={() => setTheme(t.id)}>{t.name}</button>)}
