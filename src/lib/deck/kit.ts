@@ -8,10 +8,19 @@ import { tidySlide } from './tidy';
 import { PHOTO_TOPICS, photoSrc, rankTopics } from './photo-bank';
 import { PHOTO_SRC, uid, type Anim, type El, type Slide } from './types';
 
-export type KitId = 'kham-pha';
-export type Kit = { id: KitId; name: string; sub: string; bg: string; ink: string; c1: string; c2: string; muted: string; tint: string; line: string; band: string };
+export type KitId = 'kham-pha' | 'pastel' | 'van-hoa';
+/** head: kiểu tiêu đề — 'two-tone' (2 dòng 2 màu IN HOA + vạch dưới), 'bar-top' (vạch nhấn ở trên, IN HOA 1 màu, nhỏ gọn), 'script' (chữ thư pháp, không in hoa)
+ *  bgs: nền đổi lần lượt theo trang (pastel); band: dải chân trang; frame: khung trang trí phủ cả trang (nằm dưới nội dung) */
+export type Kit = {
+  id: KitId; name: string; sub: string; emoji: string; bg: string; ink: string; c1: string; c2: string; muted: string; tint: string; line: string;
+  head: 'two-tone' | 'bar-top' | 'script'; band?: string; frame?: string; bgs?: string[];
+};
 export const KITS: Kit[] = [
-  { id: 'kham-pha', name: 'Khám phá – ảnh thật', sub: 'Ảnh lớn · tiêu đề 2 màu · dải sóng', bg: '#fbfaf6', ink: '#1e3a5f', c1: '#4d8b31', c2: '#f08a24', muted: '#475569', tint: '#eef3e6', line: '#d9e2cf', band: '/deck/kit/song-kham-pha.svg' },
+  { id: 'kham-pha', name: 'Khám phá – ảnh thật', sub: 'Ảnh lớn · tiêu đề 2 màu · dải sóng', emoji: '🌾', bg: '#fbfaf6', ink: '#1e3a5f', c1: '#4d8b31', c2: '#f08a24', muted: '#475569', tint: '#eef3e6', line: '#d9e2cf', head: 'two-tone', band: '/deck/kit/song-kham-pha.svg' },
+  // nền pastel mỗi trang một màu, vạch cam trên tiêu đề, ảnh trong khung bo mềm — Tiếng Việt, Đạo đức, Trải nghiệm
+  { id: 'pastel', name: 'Pastel kể chuyện', sub: 'Nền pastel đổi màu · khung ảnh bo mềm', emoji: '🎨', bg: '#dcecf7', ink: '#1e3a5f', c1: '#2f6f9f', c2: '#f08a3c', muted: '#475569', tint: '#ffffff', line: '#cbd5e1', head: 'bar-top', bgs: ['#dcecf7', '#fdf1d8', '#e3f1e0', '#f9e3e6', '#ece6f6'] },
+  // nền giấy dó, tiêu đề thư pháp đỏ son, khung lá tre + núi xa + thềm gỗ — truyện cổ, ca dao, Tết, lễ hội, lịch sử
+  { id: 'van-hoa', name: 'Khung văn hoá', sub: 'Thư pháp đỏ son · khung lá tre', emoji: '🎋', bg: '#f8f4e6', ink: '#3b3a2e', c1: '#3f7d6b', c2: '#c8402f', muted: '#5b5a4a', tint: '#fffdf5', line: '#9cc3b4', head: 'script', frame: '/deck/kit/khung-van-hoa.svg' },
 ];
 export const kitOf = (id: KitId) => KITS.find((k) => k.id === id) ?? KITS[0];
 
@@ -56,9 +65,25 @@ function box(m: Mk, x: number, y: number, w: number, h: number, fill: string, o:
 }
 const fade = (m: Mk, e: El, start: Anim['start'] = 'click') => m.anims.push({ id: uid(), el: e.id, fx: 'fade', start, delay: 0, dur: 0.6, ease: 'smooth' });
 
-/** tiêu đề 2 dòng 2 màu (dòng 1 màu mực, dòng 2 màu nhấn) + vạch cam */
-function heading(m: Mk, k: Kit, t: string, x: number, y: number, w: number): number {
-  const words = t.toLocaleUpperCase('vi').replace(/\s+/g, ' ').trim().split(' ');
+/** tiêu đề theo bộ: 'two-tone' 2 dòng 2 màu + vạch cam dưới; 'bar-top' vạch cam trên + IN HOA một màu, cỡ vừa; 'script' thư pháp đỏ son + gạch mảnh */
+function heading(m: Mk, k: Kit, t: string, x: number, y: number, w: number, big = false): number {
+  const clean = t.replace(/\s+/g, ' ').trim();
+  if (k.head === 'two-tone') return headTwoTone(m, k, clean, x, y, w);
+  const script = k.head === 'script', max = script ? (big ? 112 : 92) : (big ? 84 : 64), lh = script ? 1.4 : 1.25;
+  if (!script) { box(m, x + 4, y, 72, 8, k.c2, { shape: 'rect' }); y += 30; }
+  // thư pháp viết chữ thường ("LIÊN HỆ THỰC TẾ" → "Liên hệ thực tế"); kiểu kia IN HOA
+  const low = clean.toLocaleLowerCase('vi');
+  const s = !script ? clean.toLocaleUpperCase('vi') : clean === clean.toLocaleUpperCase('vi') ? low.charAt(0).toLocaleUpperCase('vi') + low.slice(1) : clean;
+  // ước bề ngang ở cỡ lớn nhất: vượt khung thì cho xuống 2 dòng (shrinkToFit lo phần còn lại)
+  const lines = s.length * max * (script ? 0.5 : 0.62) > w ? 2 : 1;
+  const size = shrinkToFit(s, w, max * lh * lines, max, false, 40);
+  text(m, s, x, y, w, size * lh * lines, size, script ? k.c2 : k.ink, { font: script ? 'script' : 'baloo', role: 'title' });
+  let yy = y + size * lh * lines;
+  if (script) { box(m, x + 4, yy + 6, 120, 3, k.c1, { shape: 'rect' }); yy += 12; }
+  return yy + 36;
+}
+function headTwoTone(m: Mk, k: Kit, t: string, x: number, y: number, w: number): number {
+  const words = t.toLocaleUpperCase('vi').split(' ');
   const total = words.join(' ').length;
   // tên dài (> 40 chữ cái): dòng 1 ngắn (≈ 1/3), dòng 2 màu nhấn xuống hàng thành 2 dòng
   const two = total > 40;
@@ -75,10 +100,12 @@ function heading(m: Mk, k: Kit, t: string, x: number, y: number, w: number): num
 }
 /** khung ảnh lớn: nền nhạt + hình 3D chủ đề + khung "Ảnh minh hoạ" để cô thay ảnh thật */
 function photo(m: Mk, k: Kit, icon: string, x: number, y: number, w: number, h: number) {
-  box(m, x, y, w, h, k.tint, { rad: 10 });
+  // pastel: tấm kính trắng mờ bo tròn, ảnh lùi vào trong; văn hoá: viền mảnh màu ngọc; khám phá: nền nhạt
+  const pad = k.head === 'bar-top' ? 24 : k.head === 'script' ? 14 : 0, rad = k.head === 'bar-top' ? 28 : k.head === 'script' ? 4 : 10;
+  box(m, x, y, w, h, k.tint, k.head === 'bar-top' ? { rad, op: 0.6 } : k.head === 'script' ? { rad, stroke: k.line, sw: 3 } as Partial<El> : { rad });
   const s = Math.min(w, h) * 0.62;
   m.els.push({ id: uid(), kind: 'img', src: icon, x: x + (w - s) / 2, y: y + (h - s) / 2, w: s, h: s, rot: 0, lock: true, name: 'Hình chủ đề' } as El);
-  m.els.push({ id: uid(), kind: 'img', src: PHOTO_SRC, x, y, w, h, rot: 0, rad: 10, hide: true, role: 'photo', name: 'Ảnh minh hoạ' } as El);
+  m.els.push({ id: uid(), kind: 'img', src: PHOTO_SRC, x: x + pad, y: y + pad, w: w - 2 * pad, h: h - 2 * pad, rot: 0, rad: Math.max(4, rad - 8), hide: true, role: 'photo', name: 'Ảnh minh hoạ' } as El);
 }
 /** nhãn mục dạng thẻ màu */
 function tag(m: Mk, label: string, x: number, y: number, color: string) {
@@ -86,7 +113,10 @@ function tag(m: Mk, label: string, x: number, y: number, color: string) {
   return text(m, label.toLocaleUpperCase('vi'), x, y, w, 52, 26, '#ffffff', { bg: color, align: 'center', font: 'baloo', role: 'badge' });
 }
 function chrome(m: Mk, k: Kit) {
-  m.els.unshift({ id: uid(), kind: 'img', src: k.band, x: 0, y: 856, w: 1600, h: 44, rot: 0, lock: true, name: 'Dải sóng' } as El);
+  if (k.band) m.els.unshift({ id: uid(), kind: 'img', src: k.band, x: 0, y: 856, w: 1600, h: 44, rot: 0, lock: true, name: 'Dải sóng' } as El);
+  if (k.frame) m.els.unshift({ id: uid(), kind: 'img', src: k.frame, x: 0, y: 0, w: 1600, h: 900, rot: 0, lock: true, name: 'Khung trang trí' } as El);
+  // pastel: vạch cam mảnh góc trái dưới (cùng hàng số trang)
+  if (!k.band && !k.frame) m.els.push({ id: uid(), kind: 'shape', shape: 'rect', x: 96, y: 832, w: 120, h: 5, rot: 0, fill: k.c2, stroke: k.c2, sw: 0, op: 0.7, lock: true, name: 'Vạch chân trang' } as El);
 }
 const slide = (m: Mk, k: Kit, notes = '', id = uid()): Slide => ({ id, bg: k.bg, els: m.els, anims: m.anims, trans: 'fade', notes });
 
@@ -101,7 +131,7 @@ const clip = (s: string, n: number) => (s.length <= n ? s : s.slice(0, s.lastInd
 export function kitCover(k: Kit, info: KitInfo, id?: string): Slide {
   const m = mk();
   tag(m, `${info.sub}${info.tiet ? ` · Tiết ${info.tiet}` : ''}`, 96, 92, k.c1);
-  const y = heading(m, k, info.title, 96, 190, 760);
+  const y = heading(m, k, info.title, 96, 190, 760, true);
   if (info.points[0]) text(m, clip(splitPoint(info.points[0])[0] || info.points[0], 90), 100, Math.min(y, 640), 740, 120, 36, k.muted);
   photo(m, k, topicIcon(`${info.title} ${info.points.join(' ')}`, info.subject), 900, 90, 610, 700);
   chrome(m, k);
@@ -242,7 +272,9 @@ export function kitSlides(out: Slide[], keys: (string | undefined)[], info: KitI
     res.push(kitReskin(s, k, i === out.length - 1, false));
   });
   if (!sumDone && info.points.length + info.goals.length >= 2) res.push(kitSummary(k, info));
-  return pageNumbers(fillPhotos(res, info), k);
+  // pastel: mỗi trang một màu nền (lần lượt), bìa giữ màu đầu
+  const tinted = k.bgs ? res.map((s, i) => (s.bg === k.bg ? { ...s, bg: k.bgs![i % k.bgs!.length] } : s)) : res;
+  return pageNumbers(fillPhotos(tinted, info), k);
 }
 
 /** Lấp khung ảnh trống bằng ảnh kho theo chủ đề của trang (rồi của cả bài): không lặp ở 2 trang liền nhau, mỗi ảnh tối đa 2 trang */
