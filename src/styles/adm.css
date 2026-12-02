@@ -475,3 +475,16 @@ a.adm-row-title:hover { color: var(--link); text-decoration: underline; }
 .sc-total { color: var(--blue-deep); font-size: 16px; }
 .sc-stale { color: var(--red-deep, #b91c1c); font-weight: 600; font-size: 14px; }
 .sc-howto { margin: 0; padding-left: 20px; font-size: 14px; display: grid; gap: 2px; }
+
+/* Chọn ảnh cho câu hỏi (QuestionImagePicker — qip-) */
+.qip { display: grid; gap: 8px; padding: 10px; border: 1px dashed var(--line, #cbd5e1); border-radius: 10px; }
+.qip-add { justify-self: start; }
+.qip-cur { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.qip-bar { display: flex; gap: 8px; flex-wrap: wrap; }
+.qip-bar > input { flex: 1 1 220px; min-width: 0; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line, #cbd5e1); background: transparent; color: inherit; font: inherit; }
+.qip-up { position: relative; overflow: hidden; cursor: pointer; }
+.qip-up input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.qip-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; max-height: 280px; overflow: auto; }
+.qip-item { display: grid; justify-items: center; gap: 2px; padding: 6px 4px; border-radius: 8px; border: 1px solid transparent; background: transparent; color: inherit; font: inherit; font-size: 11px; cursor: pointer; }
+.qip-item:hover, .qip-item:focus-visible { border-color: var(--blue-deep); }
+.qip-item img { width: 48px; height: 48px; object-fit: contain; }

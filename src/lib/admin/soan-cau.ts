@@ -14,6 +14,7 @@ import type { Draft } from '@/lib/bank/parse';
 import { identityIssues } from '@/lib/content/rules';
 import { knowledgeFor } from '@/lib/content/knowledge';
 import type { ContentLesson } from '@/lib/content/types';
+import type { Figure } from '@/lib/figures';
 import { TOPICS_BY_GRADE } from '@/lib/curriculum';
 import { LEVELS, type Level } from '@/lib/levels';
 import type { QuestionType, SubjectCode } from '@/lib/types';
@@ -165,6 +166,8 @@ export type SoanDraft = {
   n: number; level: Level; type: SoanType; prompt: string; options: string[]; left?: string[];
   key: Record<string, unknown>; correctText: string[]; explanation: string; outcome: string;
   issues: string[]; include: boolean;
+  /** ảnh minh hoạ gắn ở trang Soạn câu (migration 0093) */
+  figure?: Extract<Figure, { kind: 'image' }>;
 };
 
 const fold = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
@@ -321,6 +324,7 @@ export function toRow(d: SoanDraft, t: Pick<SoanTarget, 'lessonId' | 'subject' |
     lesson_id: t.lessonId, subject: t.subject, grade: t.grade, level: d.level, type: d.type, prompt: d.prompt,
     options: d.options, left_items: d.left ?? null, key: d.key, explanation: d.explanation,
     outcome: d.outcome || t.outcomes[0] || '', status, source: source.slice(0, 160),
+    ...(d.figure && d.figure.alt.trim().length >= 3 ? { figure: d.figure } : {}),
   };
 }
 

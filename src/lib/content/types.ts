@@ -1,3 +1,4 @@
+import type { Figure } from '../figures';
 // Kiểu dữ liệu và hàm dựng câu hỏi cho bộ bài tập soạn sẵn.
 // Câu hỏi do EduChain Kids tự soạn, bám TRÌNH TỰ bài trong sách (tên bài, phạm vi kiến thức),
 // không chép nội dung, hình ảnh hay bài tập của sách giáo khoa.
@@ -22,6 +23,8 @@ export type ContentQuestion = {
   skill?: string;
   /** đáp án "bẫy" (lỗi sai thường gặp) của chuyên đề nâng cao — để nhận ra em mắc bẫy nào */
   traps?: { v: string; why: string }[];
+  /** hình minh hoạ (câu soạn thêm có thể gắn ảnh — Figure kind 'image') */
+  figure?: Figure;
   /** câu quản trị soạn thêm (bảng app_questions, nạp lúc chạy — src/lib/content/extras.ts), không thuộc bộ câu gốc */
   extra?: true;
 };

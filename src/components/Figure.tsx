@@ -1,6 +1,6 @@
 // Vẽ hình minh hoạ cho câu hỏi (src/lib/figures.ts). Toàn bộ là SVG/HTML, không tải ảnh ngoài.
 
-import type { BlockName, Figure as FigureData, ShapeName } from '@/lib/figures';
+import { safeImageSrc, type BlockName, type Figure as FigureData, type ShapeName } from '@/lib/figures';
 import IllustrationIcon from '@/components/IllustrationIcon';
 import '@/styles/fig.css';
 
@@ -61,6 +61,15 @@ export default function Figure({ figure, compact = false }: { figure: FigureData
   const cls = `figure is-${figure.kind}${compact ? ' is-compact' : ''}`;
 
   switch (figure.kind) {
+    case 'image':
+      if (!safeImageSrc(figure.src)) return null;
+      return (
+        <div className={cls}>
+          {/* eslint-disable-next-line @next/next/no-img-element -- ảnh tĩnh nhỏ (webp) từ thư viện / kho ảnh câu hỏi */}
+          <img className="fig-image" src={figure.src} alt={figure.alt} loading="lazy" decoding="async" />
+        </div>
+      );
+
     case 'objects':
       return (
         <div className={cls} role="img" aria-label={figure.alt}>
