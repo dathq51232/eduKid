@@ -32,7 +32,7 @@ Menu 2 khu: Soạn & dạy · Lớp chủ nhiệm (+ Của tôi); ghim tối đa
 
 ## Quản trị (`src/app/quan-tri`)
 Tổng quan, thông báo, **truy cập** (lượt xem theo đường dẫn — `page_views_hourly`, migration 0049), marketing (UTM), người dùng, duyệt giáo viên, bài học, chương trình, xưởng video, thu phí, nhật ký. Học phí theo học kỳ + ví phí cộng tác của GV.
-- **Trợ lý Claude** (12/2026): quản trị giao việc (soạn câu cho bài, marketing tuần) → lịch Claude Code trên PC quản trị nhận qua `/api/claude-bot` (khoá `CLAUDE_BOT_TOKEN`) → nộp câu NHÁP / bản nháp marketing → quản trị duyệt, xuất bản ở `/quan-tri/tro-ly-claude` — migration 0089, `TroLyClaude.tsx`, `scripts/claude-bot.ts`, `docs/TRO-LY-CLAUDE.md`
+- **Trợ lý Claude** (12/2026): quản trị giao việc (soạn câu cho bài, marketing tuần) → lịch Claude Code trên PC quản trị nhận qua `/api/claude-bot` (khoá `CLAUDE_BOT_TOKEN`) → nộp câu NHÁP / bản nháp marketing → quản trị duyệt, xuất bản ở `/quan-tri/tro-ly-claude` (trang Marketing có khối giao việc + bản nháp marketing) — migration 0089, `TroLyClaude.tsx`, `scripts/claude-bot.ts`, `docs/TRO-LY-CLAUDE.md`
 
 ## Công khai / SEO / giao diện
 - **Trang chủ công khai bố cục mới** (11/2026): hero 2 cột (Milo gốc + 2 bạn nhỏ), thẻ môn màu lớn có nhân vật, trò chơi thẻ ngang pastel, Hệ sinh thái 3 vai (thầy cô · học sinh · phụ huynh), báo cáo tiến độ *ví dụ minh hoạ*, dải CTA vàng; nhân vật vẽ lại bằng Canva AI, nền trong suốt ở `public/brand/home` — `src/app/page.tsx`, `src/styles/hm.css`

@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation';
 import { getStaffContext } from '@/lib/auth/staff';
 import { createClient } from '@/lib/supabase/server';
+import ClaudeMarketingPanel from '@/components/admin/ClaudeMarketingPanel';
 import MarketingStudio, { type MPost, type MReport } from '@/components/admin/MarketingStudio';
 import '@/styles/adm.css';
 
@@ -24,5 +25,10 @@ export default async function MarketingPage() {
       </div>
     );
   }
-  return <MarketingStudio posts={(posts.data ?? []) as MPost[]} report={(report.data ?? []) as MReport[]} />;
+  return (
+    <div className="adm-stack">
+      <ClaudeMarketingPanel />
+      <MarketingStudio posts={(posts.data ?? []) as MPost[]} report={(report.data ?? []) as MReport[]} />
+    </div>
+  );
 }
