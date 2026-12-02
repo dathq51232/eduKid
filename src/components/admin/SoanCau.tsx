@@ -15,6 +15,7 @@ import { blocking, buildPrompt, parseSoan, planOf, slugOf, SOAN_TYPES, SUBJECT_N
 import type { Level } from '@/lib/levels';
 import type { SubjectCode } from '@/lib/types';
 import { useAdminUser } from './AdminContext';
+import QuestionImagePicker from './QuestionImagePicker';
 import '@/styles/adm.css';
 
 const LV: Level[] = [1, 2, 3, 4, 5];
@@ -288,6 +289,7 @@ export default function SoanCau() {
                         <span className="adm-tag is-soft">{TYPE_TAG[d.type]}</span>
                       </div>
                       <p className="sc-q-prompt">{d.prompt}</p>
+                      <QuestionImagePicker value={d.figure} onChange={(f) => upd(i, { figure: f })} />
                       {d.left ? <p className="sc-q-ans">{d.correctText.join(' · ')}</p> : d.options.length > 0 && d.type !== 'ordering'
                         ? <ul className="sc-opts">{d.options.map((o, k) => <li key={k} className={d.correctText.includes(o) ? 'is-right' : ''}>{String.fromCharCode(65 + k)}. {o}</li>)}</ul>
                         : <p className="sc-q-ans">Đáp án: {d.correctText.join(d.type === 'ordering' ? ' / ' : ' | ') || '—'}</p>}

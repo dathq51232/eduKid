@@ -44,3 +44,7 @@
   .fig-box { min-width: 40px; height: 44px; font-size: 22px; }
   .fig-emoji { font-size: 30px; }
 }
+
+/* Ảnh câu hỏi (kind image — thư viện hình 3D / kho ảnh câu hỏi) */
+.fig-image { display: block; max-width: min(100%, 320px); max-height: 240px; width: auto; height: auto; margin: 0 auto; object-fit: contain; border-radius: 12px; }
+.figure.is-compact .fig-image { max-height: 120px; }

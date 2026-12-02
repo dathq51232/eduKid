@@ -2,6 +2,7 @@
 // Trang học (chọn bài, làm bài) nạp phần đã xuất bản của từng khối ngay sau khi nạp bài soạn sẵn của khối đó
 // (src/lib/grade-loader.ts) — câu được nối vào cuối bài như câu soạn sẵn, chuyên đề mới hiện ở tab Nâng cao.
 // Không có mạng / chưa chạy migration: bỏ qua, app vẫn chạy bằng bài soạn sẵn.
+import type { Figure } from '../figures';
 import type { AnswerKey, SubjectCode } from '../types';
 import { ADV_BOOK, advId } from './knowledge-nc';
 import type { ContentLesson, ContentQuestion, Level, Scope } from './types';
@@ -10,6 +11,8 @@ export type AppQuestionRow = {
   id: string; lesson_id: string; subject: SubjectCode; grade: number; level: number; type: ContentQuestion['type'];
   prompt: string; options: string[]; left_items: string[] | null; key: AnswerKey; explanation: string; solution: string | null;
   outcome: string; status: 'draft' | 'published' | 'hidden'; source: string; created_at: string;
+  /** ảnh minh hoạ (migration 0093) — chỉ kind 'image', kiểm safeImageSrc khi vẽ */
+  figure?: Figure | null;
 };
 export type AppTopicRow = {
   id: string; subject: SubjectCode; grade: number; slug: string; name: string; description: string;
@@ -30,6 +33,7 @@ export function toContentQuestion(r: AppQuestionRow): ContentQuestion {
     type: r.type, prompt: r.prompt, options: r.options ?? [], ...(r.left_items?.length ? { left: r.left_items } : {}),
     key: r.key, explanation: r.explanation, ...(r.solution ? { solution: r.solution } : {}),
     level: Math.min(5, Math.max(1, r.level)) as Level, outcome: r.outcome, form: 'QT.SOAN', extra: true,
+    ...(r.figure?.kind === 'image' ? { figure: r.figure } : {}),
   };
 }
 

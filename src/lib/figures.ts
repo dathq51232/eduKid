@@ -18,7 +18,20 @@ export const BLOCK_LABEL: Record<BlockName, string> = {
 /** Một hình phẳng đặt trong khung (x, y, w, h) của tranh; tam giác vẽ đỉnh ở giữa cạnh trên. */
 export type ScenePart = { shape: ShapeName; x: number; y: number; w: number; h: number; color: string };
 
+/**
+ * Ảnh cho câu hỏi (Tổ chuyên môn › Soạn câu): CHỈ ảnh trong thư viện của app (/emoji, /edu-icons, /stickers) hoặc kho ảnh
+ * câu hỏi trên Supabase (bucket hinh-cau-hoi — migration 0093). Link ngoài bị bỏ qua khi vẽ.
+ */
+export const QUESTION_IMAGE_BUCKET = 'hinh-cau-hoi';
+export function safeImageSrc(src: string): boolean {
+  if (/^\/(emoji|edu-icons|stickers)\/[a-z0-9/_.-]+\.(webp|png)$/i.test(src) && !src.includes('..')) return true;
+  const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  return Boolean(base) && src.startsWith(`${base}/storage/v1/object/public/${QUESTION_IMAGE_BUCKET}/`) && /\/hinh-cau-hoi\/[a-zA-Z0-9/_.-]+\.(webp|png|jpe?g)$/.test(src) && !src.includes('..');
+}
+
 export type Figure =
+  // Ảnh (thư viện hình 3D của app hoặc ảnh tải lên kho ảnh câu hỏi) — kiểm bằng safeImageSrc
+  | { kind: 'image'; src: string; alt: string }
   // Các nhóm đồ vật (emoji), mỗi nhóm một hàng
   | { kind: 'objects'; groups: { icon: string; count: number }[]; alt: string }
   // Hai hàng xếp thẳng cột để so sánh nhiều hơn / ít hơn

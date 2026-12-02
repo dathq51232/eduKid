@@ -57,6 +57,7 @@ function toQuestions(): DemoQuestion[] {
       explanation: q.explanation,
       solution: q.solution,
       ...(q.traps ? { traps: q.traps } : {}),
+      ...(q.figure ? { figure: q.figure } : {}),
     };
   }),
 );
