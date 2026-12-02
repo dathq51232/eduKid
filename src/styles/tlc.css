@@ -14,3 +14,9 @@
 .adm-tag.tlc-st-loi { background: var(--red, #ef4444); color: #fff; }
 .adm-tag.tlc-st-xong { background: var(--green, #22c55e); color: #fff; }
 .adm-tag.tlc-st-huy { opacity: .6; }
+/* Khối Trợ lý Claude trên trang Marketing */
+.tlc-mk { display: grid; gap: 12px; }
+.tlc-mk-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0; font-size: 18px; }
+.tlc-mk-title small { font-size: 13px; font-weight: 500; }
+.tlc-mk-give { display: flex; gap: 10px; flex-wrap: wrap; }
+.tlc-mk-input { flex: 1 1 260px; min-width: 0; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line, #cbd5e1); background: transparent; color: inherit; font: inherit; }
