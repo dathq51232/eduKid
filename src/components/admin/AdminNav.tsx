@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Bell, BookOpen, Bot, Database, Clapperboard, CreditCard, LayoutDashboard, LineChart, ListTree, Megaphone, ScrollText, UserCheck, Users, Wand2 } from 'lucide-react';
+import { Bell, BookOpen, Bot, Clapperboard, CreditCard, LayoutDashboard, LineChart, ListTree, Megaphone, ScrollText, UserCheck, Users } from 'lucide-react';
 import { useAdminUser } from './AdminContext';
 import { FEATURES } from '@/lib/features';
 import type { NavCounts } from '@/lib/admin/insights';
@@ -22,11 +22,11 @@ export default function AdminNav({ counts }: { counts?: NavCounts | null }) {
     { href: '/quan-tri/duyet-giao-vien', label: 'Duyệt giáo viên', icon: UserCheck, exact: false, show: isAdmin, n: counts?.teachers_pending },
     { href: '/quan-tri/giao-vien', label: 'Giáo viên', icon: UserCheck, exact: false, show: isAdmin },
     // Quản trị: "Nội dung học" gộp Bài học + Chương trình (2 trang cũ vẫn mở được từ trong đó); giáo viên giữ 2 mục cũ
-    { href: '/quan-tri/noi-dung', label: 'Nội dung học', icon: BookOpen, exact: false, show: isAdmin, n: counts?.lessons_review, also: ['/quan-tri/bai-hoc', '/quan-tri/chuong-trinh'] },
+    // Tổ chuyên môn gộp Nội dung học + Soạn câu mới + Kho dữ kiện (các trang cũ vẫn mở được, menu sáng mục này)
+    { href: '/quan-tri/to-chuyen-mon', label: 'Tổ chuyên môn', icon: BookOpen, exact: false, show: isAdmin, n: counts?.lessons_review,
+      also: ['/quan-tri/noi-dung', '/quan-tri/soan-cau', '/quan-tri/kho-du-kien', '/quan-tri/bai-hoc', '/quan-tri/chuong-trinh'] },
     { href: '/quan-tri/bai-hoc', label: 'Bài học', icon: BookOpen, exact: false, show: !isAdmin },
     { href: '/quan-tri/chuong-trinh', label: 'Chương trình', icon: ListTree, exact: false, show: !isAdmin },
-    { href: '/quan-tri/soan-cau', label: 'Soạn câu mới', icon: Wand2, exact: false, show: isAdmin },
-    { href: '/quan-tri/kho-du-kien', label: 'Kho dữ kiện', icon: Database, exact: false, show: isAdmin },
     { href: '/quan-tri/tro-ly-claude', label: 'Trợ lý Claude', icon: Bot, exact: false, show: isAdmin, n: counts?.claude_drafts },
     { href: '/quan-tri/xuong-video', label: 'Xưởng video', icon: Clapperboard, exact: false, show: isAdmin },
     { href: '/quan-tri/thu-phi', label: 'Thu phí', icon: CreditCard, exact: false, show: isAdmin && FEATURES.billing, n: counts?.payments_pending },

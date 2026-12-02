@@ -32,6 +32,7 @@ Menu 2 khu: Soạn & dạy · Lớp chủ nhiệm (+ Của tôi); ghim tối đa
 
 ## Quản trị (`src/app/quan-tri`)
 Tổng quan, thông báo, **truy cập** (lượt xem theo đường dẫn — `page_views_hourly`, migration 0049), marketing (UTM), người dùng, duyệt giáo viên, bài học, chương trình, xưởng video, thu phí, nhật ký. Học phí theo học kỳ + ví phí cộng tác của GV.
+- **Tổ chuyên môn** (12/2026): một mục quản trị gộp Nội dung học + Soạn câu mới + Kho dữ kiện, chia 3 tổ Toán / Tiếng Việt / Tiếng Anh, 6 tab (Tổng quan, Bài & câu hỏi, Mới cập nhật, Soạn mới: ma trận / dữ kiện / giao Claude, Chờ duyệt, Đề định kỳ: độ phủ câu M1–M3 theo TT27 từng khối × HK) — `/quan-tri/to-chuyen-mon`, `ToChuyenMon.tsx`; trang cũ vẫn mở được
 - **Kho dữ kiện** (12/2026): quản trị nhập nhanh "câu hỏi | đáp án | sai 1 | sai 2" cho bài + cấp, máy kiểm, duyệt — `/quan-tri/kho-du-kien`, bảng `fact_bank` (0091); GitHub Action `nap-du-kien.yml` (Chủ nhật 20:00, không dùng AI) chép dữ kiện đã duyệt vào `src/lib/practice/data/du-kien.json` qua PR; bộ sinh dùng làm câu Chọn 1 và tự gộp Đúng/Sai, Nối (`facts.ts`)
 - **Gộp câu kho dữ kiện** (12/2026): ~⅓ câu Chọn 1 tự đủ nghĩa gộp 3–4 câu cùng bài cùng cấp thành Đúng/Sai, Nối — bài nghèo 59 → 25 (`reskin.ts` › `bundle`)
 - **Đổi vỏ câu Toán** (12/2026): bộ sinh câu Toán tự đổi một phần câu "điền số" sang bảng Đúng/Sai, Nối / Mảnh ghép, Sắp xếp, Chọn 1 (nhiễu lệch 1–2 / 10, không vượt phạm vi, mọi dòng tính lại bằng `relations()`) — câu điền 64,7% → 50,3%, bài nghèo (cấp < 30 câu khác nhau) 59 → 44 — `src/lib/practice/reskin.ts`, `core.ts`

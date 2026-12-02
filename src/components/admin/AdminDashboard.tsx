@@ -40,7 +40,7 @@ export default function AdminDashboard({ i, k, name }: { i: Insights; k: Period;
   const hello = hour < 11 ? 'Chào buổi sáng' : hour < 14 ? 'Chào buổi trưa' : hour < 18 ? 'Chào buổi chiều' : 'Chào buổi tối';
   const tasks = [
     { n: i.tasks.teachers_pending, label: 'giáo viên chờ duyệt', href: '/quan-tri/duyet-giao-vien', icon: <UserCheck size={20} aria-hidden="true" />, cta: 'Duyệt' },
-    { n: i.tasks.lessons_review, label: 'bài chờ duyệt', href: '/quan-tri/noi-dung?tab=duyet', icon: <FileClock size={20} aria-hidden="true" />, cta: 'Xem' },
+    { n: i.tasks.lessons_review, label: 'bài chờ duyệt', href: '/quan-tri/to-chuyen-mon?tab=duyet', icon: <FileClock size={20} aria-hidden="true" />, cta: 'Xem' },
     ...(FEATURES.billing ? [{ n: i.tasks.payments_pending, label: 'thanh toán chờ xác nhận', href: '/quan-tri/thu-phi', icon: <CreditCard size={20} aria-hidden="true" />, cta: 'Xem' }] : []),
   ];
   return (
