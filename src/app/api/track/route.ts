@@ -9,9 +9,19 @@ import { createClient } from '@/lib/supabase/server';
 // mã khách là cookie ngẫu nhiên, máy chủ băm cùng NGÀY trước khi lưu → không lưu IP, không truy ngược được người dùng.
 const COOKIE = 'edk_vid';
 
+/** Chỉ đếm trên bản chạy thật: bỏ máy lập trình (npm run dev), bản xem trước của Vercel (nhánh / PR) và localhost —
+ *  các bản này dùng chung Supabase thật nên trước đây làm lẫn số liệu (vd. trang thử /dev-ph-preview hiện trong Truy cập). */
+function isLiveSite(request: NextRequest): boolean {
+  if (process.env.NODE_ENV !== 'production') return false;
+  const vercel = process.env.VERCEL_ENV;
+  if (vercel && vercel !== 'production') return false;
+  const host = (request.headers.get('host') ?? '').split(':')[0];
+  return !/^(localhost|127\.0\.0\.1|\[::1\])$|\.local$/i.test(host);
+}
+
 export async function POST(request: NextRequest) {
   const ok = new NextResponse(null, { status: 204 });
-  if (!hasSupabaseEnv()) return ok;
+  if (!hasSupabaseEnv() || !isLiveSite(request)) return ok;
 
   let vid = request.cookies.get(COOKIE)?.value ?? '';
   const isNew = !/^[0-9a-f]{32}$/.test(vid);
