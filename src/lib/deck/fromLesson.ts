@@ -803,7 +803,8 @@ function labelOf(title: string, math: boolean): [string, WorkMode] | null {
 }
 /** set: áp bộ chủ đề (nền, khung, màu chữ, font tiêu đề) lên cả bài thay cho cảnh minh hoạ */
 /** clean: phong cách Thanh lịch (giá trị = mã môn, chọn màu nhấn); bỏ qua set */
-export type BuildOpts = { dividers?: boolean; mascot?: string; math?: boolean; set?: SetId; clean?: string; kit?: KitId };
+/** nls (chỉ với kit): trang Nhiệm vụ số — undefined / 0 = tự chọn miền theo bài, 1–6 = miền giáo viên chọn, false = không thêm */
+export type BuildOpts = { dividers?: boolean; mascot?: string; math?: boolean; set?: SetId; clean?: string; kit?: KitId; nls?: number | false };
 
 /** Các trang đã chọn (theo thứ tự hoạt động), lắp bố cục chủ đề: khung nội dung, nhãn ①②③, hình thức làm bài, trang chia hoạt động */
 export function planSlides(plan: LessonPlan, on: Set<string>, scenes: Record<string, SceneKind | ''>, o: BuildOpts = {}): Slide[] {
@@ -836,7 +837,7 @@ export function planSlides(plan: LessonPlan, on: Set<string>, scenes: Record<str
     out.push(s); keys.push(c.key);
   }
   // nền = phong cảnh của cảnh minh hoạ, bỏ hình dán 3D / con vật (cô tự chèn sau trong trình soạn)
-  if (o.kit && plan.info) return kitSlides(out, keys, plan.info, o.kit);
+  if (o.kit && plan.info) return kitSlides(out, keys, plan.info, o.kit, o.nls);
   if (o.clean !== undefined) {
     if (plan.goals?.length) out.splice(plan.cands.some((c) => c.phase === 'bia' && on.has(c.key)) ? 1 : 0, 0, goalSlide(plan.goals, o.clean));
     return tidySlides(out, o.clean);

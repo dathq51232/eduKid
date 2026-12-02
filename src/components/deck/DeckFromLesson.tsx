@@ -12,6 +12,7 @@ import type { ContentLesson } from '@/lib/content/types';
 import { emptyDeck, type Deck, type SceneKind } from '@/lib/deck/types';
 import { THEME_SETS, type SetId } from '@/lib/deck/theme-sets';
 import { KITS, type KitId } from '@/lib/deck/kit';
+import { NLS_DOMAINS } from '@/lib/deck/nang-luc-so';
 import { SCENES_SORTED, pickScene } from '@/lib/deck/scenes';
 import { MASCOTS, PHASES, WARMUPS, buildPlan, buildPlanFromGiaoAn, planSlides, tietOf, type BuildOpts, type Knowledge, type LessonPlan, type MascotId, type PhaseId, type Warmup } from '@/lib/deck/fromLesson';
 import { SUBJECT_NAMES, isAppSubject, isPlan, mondayOf, addDays, viDate, weekdayVi, type LessonPlan as GiaoAn } from '@/lib/plans/generate';
@@ -55,6 +56,7 @@ export default function DeckFromLesson({ classId, grade, busy, made, onCreate, o
   const [mascot, setMascot] = useState<MascotId>('professor');
   const [warmup, setWarmup] = useState<Warmup>('gift');
   const [look, setLook] = useState<Look>('kham-pha'); // bộ nhận diện (mặc định 'kham-pha'); 'thanh-lich' = tinh gọn; '' = cảnh minh hoạ; còn lại: bộ chủ đề
+  const [nls, setNls] = useState<number | false>(0); // trang Nhiệm vụ số (năng lực số): 0 = tự chọn miền, 1–6 = miền, false = không
   const [dividers, setDividers] = useState(false); // mặc định: thanh tiến trình trên mỗi trang thay cho trang chia
   const [eds, setEds] = useState<Record<string, Ed>>({});
   /* kho bài học */
@@ -148,7 +150,7 @@ export default function DeckFromLesson({ classId, grade, busy, made, onCreate, o
   const plan = useMemo(() => (curKey && ed ? planOf(curKey, ed) : null), [curKey, ed, planOf]);
   const setEd = (patch: Partial<Ed>) => { if (curKey && ed) setEds((m) => ({ ...m, [curKey]: { ...ed, ...patch } })); };
 
-  const bopts = (subject: string) => ({ dividers, mascot: MASCOTS.find((m) => m.id === mascot)?.src, math: subject === 'toan', set: THEME_SETS.some((t) => t.id === look) ? look as SetId : undefined, clean: look === 'thanh-lich' ? subject : undefined, kit: KITS.find((k) => k.id === look)?.id });
+  const bopts = (subject: string) => ({ dividers, mascot: MASCOTS.find((m) => m.id === mascot)?.src, math: subject === 'toan', set: THEME_SETS.some((t) => t.id === look) ? look as SetId : undefined, clean: look === 'thanh-lich' ? subject : undefined, kit: KITS.find((k) => k.id === look)?.id, nls });
   const deckFor = (key: string): Deck | null => {
     const e = edOf(key); if (!e) return null;
     const p = planOf(key, e); if (!p) return null;
@@ -272,7 +274,7 @@ export default function DeckFromLesson({ classId, grade, busy, made, onCreate, o
 
         <div className="dfl-plan">
           {!plan || !ed ? (mode === 'kho' || rows?.length ? <div className="dfl-empty"><img src="/brand/milo-professor-sm.webp" alt="" /><p>{mode === 'kho' ? <>Chọn một bài ở cột bên trái,<br />Cú Milo sẽ dựng sẵn kịch bản tiết dạy.</> : <>Bấm vào một tiết trong lịch để xem và chỉnh các trang.</>}</p></div> : null)
-            : <PlanEditor key={curKey!} plan={plan} ed={ed} setEd={setEd} mascot={mascot} setMascot={setMascot} warmup={warmup} setWarmup={setWarmup} dividers={dividers} setDividers={setDividers} theme={look} setTheme={setLook} bo={bopts(curKey!.startsWith('L:') ? lesson?.subject ?? '' : (focus && plans[focus]?.subject) || '')} />}
+            : <PlanEditor key={curKey!} plan={plan} ed={ed} setEd={setEd} mascot={mascot} setMascot={setMascot} warmup={warmup} setWarmup={setWarmup} dividers={dividers} setDividers={setDividers} nls={nls} setNls={setNls} theme={look} setTheme={setLook} bo={bopts(curKey!.startsWith('L:') ? lesson?.subject ?? '' : (focus && plans[focus]?.subject) || '')} />}
           {(mode === 'kho' ? !!plan : rows?.length) ? (
             <div className="dfl-foot">
               {mode === 'kho' || nPicked <= 1
@@ -313,10 +315,10 @@ function divCount(plan: LessonPlan, ed: Ed) {
   return new Set(plan.cands.filter((c) => on.has(c.key) && c.phase !== 'bia').map((c) => c.phase)).size;
 }
 
-function PlanEditor({ plan, ed, setEd, mascot, setMascot, warmup, setWarmup, dividers, setDividers, theme, setTheme, bo }: {
+function PlanEditor({ plan, ed, setEd, mascot, setMascot, warmup, setWarmup, dividers, setDividers, nls, setNls, theme, setTheme, bo }: {
   plan: LessonPlan; ed: Ed; setEd: (p: Partial<Ed>) => void;
   mascot: MascotId; setMascot: (m: MascotId) => void; warmup: Warmup; setWarmup: (w: Warmup) => void;
-  dividers: boolean; setDividers: (v: boolean) => void; theme: Look; setTheme: (v: Look) => void; bo: BuildOpts;
+  dividers: boolean; setDividers: (v: boolean) => void; nls: number | false; setNls: (v: number | false) => void; theme: Look; setTheme: (v: Look) => void; bo: BuildOpts;
 }) {
   const { avail, cnt, removed } = countsOf(plan, ed);
   const onKeys = onKeysOf(plan, ed);
@@ -345,6 +347,13 @@ function PlanEditor({ plan, ed, setEd, mascot, setMascot, warmup, setWarmup, div
         <button type="button" className={theme === '' ? 'is-on' : ''} onClick={() => setTheme('')}>🏞️ Cảnh minh hoạ</button>
         {THEME_SETS.map((t) => <button key={t.id} type="button" title={t.sub} className={theme === t.id ? 'is-on' : ''} onClick={() => setTheme(t.id)}>{t.name}</button>)}
       </span></div>
+      {KITS.some((k) => k.id === theme) && <div className="dfl-opt"><b>Năng lực số</b>
+        <label className="dfl-tiet">Trang “Nhiệm vụ số” <select value={nls === false ? 'off' : String(nls)} onChange={(e) => setNls(e.target.value === 'off' ? false : Number(e.target.value))}>
+          <option value="0">Tự chọn theo bài</option>
+          {NLS_DOMAINS.map((d) => <option key={d.n} value={d.n}>Miền {d.n}: {d.name}</option>)}
+          <option value="off">Không thêm</option>
+        </select></label>
+      </div>}
       <div className="dfl-opt"><b>Bố cục</b>
         <label className="dk-chk"><input type="checkbox" checked={dividers} onChange={(e) => setDividers(e.target.checked)} /> Trang chia hoạt động (chữ to “KHỞI ĐỘNG”, “KHÁM PHÁ”…)</label>
         <label className="dfl-tiet">Tiết <select value={ed.tiet ?? ''} onChange={(e) => setEd({ tiet: e.target.value ? Number(e.target.value) : undefined })}><option value="">—</option>{[1, 2, 3, 4, 5, 6].map((n) => <option key={n} value={n}>{n}</option>)}</select></label>
