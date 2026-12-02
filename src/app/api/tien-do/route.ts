@@ -6,6 +6,7 @@ import { createAdminClient, hasServiceRole } from '@/lib/supabase/admin';
 import { gradeLessonSubmission, type SubmittedAnswer } from '@/lib/progress-server/grade';
 import { rateLimit } from '@/lib/rate-limit';
 import { teacherKeysFor } from '@/lib/bank/for-class-server';
+import { ensureServerExtras } from '@/lib/content/extras-server';
 
 // Lưu kết quả một bài học cho HỌC SINH đang đăng nhập.
 // Máy chủ chấm lại toàn bộ; học sinh không ghi thẳng vào bảng (RLS chặn), chỉ máy chủ ghi bằng service_role.
@@ -22,6 +23,7 @@ export async function POST(request: Request) {
   // "Câu của cô" (mã tq-…): lấy đáp án từ kho của thầy cô lớp em
   const tqIds = Array.isArray(body.answers) ? (body.answers as SubmittedAnswer[]).map((a) => a?.questionId).filter((id): id is string => typeof id === 'string' && id.startsWith('tq-')) : [];
   const teacher = tqIds.length ? await teacherKeysFor(createAdminClient(), viewer.studentId, tqIds) : undefined;
+  await ensureServerExtras(); // câu / chuyên đề quản trị soạn thêm đã xuất bản — thiếu thì bài có câu này không lưu được
   const graded = gradeLessonSubmission(body.lessonId, body.answers as SubmittedAnswer[], teacher);
   if ('error' in graded) return NextResponse.json({ saved: false, reason: graded.error }, { status: 400 });
 

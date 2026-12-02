@@ -17,17 +17,21 @@ export const contentVersion = () => version;
 
 /**
  * Câu / chuyên đề quản trị soạn thêm (đã xuất bản) của một khối: nối câu vào cuối bài có sẵn, thêm bài chuyên đề mới.
- * Gọi một lần cho mỗi khối, SAU registerContent của khối đó.
+ * Gọi SAU registerContent của khối đó. Gọi lại thì THAY phần soạn thêm cũ của khối (máy chủ làm mới định kỳ — extras-server.ts).
  */
-const extrasDone = new Set<number>();
+const extraLessonIds = new Map<number, Set<string>>();
 export function registerExtras(grade: number, lessons: ContentLesson[], questions: Map<string, ContentQuestion[]>) {
-  if (extrasDone.has(grade)) return;
-  extrasDone.add(grade);
-  if (!lessons.length && !questions.size) return;
-  CONTENT_LIVE.push(...lessons.filter((l) => !CONTENT_LIVE.some((x) => x.id === l.id)));
+  // Bỏ chuyên đề soạn thêm lần trước của khối
+  const old = extraLessonIds.get(grade);
+  if (old?.size) for (let i = CONTENT_LIVE.length - 1; i >= 0; i--) if (old.has(CONTENT_LIVE[i].id)) CONTENT_LIVE.splice(i, 1);
+  const added = lessons.filter((l) => !CONTENT_LIVE.some((x) => x.id === l.id));
+  CONTENT_LIVE.push(...added);
+  extraLessonIds.set(grade, new Set(added.map((l) => l.id)));
+  // Câu soạn thêm: luôn dựng lại từ đầu (câu gốc + câu mới), kể cả bài không còn câu soạn thêm
   for (const l of CONTENT_LIVE) {
-    const add = questions.get(l.id);
-    if (add?.length && l.grade === grade) l.questions = [...l.questions.filter((q) => !q.extra), ...add];
+    if (l.grade !== grade) continue;
+    const add = questions.get(l.id) ?? [];
+    if (add.length || l.questions.some((q) => q.extra)) l.questions = [...l.questions.filter((q) => !q.extra), ...add];
   }
   version++;
 }
