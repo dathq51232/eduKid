@@ -19,7 +19,9 @@ create table if not exists public.app_lessons (
   status text not null default 'draft' check (status in ('draft', 'published', 'archived')),
   created_by uuid references auth.users(id) on delete set null default auth.uid(),
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  -- mã bài phải khớp môn + lớp (toan/tv/ta + số lớp) để câu soạn theo mã nằm đúng khối
+  constraint app_lessons_id_matches check (lesson_id like (case subject when 'toan' then 'toan' when 'tieng-viet' then 'tv' else 'ta' end) || grade::text || '-moi-%')
 );
 create index if not exists app_lessons_grade_idx on public.app_lessons (grade, status);
 
@@ -27,8 +29,12 @@ alter table public.app_lessons enable row level security;
 grant select on public.app_lessons to anon, authenticated;
 grant insert, update, delete on public.app_lessons to authenticated;
 
+-- Khách (anon) không có quyền gọi is_system_admin_user() (0064) → policy đọc riêng, chỉ bài đã xuất bản
 drop policy if exists app_lessons_read on public.app_lessons;
-create policy app_lessons_read on public.app_lessons for select to anon, authenticated
+drop policy if exists app_lessons_read_anon on public.app_lessons;
+create policy app_lessons_read_anon on public.app_lessons for select to anon using (status = 'published');
+drop policy if exists app_lessons_read_auth on public.app_lessons;
+create policy app_lessons_read_auth on public.app_lessons for select to authenticated
   using (status = 'published' or public.is_system_admin_user());
 drop policy if exists app_lessons_admin on public.app_lessons;
 create policy app_lessons_admin on public.app_lessons for all to authenticated
