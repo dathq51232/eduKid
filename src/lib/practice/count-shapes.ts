@@ -36,13 +36,22 @@ export function countOf(b: Pick<Built, 'segs' | 'ask' | 'angleAt'>): number {
 // ------------------------------------------------------------------ các họ hình
 
 /** Tam giác ABC, từ đỉnh A kẻ k đoạn thẳng xuống cạnh đáy; thêm `hs` đường song song với đáy */
-export function fan(k: number, hs = 0, ask: Ask = 'triangle', labelled = false): Built {
-  const W = 300, H = 210, A: [number, number] = [W / 2, 0];
+/** Đổi bố cục (không đổi cấu trúc, đáp án vẫn đếm lại từ hình): đỉnh lệch ngang, điểm chia không đều — làm tròn để toạ độ gọn */
+const jitterX = (r: Rng | undefined, k: number, W: number) => {
+  if (!r) return Array.from({ length: k }, (_, i) => (W * (i + 1)) / (k + 1));
+  const cuts = Array.from({ length: k + 1 }, () => r.int(6, 14)); // độ rộng tương đối từng phần đáy
+  const tot = cuts.reduce((a, b) => a + b, 0);
+  let acc = 0;
+  return cuts.slice(0, k).map((c) => { acc += c; return Math.round((W * acc) / tot); });
+};
+
+export function fan(k: number, hs = 0, ask: Ask = 'triangle', labelled = false, r?: Rng): Built {
+  const W = 300, H = 210, A: [number, number] = [r ? r.pick([90, 120, 150, 180, 210]) : W / 2, 0];
   const segs: Seg[] = [[A[0], A[1], 0, H], [A[0], A[1], W, H], [0, H, W, H]];
-  const xs = Array.from({ length: k }, (_, i) => (W * (i + 1)) / (k + 1));
+  const xs = jitterX(r, k, W);
   for (const x of xs) segs.push([A[0], A[1], x, H]);
   const ys = Array.from({ length: hs }, (_, i) => (H * (i + 1)) / (hs + 1));
-  for (const y of ys) { const d = (W / 2) * (y / H); segs.push([W / 2 - d, y, W / 2 + d, y]); }
+  for (const y of ys) segs.push([A[0] - A[0] * (y / H), y, A[0] + (W - A[0]) * (y / H), y]);
   const n = k + 2, L = hs + 1;
   const names = 'BDEGHIK'.slice(0, k + 1).split('');
   const labels: Label[] | undefined = labelled ? [{ x: A[0], y: A[1], t: 'A' }, { x: 0, y: H, t: 'B', dy: 20 }, ...xs.map((x, i) => ({ x, y: H, t: names[i + 1] ?? '', dy: 20 })), { x: W, y: H, t: 'C', dy: 20 }] : undefined;
@@ -59,15 +68,15 @@ export function fan(k: number, hs = 0, ask: Ask = 'triangle', labelled = false):
 }
 
 /** Hình chữ nhật chia thành k + 1 phần bởi k đoạn thẳng đứng */
-export function strip(k: number, ask: 'quad' | 'rectangle'): Built {
+export function strip(k: number, ask: 'quad' | 'rectangle', r?: Rng): Built {
   const W = 300, H = 110;
   const segs: Seg[] = [[0, 0, W, 0], [0, H, W, H], [0, 0, 0, H], [W, 0, W, H]];
-  for (let i = 1; i <= k; i++) segs.push([(W * i) / (k + 1), 0, (W * i) / (k + 1), H]);
+  for (const x of jitterX(r, k, W)) segs.push([x, 0, x, H]);
   const n = k + 1;
   return {
     segs, w: W, h: H, ask, formula: T(n),
     explain: (N) => `Đếm theo nhóm: ${n} hình đơn${n >= 2 ? ', ' + sumList(n).slice(1).map((c, i) => `${c} hình ghép ${i + 2}`).join(', ') : ''}. Tổng: ${sumText(n)} = ${N} ${NOUN[ask]}.`,
-    alt: `Hình chữ nhật được chia bởi ${k} đoạn thẳng đứng thành ${n} phần bằng nhau`,
+    alt: `Hình chữ nhật được chia bởi ${k} đoạn thẳng đứng thành ${n} phần${r ? '' : ' bằng nhau'}`,
   };
 }
 
@@ -163,19 +172,19 @@ const pickK = (r: Rng, l: Level, lo: [number, number], hi: [number, number]) => 
 
 /** Lớp 2: đoạn thẳng, tam giác chung đỉnh, hình tứ giác trong hình chữ nhật chia phần, hình vuông có 2 đường chéo */
 export const G2: Record<'tri' | 'seg' | 'quad' | 'diag', Tpl> = {
-  tri: (r, _c, l) => ask(fan(pickK(r, l, [1, 2], [2, 3])), l, 'T2.TD.04'),
-  seg: (r, _c, l) => ask(fan(pickK(r, l, [1, 1], [1, 2]), 0, 'segment', true), l, 'T2.TD.04'),
-  quad: (r, _c, l) => ask(strip(pickK(r, l, [1, 2], [2, 3]), 'quad'), l, 'T2.TD.04'),
+  tri: (r, _c, l) => ask(fan(pickK(r, l, [1, 3], [2, 3]), 0, 'triangle', false, r), l, 'T2.TD.04'),
+  seg: (r, _c, l) => ask(fan(pickK(r, l, [1, 2], [1, 2]), 0, 'segment', true, r), l, 'T2.TD.04'),
+  quad: (r, _c, l) => ask(strip(pickK(r, l, [1, 3], [2, 3]), 'quad', r), l, 'T2.TD.04'),
   diag: (_r, _c, l) => ask(squareDiag(), l, 'T2.TD.04'),
 };
 /** Lớp 3: hình vuông, hình chữ nhật trong lưới ô; tam giác (chung đỉnh, nối trung điểm, có đường song song) */
 export const G3: Record<'sq' | 'rect' | 'tri' | 'mid' | 'diag' | 'triH', Tpl> = {
   sq: (r, _c, l) => (l >= 5 ? ask(grid(r.int(2, 3), r.int(3, 4), 'square'), l, 'T3.TD.04') : ask(grid(2, r.int(2, 3), 'square'), l, 'T3.TD.04')),
-  rect: (r, _c, l) => (l >= 5 ? ask(grid(2, r.int(2, 3), 'rectangle'), l, 'T3.TD.04') : ask(strip(r.int(2, 3), 'rectangle'), l, 'T3.TD.04')),
-  tri: (r, _c, l) => ask(fan(pickK(r, l, [2, 3], [3, 4])), l, 'T3.TD.04'),
+  rect: (r, _c, l) => (l >= 5 ? ask(grid(2, r.int(2, 3), 'rectangle'), l, 'T3.TD.04') : ask(strip(r.int(2, 3), 'rectangle', r), l, 'T3.TD.04')),
+  tri: (r, _c, l) => ask(fan(pickK(r, l, [2, 3], [3, 4]), 0, 'triangle', false, r), l, 'T3.TD.04'),
   mid: (_r, _c, l) => ask(midTriangle(), l, 'T3.TD.04'),
   diag: (r, _c, l) => ask(r.chance(0.5) ? squareDiag() : rectTwoDiag(), l, 'T3.TD.04'),
-  triH: (r, _c, l) => ask(fan(r.int(1, 2), 1), l, 'T3.TD.04'),
+  triH: (r, _c, l) => ask(fan(r.int(1, 2), 1, 'triangle', false, r), l, 'T3.TD.04'),
 };
 /** Lớp 4: góc chung đỉnh, hình bình hành, hình chữ nhật, tam giác có đường song song */
 export const G4: Record<'angle' | 'para' | 'rect' | 'triH' | 'diagMid', Tpl> = {
