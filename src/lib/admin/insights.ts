@@ -33,7 +33,7 @@ export type Insights = {
   recent_users: RecentUser[];
 };
 
-export type NavCounts = { unread: number; teachers_pending: number; lessons_review: number; payments_pending: number };
+export type NavCounts = { unread: number; teachers_pending: number; lessons_review: number; payments_pending: number; claude_drafts?: number };
 
 export type AdminNotification = {
   id: number; kind: 'new_user' | 'new_students' | 'teacher_application' | 'payment' | 'lesson_review' | 'traffic';
