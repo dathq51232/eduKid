@@ -5,7 +5,7 @@ import { ArrowLeft } from 'lucide-react';
 import LearnHeader from '@/components/LearnHeader';
 import NotConfigured from '@/components/classroom/NotConfigured';
 import GradeReady from '@/components/learn/GradeReady';
-import ExamBuilder from '@/components/exams/ExamBuilder';
+import ExamTabs from '@/components/exams/ExamTabs';
 import { getViewer } from '@/lib/auth/viewer';
 import { classRow, warmClass } from '@/lib/classroom/class-page';
 import '@/styles/dash.css';
@@ -32,7 +32,7 @@ export default async function ExamPage({ params }: { params: Promise<{ id: strin
       <LearnHeader />
       <main className="dash wrap">
         <Link href={`/giao-vien/lop/${id}`} className="dash-back no-print"><ArrowLeft aria-hidden="true" /> Lớp {c.name}</Link>
-        <GradeReady grade={c.grade}><ExamBuilder classId={c.id} className={c.name} grade={c.grade} /></GradeReady>
+        <GradeReady grade={c.grade}><ExamTabs classId={c.id} className={c.name} grade={c.grade} /></GradeReady>
       </main>
     </>
   );

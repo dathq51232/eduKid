@@ -17,6 +17,7 @@ import {
 } from '@/lib/exams/matrix';
 import { answerText, examDocument, printDoc } from '@/lib/exams/word';
 import { periodsFromPpct } from '@/lib/exams/periods';
+import { isSmTitle } from '@/lib/exams/strand-matrix';
 import { answerOf, extractFile, parseText } from '@/lib/bank/parse';
 import { loadKhoi } from '@/lib/plans/lbg-store';
 import type { PpctItem } from '@/lib/plans/lbg';
@@ -103,7 +104,7 @@ export default function ExamBuilder({ classId, className, grade }: { classId: st
   const loadList = useCallback(async () => {
     const { data, error } = await createClient().rpc('teacher_list_exams', { p_class: classId });
     if (error) { if (notReady(error.message)) setMsg({ kind: 'info', text: 'Chưa bật lưu đề: chạy supabase/migrations/0015_exam_papers.sql trên Supabase. Vẫn tạo và tải đề Word được.' }); return; }
-    setSaved((data ?? []) as Saved[]);
+    setSaved(((data ?? []) as Saved[]).filter((s) => !isSmTitle(s.title))); // ma trận theo mạch ở tab riêng
   }, [classId]);
   useEffect(() => { void loadList(); }, [loadList]);
 
@@ -249,7 +250,7 @@ export default function ExamBuilder({ classId, className, grade }: { classId: st
     const { data: rows, error } = await createClient().rpc('teacher_get_exam', { p_exam: id });
     setBusy(false);
     const row = ((rows ?? []) as { id: string; title: string; subject: SubjectCode; exam_code: string; data: Data }[])[0];
-    if (error || !row) return setMsg({ kind: 'error', text: 'Không mở được đề.' });
+    if (error || !row || !row.data?.matrix) return setMsg({ kind: 'error', text: 'Không mở được đề.' });
     const k = row.exam_code.split('-')[0] as ExamKind;
     setExamId(row.id); setTitle(row.title); setSubject(row.subject); setKind(kinds.includes(k) ? k : 'khac');
     setSchool(row.data.school ?? school); setMinutes(row.data.minutes ?? 40); setRange([row.data.fromId, row.data.toId]);
