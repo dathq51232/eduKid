@@ -85,15 +85,18 @@ function signHtml(m: StrandMatrix): string {
     + `<td width="50%" style="text-align:center"><i>${esc(dateLine(m))}</i><br/><b>Người lập</b><br/><br/><br/><b>${esc(h.author)}</b></td></tr></table>`;
 }
 const titleHtml = (lines: string[]) => `<p style="text-align:center"><b>${lines.map(esc).join('<br/>')}</b></p>`;
+/** dòng phạm vi kiến thức (chủ đề / bài trong sách thuộc kì) */
+const scopeLine = (m: StrandMatrix) => (m.scope?.trim() ? `Phạm vi kiến thức: ${m.scope.trim()}` : '');
+const scopeHtml = (m: StrandMatrix) => (scopeLine(m) ? `<p style="text-align:center"><i>${esc(scopeLine(m))}</i></p>` : '');
 
 export function matrixWordHtml(m: StrandMatrix): string {
   const parts = m.papers.map((p) => {
     const g = contentGrid(m, p), nc = gridCols(g), rest = Math.max(1, nc - 4);
     const w = [14, 22, 18, 8, ...Array(rest).fill(38 / rest)];
-    return `<div class="Land">${headHtml(m)}${titleHtml(titleOf(m, 'MA TRẬN NỘI DUNG', p))}${gridHtml(g, w)}${signHtml(m)}</div>`;
+    return `<div class="Land">${headHtml(m)}${titleHtml(titleOf(m, 'MA TRẬN NỘI DUNG', p))}${scopeHtml(m)}${gridHtml(g, w)}${signHtml(m)}</div>`;
   });
   const q = questionGrid(m), qc = gridCols(q), qr = Math.max(1, qc - 2);
-  parts.push(`<div class="Land">${headHtml(m)}${titleHtml(titleOf(m, 'MA TRẬN CÂU HỎI'))}${gridHtml(q, [26, 12, ...Array(qr).fill(62 / qr)])}${signHtml(m)}</div>`);
+  parts.push(`<div class="Land">${headHtml(m)}${titleHtml(titleOf(m, 'MA TRẬN CÂU HỎI'))}${scopeHtml(m)}${gridHtml(q, [26, 12, ...Array(qr).fill(62 / qr)])}${signHtml(m)}</div>`);
   return `<html><head><meta charset="utf-8"/></head><body>${parts.join('')}</body></html>`;
 }
 
@@ -110,6 +113,7 @@ function gridSheet(name: string, m: StrandMatrix, title: string[], g: Grid, cols
   rows.push([]);
   const t0 = rows.length;
   rows.push([{ v: title.join('\n'), s: XS.title }]); merges.push(range(t0, 0, t0, nc - 1));
+  if (scopeLine(m)) { rows.push([{ v: scopeLine(m), s: XS.italic }]); merges.push(range(t0 + 1, 0, t0 + 1, nc - 1)); }
   // lưới
   const top = rows.length;
   const used: boolean[][] = [];
@@ -134,7 +138,7 @@ function gridSheet(name: string, m: StrandMatrix, title: string[], g: Grid, cols
   rows.push([], [], []);
   rows.push([{ v: m.head.principal, s: XS.bold }, ...Array(half - 1).fill(null), { v: m.head.author, s: XS.bold }]);
   for (const r of [sr, sr + 1, sr + 5]) merges.push(range(r, 0, r, half - 1), range(r, half, r, nc - 1));
-  return { name, rows, merges, cols, heights: { [t0]: 54 }, landscape: true, onePage: true, center: true };
+  return { name, rows, merges, cols, heights: { [t0]: 54, ...(scopeLine(m) ? { [t0 + 1]: 32 } : {}) }, landscape: true, onePage: true, center: true };
 }
 
 export function matrixSheets(m: StrandMatrix): XSheet[] {

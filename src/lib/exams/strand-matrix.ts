@@ -12,7 +12,8 @@ export type SmCol = { id: string; name: string };
 /** n: số câu; p: TỔNG điểm của ô (mỗi câu = p / n) */
 export type SmCell = { n: number; p: number };
 /** group: các câu của dòng là câu con của MỘT câu lớn (3a, 3b, 3c) */
-export type SmRow = { id: string; yccd: string; content: string; group?: boolean; cells: Record<string, SmCell> };
+/** codes: mã YCCĐ trong chương trình (src/lib/curriculum) mà dòng kiểm tra */
+export type SmRow = { id: string; yccd: string; content: string; group?: boolean; codes?: string[]; cells: Record<string, SmCell> };
 /** oral: kiểm tra miệng (đọc thành tiếng, nói) — đánh số riêng, không tính vào tỉ lệ mức của phần làm bài viết */
 export type SmStrand = { id: string; name: string; oral?: boolean; rows: SmRow[] };
 /** target: tỉ lệ mức mong muốn (%, theo thứ tự levels) — bỏ trống = không soát */
@@ -21,6 +22,8 @@ export type SmHead = { unit: string; school: string; place: string; date: string
 export type StrandMatrix = {
   v: 1; subject: SmSubject; grade: number; kind: SmKind; year: number;
   levels: SmCol[]; forms: SmCol[]; papers: SmPaper[]; head: SmHead;
+  /** phạm vi kiến thức (chủ đề / bài trong sách thuộc kì) — in dưới tên ma trận */
+  scope?: string;
 };
 
 export const cellKey = (levelId: string, formId: string) => `${levelId}|${formId}`;

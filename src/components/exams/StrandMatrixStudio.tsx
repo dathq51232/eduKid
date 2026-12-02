@@ -2,8 +2,8 @@
 
 // Trình soạn "Ma trận theo mạch" (mẫu nhà trường): giáo viên sửa MỘT bảng gốc — bài kiểm tra, mạch, dòng, ô [mức × hình thức];
 // ma trận câu hỏi, dòng tổng, tỉ lệ, soát lỗi tự tính. Tải Word / Excel đủ 3 bảng; lưu vào đề của lớp (exam_papers).
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, ArrowDown, ArrowUp, CheckCircle2, FileDown, FileSpreadsheet, FolderOpen, Plus, RotateCcw, Save, Trash2, X } from 'lucide-react';
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
+import { AlertTriangle, ArrowDown, ArrowUp, BookOpenCheck, CheckCircle2, FileDown, FileSpreadsheet, FolderOpen, Link2, Plus, RotateCcw, Save, Trash2, X } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { schoolYearOf } from '@/lib/classroom/comments';
 import { downloadHtmlAsDocx } from '@/lib/doc-download';
@@ -12,6 +12,8 @@ import {
   SM_KIND_NAME, SM_SUBJECT_NAME, SM_TITLE_PREFIX, cellKey, cellOf, checkMatrix, fmtNum, isSmTitle, levelRatio, matrixTitle, paperGrid, paperTotal,
   presetMatrix, rowTotal, smId, strandTotal, type SmHead, type SmKind, type SmSubject, type StrandMatrix,
 } from '@/lib/exams/strand-matrix';
+import { curriculumTopics, linkCurriculum, scopeText, unlinkedRows, yccdText } from '@/lib/exams/strand-curriculum';
+import type { SubjectCode } from '@/lib/types';
 import { matrixFile, matrixSheets, matrixWordHtml, questionGrid } from '@/lib/exams/strand-export';
 import '@/styles/mx.css';
 import '@/styles/btn.css';
@@ -31,7 +33,8 @@ function Num({ v, step, onChange, label }: { v: number; step: number; onChange: 
 
 export default function StrandMatrixStudio({ classId, grade }: { classId: string; grade: number }) {
   const year = useMemo(() => schoolYearOf(), []);
-  const [m, setM] = useState<StrandMatrix>(() => presetMatrix('tieng-viet', grade, 'ck1', year));
+  const [m, setM] = useState<StrandMatrix>(() => linkCurriculum(presetMatrix('tieng-viet', grade, 'ck1', year)));
+  const [pick, setPick] = useState<string | null>(null); // dòng đang mở bảng chọn YCCĐ
   const [id, setId] = useState<string | null>(null);
   const [saved, setSaved] = useState<Saved[]>([]);
   const [msg, setMsg] = useState<Msg>(null);
@@ -46,19 +49,37 @@ export default function StrandMatrixStudio({ classId, grade }: { classId: string
   }, []);
   useEffect(() => { try { localStorage.setItem(HEAD_KEY, JSON.stringify(m.head)); } catch { /* bỏ qua */ } }, [m.head]);
 
+  // bài trong sách (phạm vi kiến thức) nằm trong kho bài soạn sẵn — nạp sau, rồi điền phạm vi nếu còn trống
+  const [booksReady, setBooksReady] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void import('@/lib/content').then(() => { if (live) { setBooksReady(true); setM((x) => (x.scope ? x : { ...x, scope: scopeText(x.subject as SubjectCode, x.grade, x.kind) })); } });
+    return () => { live = false; };
+  }, []);
+  const topics = useMemo(() => curriculumTopics(m.subject as SubjectCode, m.grade, m.kind), [m.subject, m.grade, m.kind]);
+
   const loadList = useCallback(async () => {
     const { data, error } = await createClient().rpc('teacher_list_exams', { p_class: classId });
     if (!error) setSaved(((data ?? []) as Saved[]).filter((s) => isSmTitle(s.title)));
   }, [classId]);
   useEffect(() => { void loadList(); }, [loadList]);
 
-  const issues = useMemo(() => checkMatrix(m), [m]);
+  const issues = useMemo(() => [
+    ...checkMatrix(m),
+    ...unlinkedRows(m).map((n) => ({ level: 'warn' as const, text: `“${n}”: ${SM_KIND_NAME[m.kind] || 'kì này'} chương trình lớp ${m.grade} không có yêu cầu cần đạt của dòng này — chọn lại YCCĐ hoặc xoá dòng.` })),
+  ], [m]);
   const qGrid = useMemo(() => questionGrid(m), [m]);
   const errors = issues.filter((i) => i.level === 'error').length;
 
   const applyPreset = (subject = m.subject, kind = m.kind) => {
     if (!window.confirm(`Dùng mẫu ${SM_SUBJECT_NAME[subject]} lớp ${grade}? Bảng hiện tại sẽ được thay.`)) return;
-    setM(presetMatrix(subject, grade, kind, year, m.head)); setId(null);
+    setM(linkCurriculum(presetMatrix(subject, grade, kind, year, m.head))); setId(null);
+  };
+
+  /** đổi kì → YCCĐ, phạm vi theo chương trình của kì mới */
+  const changeKind = (kind: SmKind) => setM((x) => linkCurriculum({ ...x, kind }));
+  const relink = () => {
+    if (window.confirm(`Điền lại yêu cầu cần đạt và phạm vi kiến thức theo chương trình lớp ${m.grade} (${SM_KIND_NAME[m.kind] || 'cả năm'})? Chữ đã sửa ở các dòng khớp chương trình sẽ được thay.`)) setM((x) => linkCurriculum(x));
   };
 
   const save = async () => {
@@ -96,7 +117,7 @@ export default function StrandMatrixStudio({ classId, grade }: { classId: string
     <div className="mx">
       <section className="dash-section mx-bar">
         <label>Môn <select value={m.subject} onChange={(e) => applyPreset(e.target.value as SmSubject)}>{SUBJECTS.map((s) => <option key={s} value={s}>{SM_SUBJECT_NAME[s]}</option>)}</select></label>
-        <label>Kì <select value={m.kind} onChange={(e) => edit((d) => { d.kind = e.target.value as SmKind; })}>{KINDS.map((k) => <option key={k} value={k}>{SM_KIND_NAME[k] || 'Khác'}</option>)}</select></label>
+        <label>Kì <select value={m.kind} onChange={(e) => changeKind(e.target.value as SmKind)}>{KINDS.map((k) => <option key={k} value={k}>{SM_KIND_NAME[k] || 'Khác'}</option>)}</select></label>
         <label>Năm học <input className="mx-year" type="number" value={m.year} onChange={(e) => edit((d) => { d.year = Number(e.target.value) || year; })} />–{m.year + 1}</label>
         <span className="mx-grow" />
         <button type="button" className="btn btn-outline btn-sm" onClick={() => applyPreset()}><RotateCcw aria-hidden="true" /> Dùng mẫu</button>
@@ -105,6 +126,13 @@ export default function StrandMatrixStudio({ classId, grade }: { classId: string
         <button type="button" className="btn btn-primary btn-sm" onClick={() => void save()} disabled={busy}><Save aria-hidden="true" /> {id ? 'Lưu thay đổi' : 'Lưu'}</button>
       </section>
       {msg && <p className={`mx-msg is-${msg.kind}`} role="status">{msg.text}</p>}
+
+      <section className="dash-section mx-scope">
+        <label><b><BookOpenCheck aria-hidden="true" /> Phạm vi kiến thức · chương trình lớp {m.grade}</b>
+          <textarea rows={2} value={m.scope ?? ''} placeholder={booksReady ? 'Chủ đề / bài trong sách thuộc kì kiểm tra' : 'Đang nạp bài trong sách…'} onChange={(e) => edit((d) => { d.scope = e.target.value; })} />
+        </label>
+        <button type="button" className="btn btn-outline btn-sm" onClick={relink}><Link2 aria-hidden="true" /> Nối lại theo chương trình</button>
+      </section>
 
       {saved.length > 0 && (
         <section className="dash-section">
@@ -174,10 +202,16 @@ export default function StrandMatrixStudio({ classId, grade }: { classId: string
                         const rt = rowTotal(m, r);
                         const at = (d: StrandMatrix) => d.papers[pi].strands[si].rows[ri];
                         return (
-                          <tr key={r.id}>
+                          <Fragment key={r.id}>
+                          <tr>
                             <td className="mx-wide">
                               <input value={r.content} placeholder="Nội dung" aria-label="Nội dung" onChange={(e) => edit((d) => { at(d).content = e.target.value; })} />
                               <textarea value={r.yccd} rows={2} placeholder="Yêu cầu cần đạt" aria-label="Yêu cầu cần đạt" onChange={(e) => edit((d) => { at(d).yccd = e.target.value; })} />
+                              {topics.length > 0 && (
+                                <button type="button" className={`mx-link${r.codes?.length ? ' is-on' : ''}`} aria-expanded={pick === r.id} onClick={() => setPick(pick === r.id ? null : r.id)}>
+                                  <BookOpenCheck aria-hidden="true" /> {r.codes?.length ? `${r.codes.length} YCCĐ chương trình` : 'Chọn YCCĐ chương trình'}
+                                </button>
+                              )}
                               <label className="mx-chk"><input type="checkbox" checked={!!r.group} onChange={(e) => edit((d) => { at(d).group = e.target.checked || undefined; })} /> Một câu có ý a, b, c</label>
                             </td>
                             {L.flatMap((l) => F.map((f) => {
@@ -197,6 +231,25 @@ export default function StrandMatrixStudio({ classId, grade }: { classId: string
                               <button type="button" className="mx-icon" aria-label="Xoá dòng" onClick={() => edit((d) => { d.papers[pi].strands[si].rows.splice(ri, 1); })}><Trash2 aria-hidden="true" /></button>
                             </td>
                           </tr>
+                          {pick === r.id && (
+                            <tr className="mx-pickrow"><td colSpan={L.length * F.length + 3}><div className="mx-pick">
+                                  {topics.map((t) => (
+                                    <fieldset key={t.code}><legend>{t.title}</legend>
+                                      {t.outcomes.map((o) => (
+                                        <label key={o.code}><input type="checkbox" checked={!!r.codes?.includes(o.code)} onChange={(e) => edit((d) => {
+                                          const row = at(d), set = new Set(row.codes ?? []);
+                                          if (e.target.checked) set.add(o.code); else set.delete(o.code);
+                                          const os = topics.flatMap((x) => x.outcomes).filter((x) => set.has(x.code));
+                                          row.codes = os.length ? os.map((x) => x.code) : undefined;
+                                          row.yccd = yccdText(os);
+                                        })} /> {o.text}</label>
+                                      ))}
+                                    </fieldset>
+                                  ))}
+                                  <button type="button" className="btn btn-outline btn-sm" onClick={() => setPick(null)}>Xong</button>
+                            </div></td></tr>
+                          )}
+                          </Fragment>
                         );
                       })}
                       <tr><td colSpan={L.length * F.length + 3}>
