@@ -75,6 +75,9 @@ for (const l of CONTENT) {
   const slides = planSlides(p, on, {}, { mascot: MASCOTS[0].src, math: l.subject === 'toan' });
   slides.forEach((s, i) => checkRelayout(s, `${l.id} · trang ${i + 1}`));
   noScene(slides, l.id);
+  // phong cách Thanh lịch (mặc định khi tạo bài thao giảng)
+  planSlides(p, on, {}, { mascot: MASCOTS[0].src, math: l.subject === 'toan', clean: l.subject }).forEach((s, i) => checkSlide(s, `${l.id} · thanh lịch ${i + 1}`));
+  planSlides(p, on, {}, { mascot: MASCOTS[0].src, math: l.subject === 'toan', kit: 'kham-pha' }).forEach((s, i) => checkSlide(s, `${l.id} · khám phá ${i + 1}`));
   decks++; pages += slides.length;
   dividers += slides.filter((s) => s.els.some((e) => e.role === 'divider') && s.els.filter(isRead).length <= 2).length;
 }
