@@ -8,6 +8,7 @@ import { useRouter } from 'next/navigation';
 import { Check, Copy, ExternalLink, FilePlus2, ImagePlus, Save, Share2, Sparkles, Trash2, X } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { CH, CHANNELS, TEMPLATES, autoVariants, slug, withUtm, type Channel } from '@/lib/social/compose';
+import { ON_THI_HK1, type CampaignPost } from '@/lib/social/on-thi-hk1';
 import '@/styles/adm.css';
 import '@/styles/mk.css';
 import '@/styles/btn.css';
@@ -65,6 +66,13 @@ export default function MarketingStudio({ posts, report }: { posts: MPost[]; rep
     if ((body.trim() || hasV) && !window.confirm('Thay nội dung đang soạn bằng mẫu này?')) return;
     setTitle(t.title); setBody(t.body); setHashtags(t.hashtags); setV(EMPTY); setMediaTip(t.media ?? '');
     if (!campEdited) setCampaign('');
+  };
+  // Bộ bài chiến dịch: điền luôn mã chiến dịch + link (UTM tự gắn theo kênh khi tạo bản)
+  const applyCampaign = (p: CampaignPost) => {
+    if ((body.trim() || hasV) && !window.confirm('Thay nội dung đang soạn bằng bài này?')) return;
+    setId(null); setPosted({});
+    setTitle(p.title); setBody(p.body); setHashtags(p.hashtags || 'EduChainKids'); setV(EMPTY); setMediaTip(p.media ?? '');
+    setCampaign(p.campaign); setCampEdited(true); setLink(origin ? `${origin}${p.path}` : '');
   };
   const generate = () => {
     if (!body.trim()) { flash(false, 'Nhập nội dung gốc trước.'); return; }
@@ -134,6 +142,15 @@ export default function MarketingStudio({ posts, report }: { posts: MPost[]; rep
             {TEMPLATES.map((t) => <button key={t.id} type="button" onClick={() => applyTemplate(t)}>{t.label}</button>)}
           </div>
         </div>
+        <details className="mk-camp">
+          <summary>📚 Bộ bài chiến dịch: Ôn thi cuối HK1 miễn phí ({ON_THI_HK1.length} bài, theo ngày đăng)</summary>
+          <p className="adm-muted">Bấm một bài → nội dung, mã chiến dịch, link được điền sẵn; kịch bản video / ảnh nên kèm hiện ở dưới. Bấm <b>Tạo 3 bản</b> rồi tự đăng.</p>
+          <div className="mk-tpl" role="group" aria-label="Bộ bài Ôn thi HK1">
+            {[...ON_THI_HK1].sort((a, b) => a.day - b.day).map((p) => (
+              <button key={p.id} type="button" onClick={() => applyCampaign(p)} title={`${p.who} · ${p.kind}`}>Ngày {p.day} · {p.label}</button>
+            ))}
+          </div>
+        </details>
         <div className="mk-fields">
           <label>Tiêu đề <small>(để quản lý, không đăng)</small>
             <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={160} placeholder="VD: Giới thiệu app tháng 11" />
@@ -160,7 +177,7 @@ export default function MarketingStudio({ posts, report }: { posts: MPost[]; rep
                 <label className="mk-consent"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} /> Ảnh / video có học sinh đã được phụ huynh đồng ý cho đăng (hoặc không có học sinh)</label>
               </>
             )}
-            {mediaTip && <p className="mk-tip"><ImagePlus aria-hidden="true" /> <span><b>Ảnh / video nên kèm:</b> {mediaTip}</span></p>}
+            {mediaTip && <p className="mk-tip"><ImagePlus aria-hidden="true" /> <span><b>Ảnh / kịch bản video:</b> {mediaTip}</span></p>}
             <small className="adm-muted">Tệp chỉ nằm trên máy này để chia sẻ (điện thoại: chọn app Zalo / TikTok / Facebook), không tải lên máy chủ.</small>
           </div>
         </div>
