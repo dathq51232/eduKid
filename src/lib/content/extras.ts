@@ -42,6 +42,20 @@ export function topicLesson(t: AppTopicRow, questions: ContentQuestion[]): Conte
   };
 }
 
+export type Extras = { lessons: ContentLesson[]; questions: Map<string, ContentQuestion[]> };
+
+/**
+ * Dựng câu / chuyên đề soạn thêm từ các dòng ĐÃ XUẤT BẢN của MỘT khối, câu theo thứ tự created_at.
+ * Dùng chung cho trình duyệt (fetchExtras) và máy chủ (extras-server.ts) để mã câu (<bài>-q<n>) ở hai nơi trùng nhau khi chấm.
+ */
+export function buildExtras(qRows: AppQuestionRow[], tRows: AppTopicRow[]): Extras {
+  const map = new Map<string, ContentQuestion[]>();
+  for (const r of qRows) map.set(r.lesson_id, [...(map.get(r.lesson_id) ?? []), toContentQuestion(r)]);
+  const lessons = tRows.map((t) => topicLesson(t, map.get(topicLessonId(t.grade, t.slug)) ?? [])).filter((l) => l.questions.length > 0);
+  for (const l of lessons) map.delete(l.id);
+  return { lessons, questions: map };
+}
+
 /** Đọc phần đã xuất bản của khối (trình duyệt, khoá công khai). Lỗi / chậm quá 4 giây → rỗng. */
 export async function fetchExtras(grade: number): Promise<{ lessons: ContentLesson[]; questions: Map<string, ContentQuestion[]> }> {
   const empty = { lessons: [], questions: new Map<string, ContentQuestion[]>() };
@@ -59,12 +73,7 @@ export async function fetchExtras(grade: number): Promise<{ lessons: ContentLess
     ]);
     if (!res) return empty;
     const [qs, ts] = res;
-    const map = new Map<string, ContentQuestion[]>();
-    for (const r of (qs.data ?? []) as AppQuestionRow[]) map.set(r.lesson_id, [...(map.get(r.lesson_id) ?? []), toContentQuestion(r)]);
-    const lessons = ((ts.data ?? []) as AppTopicRow[]).map((t) => topicLesson(t, map.get(topicLessonId(t.grade, t.slug)) ?? []))
-      .filter((l) => l.questions.length > 0);
-    for (const l of lessons) map.delete(l.id);
-    return { lessons, questions: map };
+    return buildExtras((qs.data ?? []) as AppQuestionRow[], (ts.data ?? []) as AppTopicRow[]);
   } catch {
     return empty;
   }
