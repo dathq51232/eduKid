@@ -11,6 +11,7 @@ import { createClient } from '@/lib/supabase/client';
 import type { ContentLesson } from '@/lib/content/types';
 import { emptyDeck, type Deck, type SceneKind } from '@/lib/deck/types';
 import { THEME_SETS, type SetId } from '@/lib/deck/theme-sets';
+import { KITS, type KitId } from '@/lib/deck/kit';
 import { SCENES_SORTED, pickScene } from '@/lib/deck/scenes';
 import { MASCOTS, PHASES, WARMUPS, buildPlan, buildPlanFromGiaoAn, planSlides, tietOf, type BuildOpts, type Knowledge, type LessonPlan, type MascotId, type PhaseId, type Warmup } from '@/lib/deck/fromLesson';
 import { SUBJECT_NAMES, isAppSubject, isPlan, mondayOf, addDays, viDate, weekdayVi, type LessonPlan as GiaoAn } from '@/lib/plans/generate';
@@ -21,6 +22,8 @@ import '@/styles/btn.css';
 import '@/styles/dh.css';
 import { knowledgeView } from '@/lib/knowledge-view';
 
+/** phong cách bài giảng */
+type Look = SetId | '' | 'thanh-lich' | KitId;
 type Bank = { lessons: ContentLesson[]; byId: Map<string, ContentLesson>; know: (id: string) => Knowledge };
 type PlanRow = { id: string; subject: string; grade: number; title: string; teach_date: string | null; period: number | null };
 /** chỉnh sửa riêng của từng nguồn (bài trong kho / tiết trong lịch) */
@@ -51,7 +54,7 @@ export default function DeckFromLesson({ classId, grade, busy, made, onCreate, o
   const [mode, setMode] = useState<'lich' | 'kho'>('lich');
   const [mascot, setMascot] = useState<MascotId>('professor');
   const [warmup, setWarmup] = useState<Warmup>('gift');
-  const [look, setLook] = useState<SetId | ''>(''); // '' = cảnh minh hoạ; còn lại: bộ chủ đề
+  const [look, setLook] = useState<Look>('kham-pha'); // bộ nhận diện (mặc định 'kham-pha'); 'thanh-lich' = tinh gọn; '' = cảnh minh hoạ; còn lại: bộ chủ đề
   const [dividers, setDividers] = useState(false); // mặc định: thanh tiến trình trên mỗi trang thay cho trang chia
   const [eds, setEds] = useState<Record<string, Ed>>({});
   /* kho bài học */
@@ -145,7 +148,7 @@ export default function DeckFromLesson({ classId, grade, busy, made, onCreate, o
   const plan = useMemo(() => (curKey && ed ? planOf(curKey, ed) : null), [curKey, ed, planOf]);
   const setEd = (patch: Partial<Ed>) => { if (curKey && ed) setEds((m) => ({ ...m, [curKey]: { ...ed, ...patch } })); };
 
-  const bopts = (subject: string) => ({ dividers, mascot: MASCOTS.find((m) => m.id === mascot)?.src, math: subject === 'toan', set: look || undefined });
+  const bopts = (subject: string) => ({ dividers, mascot: MASCOTS.find((m) => m.id === mascot)?.src, math: subject === 'toan', set: THEME_SETS.some((t) => t.id === look) ? look as SetId : undefined, clean: look === 'thanh-lich' ? subject : undefined, kit: KITS.find((k) => k.id === look)?.id });
   const deckFor = (key: string): Deck | null => {
     const e = edOf(key); if (!e) return null;
     const p = planOf(key, e); if (!p) return null;
@@ -313,7 +316,7 @@ function divCount(plan: LessonPlan, ed: Ed) {
 function PlanEditor({ plan, ed, setEd, mascot, setMascot, warmup, setWarmup, dividers, setDividers, theme, setTheme, bo }: {
   plan: LessonPlan; ed: Ed; setEd: (p: Partial<Ed>) => void;
   mascot: MascotId; setMascot: (m: MascotId) => void; warmup: Warmup; setWarmup: (w: Warmup) => void;
-  dividers: boolean; setDividers: (v: boolean) => void; theme: SetId | ''; setTheme: (v: SetId | '') => void; bo: BuildOpts;
+  dividers: boolean; setDividers: (v: boolean) => void; theme: Look; setTheme: (v: Look) => void; bo: BuildOpts;
 }) {
   const { avail, cnt, removed } = countsOf(plan, ed);
   const onKeys = onKeysOf(plan, ed);
@@ -337,6 +340,8 @@ function PlanEditor({ plan, ed, setEd, mascot, setMascot, warmup, setWarmup, div
       <div className="dfl-opt"><b>Khởi động</b><span className="dk-seg">{WARMUPS.map((w) => <button key={w.id} type="button" className={warmup === w.id ? 'is-on' : ''} onClick={() => setWarmup(w.id)}>{w.icon} {w.label}</button>)}</span></div>
       <div className="dfl-opt"><b>Cảnh nền</b><span className="dfl-scenes">{SCENES_SORTED.map((s) => <button key={s.id} type="button" className={ed.scene === s.id ? 'is-on' : ''} onClick={() => setEd({ scene: s.id })}><i>{s.icon}</i>{s.label}{ed.autoScene === s.id ? ' ✨' : ''}</button>)}</span></div>
       <div className="dfl-opt"><b>Phong cách</b><span className="dk-seg dfl-looks">
+        {KITS.map((k) => <button key={k.id} type="button" title={k.sub} className={theme === k.id ? 'is-on' : ''} onClick={() => setTheme(k.id)}>🌾 {k.name}</button>)}
+        <button type="button" title="Nền giấy, một màu nhấn, chữ rõ, hiệu ứng nhẹ — hợp thao giảng" className={theme === 'thanh-lich' ? 'is-on' : ''} onClick={() => setTheme('thanh-lich')}>✨ Thanh lịch</button>
         <button type="button" className={theme === '' ? 'is-on' : ''} onClick={() => setTheme('')}>🏞️ Cảnh minh hoạ</button>
         {THEME_SETS.map((t) => <button key={t.id} type="button" title={t.sub} className={theme === t.id ? 'is-on' : ''} onClick={() => setTheme(t.id)}>{t.name}</button>)}
       </span></div>

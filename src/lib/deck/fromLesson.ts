@@ -8,6 +8,8 @@ import type { ContentLesson, ContentQuestion } from '@/lib/content/types';
 import type { LessonPlan as GiaoAn } from '@/lib/plans/generate';
 import { SUBJECT_NAMES } from '@/lib/plans/generate';
 import { accentOf, inkOf } from './scenes';
+import { goalSlide, goalsFrom, tidySlides } from './tidy';
+import { kitSlides, type KitId, type KitInfo } from './kit';
 import { f3dSrc as ST } from './f3d-catalog';
 import { PHOTO_SRC, animDur, uid, type Anim, type El, type SceneKind, type SceneVariant, type Slide, type TextEl } from './types';
 
@@ -40,7 +42,8 @@ export const WARMUPS: { id: Warmup; label: string; icon: string }[] = [
 
 export type GenOpts = { mascot: MascotId; warmup: Warmup; scene: SceneKind; seed: number; /** tiết thứ mấy của bài (ghi trên trang bìa) */ tiet?: number };
 export type Cand = { key: string; phase: PhaseId; title: string; slide: Slide };
-export type LessonPlan = { cands: Cand[]; defaults: Record<PhaseId, number> };
+/** goals: mục tiêu tiết học (trang "Hôm nay em sẽ…" của phong cách Thanh lịch) */
+export type LessonPlan = { cands: Cand[]; defaults: Record<PhaseId, number>; goals?: string[]; info?: KitInfo };
 export type Knowledge = { points: string[]; example?: string } | null | undefined;
 
 const SUBJ: Record<string, string> = { toan: 'Toán', 'tieng-viet': 'Tiếng Việt', 'tieng-anh': 'Tiếng Anh' };
@@ -588,7 +591,9 @@ export function buildPlan(lesson: ContentLesson, know: Knowledge, o: GenOpts, ga
   add('cc', 'board', 'Bảng thi đua tổ (điểm tuần của các tổ)', boardPage(sc));
 
   if (ga) addPlanNotes(cands, ga);
-  return finish(cands);
+  const goals = goalsFrom([ga?.goals.knowledge, ...(know?.points ?? [])], Tp);
+  const info: KitInfo = { title: lesson.title, sub: `${subj} ${lesson.grade}`, tiet: o.tiet, subject: lesson.subject, points: know?.points ?? [], example: know?.example, goals };
+  return { ...finish(cands), goals, info };
 }
 
 /** Ghép hoạt động của giáo án (GV / HS) vào ghi chú của cô ở các trang cùng hoạt động */
@@ -744,6 +749,8 @@ export function buildPlanFromGiaoAn(ga: GiaoAn, o: GenOpts): LessonPlan {
   P.cands = [...P.cands.filter((c) => !c.key.includes(':sort-') && c.key !== 'kd:situ1'), ...P.cands.filter((c) => c.key.includes(':sort-') || c.key === 'kd:situ1')];
   P.cands = PHASES.flatMap((p) => P.cands.filter((c) => c.phase === p.id));
   for (const p of PHASES) P.defaults[p.id] = Math.min(P.defaults[p.id], P.cands.filter((c) => c.phase === p.id && !c.key.includes(':sort-')).length);
+  P.goals = goalsFrom([ga.goals.knowledge], Tp);
+  P.info = { title: ga.title.replace(/\s*\(tiết\s*\d+\)/i, ''), sub: `${subj} ${ga.grade}`, tiet: o.tiet ?? tietOf(ga.title), subject: ga.subject, points: [], goals: P.goals };
   return P;
 }
 
@@ -795,18 +802,19 @@ function labelOf(title: string, math: boolean): [string, WorkMode] | null {
   return null;
 }
 /** set: áp bộ chủ đề (nền, khung, màu chữ, font tiêu đề) lên cả bài thay cho cảnh minh hoạ */
-export type BuildOpts = { dividers?: boolean; mascot?: string; math?: boolean; set?: SetId };
+/** clean: phong cách Thanh lịch (giá trị = mã môn, chọn màu nhấn); bỏ qua set */
+export type BuildOpts = { dividers?: boolean; mascot?: string; math?: boolean; set?: SetId; clean?: string; kit?: KitId };
 
 /** Các trang đã chọn (theo thứ tự hoạt động), lắp bố cục chủ đề: khung nội dung, nhãn ①②③, hình thức làm bài, trang chia hoạt động */
 export function planSlides(plan: LessonPlan, on: Set<string>, scenes: Record<string, SceneKind | ''>, o: BuildOpts = {}): Slide[] {
-  const out: Slide[] = []; let n = 0; let lastPhase: PhaseId | null = null;
+  const out: Slide[] = []; const keys: (string | undefined)[] = []; let n = 0; let lastPhase: PhaseId | null = null;
   for (const c of plan.cands) {
     if (!on.has(c.key)) continue;
     const sc = scenes[c.key] === undefined ? c.slide.scene : (scenes[c.key] || undefined);
     const ac = accentOf(sc);
     if (o.dividers && c.phase !== 'bia' && c.phase !== lastPhase) {
       const ph = PHASES.find((p) => p.id === c.phase)!;
-      out.push(dividerSlide(c.phase === 'cc' ? 'Củng cố' : ph.label, sc, o.mascot, ph.time));
+      out.push(dividerSlide(c.phase === 'cc' ? 'Củng cố' : ph.label, sc, o.mascot, ph.time)); keys.push(undefined);
     }
     lastPhase = c.phase;
     const s: Slide = { ...c.slide, scene: sc, els: [...c.slide.els], anims: [...c.slide.anims] };
@@ -825,9 +833,14 @@ export function planSlides(plan: LessonPlan, on: Set<string>, scenes: Record<str
     // trang nội dung không đặt góc máy riêng → nền dịu (cảnh đầy đủ chỉ ở bìa, trang chia, tình huống)
     if (sc && !s.sceneVariant && c.phase !== 'bia') s.sceneVariant = 'bottom'; // phong cảnh ở đáy trang, chữ ở phần trời thoáng
     if (c.phase !== 'bia') s.els.push(...progressEls(c.phase));
-    out.push(s);
+    out.push(s); keys.push(c.key);
   }
   // nền = phong cảnh của cảnh minh hoạ, bỏ hình dán 3D / con vật (cô tự chèn sau trong trình soạn)
+  if (o.kit && plan.info) return kitSlides(out, keys, plan.info, o.kit);
+  if (o.clean !== undefined) {
+    if (plan.goals?.length) out.splice(plan.cands.some((c) => c.phase === 'bia' && on.has(c.key)) ? 1 : 0, 0, goalSlide(plan.goals, o.clean));
+    return tidySlides(out, o.clean);
+  }
   const pat = out.map(bareScene);
   return o.set ? applySet(pat, o.set) : pat;
 }
