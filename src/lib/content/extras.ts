@@ -19,6 +19,20 @@ export type AppTopicRow = {
   status: 'draft' | 'published' | 'archived'; created_at: string; updated_at: string;
 };
 
+export type AppLessonRow = {
+  id: string; lesson_id: string; subject: SubjectCode; grade: number; semester: number; book: string; ref: string; title: string;
+  description: string; topic_code: string; after_lesson: string | null; status: 'draft' | 'published' | 'archived'; created_at: string; updated_at: string;
+};
+
+/** Học sinh chỉ thấy bài / chuyên đề mới khi có ≥ 8 câu đã xuất bản phủ đủ L1–L5 */
+export const READY_MIN = 8;
+export function isReady(qs: { level: number }[]): boolean {
+  return qs.length >= READY_MIN && [1, 2, 3, 4, 5].every((l) => qs.some((q) => q.level === l));
+}
+const DEFAULT_BOOK: Record<SubjectCode, string> = { toan: 'Kết nối tri thức', 'tieng-viet': 'Kết nối tri thức', 'tieng-anh': 'Global Success' };
+/** Mã bài mới theo sách: <toan|tv|ta><lớp>-moi-<slug> */
+export const newLessonId = (subject: SubjectCode, grade: number, slug: string) => `${subject === 'toan' ? 'toan' : subject === 'tieng-viet' ? 'tv' : 'ta'}${grade}-moi-${slug}`;
+
 /** Mã bài của chuyên đề quản trị tạo: nc<lớp>-x-<slug> (vẫn khớp /^nc[1-5]-/ nên dùng 3 mức Khởi động / Nâng cao / Đỉnh cao) */
 export const topicLessonId = (grade: number, slug: string) => advId(grade, `x-${slug}`);
 const LETTER: Record<SubjectCode, string> = { toan: 'T', 'tieng-viet': 'V', 'tieng-anh': 'A' };
@@ -46,22 +60,35 @@ export function topicLesson(t: AppTopicRow, questions: ContentQuestion[]): Conte
   };
 }
 
-export type Extras = { lessons: ContentLesson[]; questions: Map<string, ContentQuestion[]> };
+export type Extras = { lessons: ContentLesson[]; questions: Map<string, ContentQuestion[]>; after?: Map<string, string> };
+
+function bookLesson(r: AppLessonRow, questions: ContentQuestion[]): ContentLesson {
+  return {
+    id: r.lesson_id, subject: r.subject, grade: r.grade as ContentLesson['grade'], semester: r.semester === 2 ? 2 : 1, book: r.book || DEFAULT_BOOK[r.subject],
+    ref: r.ref || 'Bài mới', unit: { code: r.topic_code || 'MOI', title: r.title }, topicCode: r.topic_code, title: r.title,
+    description: r.description, scope: scopeOf(r.subject, r.grade), kind: 'book', questions,
+  };
+}
 
 /**
  * Dựng câu / chuyên đề soạn thêm từ các dòng ĐÃ XUẤT BẢN của MỘT khối, câu theo thứ tự created_at.
  * Dùng chung cho trình duyệt (fetchExtras) và máy chủ (extras-server.ts) để mã câu (<bài>-q<n>) ở hai nơi trùng nhau khi chấm.
  */
-export function buildExtras(qRows: AppQuestionRow[], tRows: AppTopicRow[]): Extras {
+export function buildExtras(qRows: AppQuestionRow[], tRows: AppTopicRow[], lRows: AppLessonRow[] = []): Extras {
   const map = new Map<string, ContentQuestion[]>();
   for (const r of qRows) map.set(r.lesson_id, [...(map.get(r.lesson_id) ?? []), toContentQuestion(r)]);
-  const lessons = tRows.map((t) => topicLesson(t, map.get(topicLessonId(t.grade, t.slug)) ?? [])).filter((l) => l.questions.length > 0);
-  for (const l of lessons) map.delete(l.id);
-  return { lessons, questions: map };
+  // Chuyên đề mới + bài mới theo sách: chỉ hiện khi đủ câu L1–L5 (isReady)
+  const topics = tRows.map((t) => topicLesson(t, map.get(topicLessonId(t.grade, t.slug)) ?? [])).filter((l) => isReady(l.questions));
+  const books = lRows.map((r) => bookLesson(r, map.get(r.lesson_id) ?? [])).filter((l) => isReady(l.questions));
+  const after = new Map(lRows.filter((r) => r.after_lesson).map((r) => [r.lesson_id, r.after_lesson as string]));
+  // câu của bài / chuyên đề mới (kể cả chưa đủ điều kiện) không nối vào bài nào khác
+  for (const t of tRows) map.delete(topicLessonId(t.grade, t.slug));
+  for (const r of lRows) map.delete(r.lesson_id);
+  return { lessons: [...topics, ...books], questions: map, after };
 }
 
 /** Đọc phần đã xuất bản của khối (trình duyệt, khoá công khai). Lỗi / chậm quá 4 giây → rỗng. */
-export async function fetchExtras(grade: number): Promise<{ lessons: ContentLesson[]; questions: Map<string, ContentQuestion[]> }> {
+export async function fetchExtras(grade: number): Promise<Extras> {
   const empty = { lessons: [], questions: new Map<string, ContentQuestion[]>() };
   if (typeof window === 'undefined') return empty;
   try {
@@ -72,12 +99,13 @@ export async function fetchExtras(grade: number): Promise<{ lessons: ContentLess
       Promise.all([
         sb.from('app_questions').select('*').eq('grade', grade).eq('status', 'published').order('created_at').limit(5000),
         sb.from('app_topics').select('*').eq('grade', grade).eq('status', 'published').order('created_at'),
+        sb.from('app_lessons').select('*').eq('grade', grade).eq('status', 'published').order('created_at'),
       ]),
       timeout,
     ]);
     if (!res) return empty;
-    const [qs, ts] = res;
-    return buildExtras((qs.data ?? []) as AppQuestionRow[], (ts.data ?? []) as AppTopicRow[]);
+    const [qs, ts, ls] = res;
+    return buildExtras((qs.data ?? []) as AppQuestionRow[], (ts.data ?? []) as AppTopicRow[], (ls.error ? [] : ls.data ?? []) as AppLessonRow[]);
   } catch {
     return empty;
   }

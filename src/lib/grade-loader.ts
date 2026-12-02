@@ -16,7 +16,7 @@ async function load(g: number) {
   // Câu / chuyên đề quản trị soạn thêm (đã xuất bản) — lỗi mạng thì bỏ qua
   const { fetchExtras } = await import('./content/extras');
   const x = await fetchExtras(g);
-  registerExtras(g, x.lessons, x.questions);
+  registerExtras(g, x.lessons, x.questions, x.after);
 }
 
 /** Đảm bảo đã nạp khối g (gọi nhiều lần không sao) */

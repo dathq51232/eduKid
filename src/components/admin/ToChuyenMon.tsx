@@ -8,7 +8,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Bot, Calculator, Database, Languages, PenLine, Wand2 } from 'lucide-react';
+import { BookPlus, Bot, Calculator, Database, Languages, PenLine, Wand2 } from 'lucide-react';
 import { loadGrade } from '@/lib/grade-loader';
 import { CONTENT_LIVE } from '@/lib/content/store';
 import { generatorFor } from '@/lib/sets';
@@ -17,6 +17,7 @@ import NoiDungHoc, { type NoiDungTab } from './NoiDungHoc';
 import SoanCau from './SoanCau';
 import KhoDuKien from './KhoDuKien';
 import PhanBienDuLieu from './PhanBienDuLieu';
+import BaiMoi from './BaiMoi';
 import { useAdminUser } from './AdminContext';
 import '@/styles/adm.css';
 import '@/styles/nd.css';
@@ -31,7 +32,8 @@ const TABS = [
   { k: 'soan', label: 'Soạn mới' }, { k: 'duyet', label: 'Chờ duyệt' }, { k: 'phan-bien', label: 'Phản biện dữ liệu' }, { k: 'de', label: 'Đề định kỳ' },
 ] as const;
 type Tab = (typeof TABS)[number]['k'];
-type Mode = 'ma-tran' | 'du-kien';
+type Mode = 'ma-tran' | 'du-kien' | 'bai-moi';
+const MODES: Mode[] = ['ma-tran', 'du-kien', 'bai-moi'];
 
 export default function ToChuyenMon() {
   const me = useAdminUser();
@@ -39,9 +41,9 @@ export default function ToChuyenMon() {
   const params = useSearchParams();
   const mon = (TO.some((t) => t.code === params.get('mon')) ? params.get('mon') : 'toan') as SubjectCode;
   const tab = (TABS.some((t) => t.k === params.get('tab')) ? params.get('tab') : 'tong-quan') as Tab;
-  const [mode, setMode] = useState<Mode>(params.get('cach') === 'du-kien' ? 'du-kien' : 'ma-tran');
+  const [mode, setMode] = useState<Mode>(MODES.includes(params.get('cach') as Mode) ? (params.get('cach') as Mode) : 'ma-tran');
   const cach = params.get('cach');
-  useEffect(() => { if (cach === 'du-kien') setMode('du-kien'); }, [cach]); // bấm "Vá bài này" khi đang ở trang
+  useEffect(() => { if (MODES.includes(cach as Mode)) setMode(cach as Mode); }, [cach]); // bấm "Vá bài này" khi đang ở trang
   const bai = params.get('bai') ?? undefined;
   const cap = Number(params.get('cap')) || undefined;
   const go = (m: SubjectCode, t: Tab) => router.replace(`/quan-tri/to-chuyen-mon?mon=${m}&tab=${t}`, { scroll: false });
@@ -77,14 +79,19 @@ export default function ToChuyenMon() {
         <div className="nd-mode">
           <button type="button" className={`adm-btn${mode === 'ma-tran' ? ' is-primary' : ''}`} onClick={() => setMode('ma-tran')}><Wand2 size={16} aria-hidden="true" /> Soạn theo ma trận</button>
           <button type="button" className={`adm-btn${mode === 'du-kien' ? ' is-primary' : ''}`} onClick={() => setMode('du-kien')}><Database size={16} aria-hidden="true" /> Nhập nhanh dữ kiện</button>
+          <button type="button" className={`adm-btn${mode === 'bai-moi' ? ' is-primary' : ''}`} onClick={() => setMode('bai-moi')}><BookPlus size={16} aria-hidden="true" /> Bài / chuyên đề mới</button>
           <Link className="adm-btn" href="/quan-tri/tro-ly-claude"><Bot size={16} aria-hidden="true" /> Giao Claude soạn nháp</Link>
         </div>
         <p className="adm-muted nd-hint">
           {mode === 'ma-tran'
-            ? 'Soạn theo ma trận dạng × cấp L1–L5 cho một bài: tạo mẫu đề bài, nạp file kết quả, máy kiểm từng câu, lưu nháp / xuất bản.'
-            : 'Dữ kiện “câu hỏi | đáp án | sai 1 | sai 2” cho bài còn ít câu: đã duyệt thì được nạp vào app mỗi Chủ nhật và bộ sinh câu tự ghép thành nhiều đề.'}
+            ? 'Soạn theo ma trận dạng × cấp L1–L5 cho một bài: tạo mẫu đề bài, nạp file kết quả, máy kiểm từng câu, gắn hình, lưu nháp / xuất bản.'
+            : mode === 'du-kien'
+              ? 'Dữ kiện “câu hỏi | đáp án | sai 1 | sai 2” cho bài còn ít câu: đã duyệt thì được nạp vào app mỗi Chủ nhật và bộ sinh câu tự ghép thành nhiều đề.'
+              : 'Khai báo bài theo sách mà app chưa có, theo dõi độ đủ câu L1–L5 của bài mới và chuyên đề mới, xuất bản khi đủ.'}
         </p>
-        {mode === 'ma-tran' ? <SoanCau key={mon} /> : <KhoDuKien key={`${mon}-${bai ?? ''}-${cap ?? ''}`} embedSubject={mon} initLesson={bai} initLevel={cap} />}
+        {mode === 'ma-tran' && <SoanCau key={`${mon}-${bai ?? ''}`} />}
+        {mode === 'du-kien' && <KhoDuKien key={`${mon}-${bai ?? ''}-${cap ?? ''}`} embedSubject={mon} initLesson={bai} initLevel={cap} />}
+        {mode === 'bai-moi' && <BaiMoi key={mon} subject={mon} />}
       </>}
 
       {tab === 'phan-bien' && <PhanBienDuLieu key={mon} subject={mon} />}
