@@ -26,6 +26,7 @@ export default function HocIndex() {
         <header className="hl-head">
           <h1>Thư viện bài học lớp 1–5</h1>
           <p>{total} bài theo đúng trình tự sách: Toán, Tiếng Việt (Kết nối tri thức), Tiếng Anh (Global Success). Mỗi bài có kiến thức cần nhớ, câu hỏi mẫu có lời giải và bài luyện tập cùng Milo.</p>
+          <p><Link href="/de-on-tap" className="btn btn-primary hl-cta">Đề ôn tập cuối học kì có đáp án</Link></p>
         </header>
         {GRADES.map((grade) => (
           <section key={grade} className="hl-grade" aria-labelledby={`lop-${grade}`}>
