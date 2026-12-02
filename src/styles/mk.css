@@ -104,3 +104,8 @@
 .mk-del { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: #b91c1c; cursor: pointer; }
 .mk-del svg { width: 16px; height: 16px; }
 @media (max-width: 640px) { .mk-fields { grid-template-columns: minmax(0, 1fr); } .mk-list li { flex-wrap: wrap; } }
+/* Bộ bài chiến dịch (on-thi-hk1.ts) */
+.mk-camp { margin: 0 0 12px; padding: 10px 12px; border: 1px dashed var(--line); border-radius: 12px; background: var(--surface-2); }
+.mk-camp summary { cursor: pointer; font-weight: 800; }
+.mk-camp p { margin: 8px 0; font-size: 13px; }
+.mk-tip span { white-space: pre-line; }
