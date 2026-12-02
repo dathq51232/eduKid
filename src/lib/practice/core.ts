@@ -12,6 +12,7 @@ import { defaultTimeLimit } from '../levels';
 import type { Lesson } from '../types';
 import type { PracticeQuestion } from './kit';
 import { makeRng, type Rng } from './rng';
+import { reskin, skinFor } from './reskin';
 
 export type { PracticeQuestion } from './kit';
 export { newSeed } from './rng';
@@ -120,6 +121,19 @@ function gridify(q: PracticeQuestion, salt: number): PracticeQuestion {
   return { ...q, type: 'pair_grid', prompt: q.prompt.replace(/^Nối\b/, 'Ghép') };
 }
 
+/**
+ * 🔁 Đổi vỏ câu Toán (reskin.ts): khoảng một nửa câu "điền kết quả phép tính" của bài Toán được đổi sang bảng Đúng/Sai,
+ * Nối, Sắp xếp hoặc Chọn 1 — quyết định theo `salt`, câu thêm sinh bằng rng riêng (không làm lệch các câu khác của đề).
+ * Không đổi được (câu có lời văn, không kiểm được) thì giữ nguyên câu gốc.
+ */
+function maybeReskin(entry: Entry, t: AnyTemplate, ctx: unknown, q: PracticeQuestion, level: Level, salt: number): PracticeQuestion {
+  if (entry.book.subject !== 'toan') return q;
+  const skin = skinFor(q, Math.imul((salt ^ 0x5bd1e995) >>> 0, 2246822519) >>> 0);
+  if (!skin) return q;
+  const r2 = makeRng((salt * 31 + 17) >>> 0);
+  return reskin(q, skin, r2, () => t(r2, ctx, level)) ?? q;
+}
+
 const timeOf = (q: PracticeQuestion) =>
   q.timeLimit ?? defaultTimeLimit(q.type, q.level, q.prompt + (q.blanks ?? []).join(' ') + (q.statements ?? []).join(' '));
 
@@ -131,7 +145,9 @@ export function generateOne(lessonId: string, seed: number, level: Level): Gener
   const ctx = entry.makeCtx();
   const templates = entry.pool[level];
   for (let i = 0; i < 60; i++) {
-    const q0 = r.pick(templates)(r, ctx, level);
+    const t = r.pick(templates);
+    const q00 = t(r, ctx, level);
+    const q0 = q00 && maybeReskin(entry, t, ctx, q00, level, seed * 7 + level);
     if (q0) { const q = gridify(q0, seed + level); return { ...q, id: swapIdOf(lessonId, seed, level), timeLimit: timeOf(q) }; }
   }
   return null;
@@ -152,8 +168,9 @@ export function generatePractice(lessonId: string, seed: number): GeneratedQuest
     let got = 0;
     for (const t of order) {
       if (got >= PER_LEVEL) break;
-      const q = t(r, ctx, lv);
-      if (!q) continue;
+      const q1 = t(r, ctx, lv);
+      if (!q1) continue;
+      const q = maybeReskin(entry, t, ctx, q1, lv, seed * 101 + out.length);
       const sig = signature(q);
       if (seen.has(sig)) continue;
       seen.add(sig);
