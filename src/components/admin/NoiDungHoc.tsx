@@ -17,6 +17,7 @@ import { generatorFor } from '@/lib/sets';
 import type { ContentLesson } from '@/lib/content/types';
 import type { SubjectCode } from '@/lib/types';
 import { useAdminUser } from './AdminContext';
+import { vaBaiLink } from './KhoDuKien';
 import '@/styles/adm.css';
 import '@/styles/nd.css';
 
@@ -162,6 +163,8 @@ export default function NoiDungHoc({ embed }: { embed?: NoiDungEmbed } = {}) {
   for (const r of shown) { const k = r.l.topicCode || '—'; byTopic.set(k, [...(byTopic.get(k) ?? []), r]); }
   const topicTitle = (code: string) => topics.find((t) => t.code === code)?.title ?? (code === '—' ? 'Khác' : code);
 
+  /** Cấp cần vá: thiếu L4–L5 thì L4, không thì cấp ít câu nhất */
+  const weakLevel = (r: (typeof rows)[number]) => (r.lv[3] + r.lv[4] === 0 ? 4 : r.lv.indexOf(Math.min(...r.lv)) + 1);
   const soanLink = (l: ContentLesson) => `/quan-tri/soan-cau?lop=${l.grade}&mon=${l.subject}&bai=${l.id}`;
   const Badges = ({ r }: { r: (typeof rows)[number] }) => (
     <>
@@ -242,6 +245,7 @@ export default function NoiDungHoc({ embed }: { embed?: NoiDungEmbed } = {}) {
             <div key={r.l.id} className="nd-row">
               <span className="nd-title">{r.l.title}</span><Badges r={r} />
               <span className="nd-act">
+                <Link className="adm-btn is-primary" href={vaBaiLink(r.l.subject, r.l.id, weakLevel(r))}>Vá bài này (L{weakLevel(r)})</Link>
                 <button type="button" className="adm-btn" onClick={() => giveClaude(r.l)}><Bot size={14} aria-hidden="true" /> Giao Claude</button>
                 <Link className="adm-btn" href={soanLink(r.l)}>Soạn tay</Link>
               </span>
@@ -263,6 +267,7 @@ export default function NoiDungHoc({ embed }: { embed?: NoiDungEmbed } = {}) {
                   <Badges r={r} />
                   <span className="nd-act">
                     <button type="button" className="adm-btn" onClick={() => giveClaude(r.l)} aria-label={`Giao Claude soạn thêm câu cho ${r.l.title}`}><Bot size={14} aria-hidden="true" /></button>
+                    {r.thin && <Link className="adm-btn" href={vaBaiLink(r.l.subject, r.l.id, weakLevel(r))}>Vá</Link>}
                     <Link className="adm-btn" href={soanLink(r.l)}>Soạn</Link>
                   </span>
                 </div>

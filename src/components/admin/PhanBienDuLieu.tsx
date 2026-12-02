@@ -4,7 +4,9 @@
 // ghi từ kết quả làm bài thật — nghi sai đáp án, quá khó / quá dễ so với cấp, lỗi sai phổ biến. Quản trị đánh dấu đã xem / đã sửa /
 // bỏ qua; "bỏ qua" cờ nghi sai thì lượt chạy sau thôi ẩn mẫu đó.
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
+import { vaBaiLink } from './KhoDuKien';
 import type { SubjectCode } from '@/lib/types';
 import '@/styles/adm.css';
 import '@/styles/nd.css';
@@ -61,6 +63,7 @@ export default function PhanBienDuLieu({ subject }: { subject: SubjectCode }) {
                 </span>
                 <span className="nd-b nd-app">{Math.round(f.correct_rate * 100)}% · {f.n} lượt</span>
                 <span className="nd-act">
+                  <Link className="adm-btn" href={vaBaiLink(subject, f.lesson_id, f.level)} title="Thêm dữ kiện cho bài + cấp này">Vá bài này</Link>
                   {f.status === 'moi' && <button type="button" className="adm-btn" onClick={() => mark(f.key, 'da-xem')}>Đã xem</button>}
                   {f.status !== 'da-sua' && <button type="button" className="adm-btn" onClick={() => mark(f.key, 'da-sua')}>Đã sửa</button>}
                   {f.status !== 'bo-qua' && <button type="button" className="adm-btn" onClick={() => mark(f.key, 'bo-qua')} title="Câu đúng, không cần xử lí">Bỏ qua</button>}

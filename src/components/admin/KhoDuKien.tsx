@@ -42,13 +42,18 @@ function parse(text: string, have: Set<string>): Draft[] {
   });
 }
 
-export default function KhoDuKien({ embedSubject }: { embedSubject?: SubjectCode } = {}) {
+/** Đường dẫn "Vá bài này": mở Kho dữ kiện đã chọn sẵn bài + cấp (lớp đọc từ mã bài: toan2-…, tv3-…, nc4-…) */
+export const vaBaiLink = (subject: string, lessonId: string, level: number) =>
+  `/quan-tri/to-chuyen-mon?mon=${subject}&tab=soan&cach=du-kien&bai=${encodeURIComponent(lessonId)}&cap=${level}`;
+const gradeOfId = (id?: string) => Number(id?.match(/^[a-z]+(d)/)?.[1]) || 0;
+
+export default function KhoDuKien({ embedSubject, initLesson, initLevel }: { embedSubject?: SubjectCode; initLesson?: string; initLevel?: number } = {}) {
   const me = useAdminUser();
   const sb = useMemo(() => createClient(), []);
-  const [grade, setGrade] = useState(3);
+  const [grade, setGrade] = useState(() => gradeOfId(initLesson) || 3);
   const [subject, setSubject] = useState<SubjectCode>(embedSubject ?? 'tieng-viet');
-  const [lessonId, setLessonId] = useState('');
-  const [level, setLevel] = useState(4);
+  const [lessonId, setLessonId] = useState(initLesson ?? '');
+  const [level, setLevel] = useState(initLevel && initLevel >= 1 && initLevel <= 5 ? initLevel : 4);
   const [text, setText] = useState('');
   const [rows, setRows] = useState<Row[]>([]);
   const [ready, setReady] = useState(0);

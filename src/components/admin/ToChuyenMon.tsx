@@ -40,6 +40,10 @@ export default function ToChuyenMon() {
   const mon = (TO.some((t) => t.code === params.get('mon')) ? params.get('mon') : 'toan') as SubjectCode;
   const tab = (TABS.some((t) => t.k === params.get('tab')) ? params.get('tab') : 'tong-quan') as Tab;
   const [mode, setMode] = useState<Mode>(params.get('cach') === 'du-kien' ? 'du-kien' : 'ma-tran');
+  const cach = params.get('cach');
+  useEffect(() => { if (cach === 'du-kien') setMode('du-kien'); }, [cach]); // bấm "Vá bài này" khi đang ở trang
+  const bai = params.get('bai') ?? undefined;
+  const cap = Number(params.get('cap')) || undefined;
   const go = (m: SubjectCode, t: Tab) => router.replace(`/quan-tri/to-chuyen-mon?mon=${m}&tab=${t}`, { scroll: false });
 
   if (!me.isAdmin) return <p className="adm-alert is-error">Chỉ quản trị viên hệ thống vào được Tổ chuyên môn.</p>;
@@ -80,7 +84,7 @@ export default function ToChuyenMon() {
             ? 'Soạn theo ma trận dạng × cấp L1–L5 cho một bài: tạo mẫu đề bài, nạp file kết quả, máy kiểm từng câu, lưu nháp / xuất bản.'
             : 'Dữ kiện “câu hỏi | đáp án | sai 1 | sai 2” cho bài còn ít câu: đã duyệt thì được nạp vào app mỗi Chủ nhật và bộ sinh câu tự ghép thành nhiều đề.'}
         </p>
-        {mode === 'ma-tran' ? <SoanCau key={mon} /> : <KhoDuKien key={mon} embedSubject={mon} />}
+        {mode === 'ma-tran' ? <SoanCau key={mon} /> : <KhoDuKien key={`${mon}-${bai ?? ''}-${cap ?? ''}`} embedSubject={mon} initLesson={bai} initLevel={cap} />}
       </>}
 
       {tab === 'phan-bien' && <PhanBienDuLieu key={mon} subject={mon} />}
