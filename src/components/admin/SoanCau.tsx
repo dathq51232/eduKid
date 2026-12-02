@@ -9,7 +9,7 @@ import { Check, ClipboardCopy, Download, Eye, EyeOff, FileUp, Plus, Trash2, Wand
 import { createClient } from '@/lib/supabase/client';
 import { loadGrade } from '@/lib/grade-loader';
 import { CONTENT_LIVE } from '@/lib/content/store';
-import { topicLessonId, type AppQuestionRow, type AppTopicRow } from '@/lib/content/extras';
+import { topicLessonId, type AppLessonRow, type AppQuestionRow, type AppTopicRow } from '@/lib/content/extras';
 import { ACCEPT_DOCS, extractFile, extractedText } from '@/lib/bank/parse';
 import { blocking, buildPrompt, parseSoan, planOf, slugOf, SOAN_TYPES, SUBJECT_NAME, targetOf, toRow, TYPE_TAG, type SoanDraft, type SoanMatrix, type SoanTarget, type SoanType } from '@/lib/admin/soan-cau';
 import type { Level } from '@/lib/levels';
@@ -58,6 +58,12 @@ export default function SoanCau() {
     setTopics((data ?? []) as AppTopicRow[]);
   }, [sb, grade, subject]);
   useEffect(() => { void loadTopics(); }, [loadTopics]);
+  // Bài mới theo sách do tổ tạo (migration 0094) — soạn câu cho bài này như bài có sẵn
+  const [newLessons, setNewLessons] = useState<AppLessonRow[]>([]);
+  useEffect(() => {
+    void sb.from('app_lessons').select('*').eq('grade', grade).eq('subject', subject).neq('status', 'archived').order('created_at')
+      .then(({ data }) => setNewLessons((data ?? []) as AppLessonRow[]));
+  }, [sb, grade, subject]);
 
   const lessons = useMemo(() => CONTENT_LIVE.filter((l) => l.grade === grade && l.subject === subject && !/^nc\d-x-/.test(l.id)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -77,8 +83,10 @@ export default function SoanCau() {
     if (l) return targetOf(l);
     const t = topics.find((x) => topicLessonId(x.grade, x.slug) === lessonId);
     if (t) return { lessonId, subject: t.subject, grade: t.grade, title: t.name, description: t.description, topicCode: '', isAdvanced: true, samples: [], outcomes: [] };
+    const b = newLessons.find((x) => x.lesson_id === lessonId);
+    if (b) return { lessonId, subject: b.subject, grade: b.grade, title: b.title, description: b.description, topicCode: b.topic_code, isAdvanced: false, samples: [], outcomes: [] };
     return null;
-  }, [lessons, topics, lessonId]);
+  }, [lessons, topics, newLessons, lessonId]);
 
   const loadSaved = useCallback(async () => {
     if (!lessonId) { setSaved([]); return; }
@@ -194,6 +202,7 @@ export default function SoanCau() {
           <label className="adm-field sc-grow"><span>Bài</span>
             <select value={lessonId} onChange={(e) => setLessonId(e.target.value)}>
               <option value="">— Chọn bài —</option>
+              {newLessons.length > 0 && <optgroup label="Bài mới theo sách (tổ tạo)">{newLessons.map((b) => <option key={b.id} value={b.lesson_id}>{b.ref ? `${b.ref}. ` : ''}{b.title}</option>)}</optgroup>}
               {topics.length > 0 && <optgroup label="Chuyên đề mới (quản trị tạo)">{topics.map((t) => <option key={t.id} value={topicLessonId(t.grade, t.slug)}>{t.name}</option>)}</optgroup>}
               <optgroup label="Chuyên đề nâng cao">{lessons.filter((l) => /^nc\d-/.test(l.id)).map((l) => <option key={l.id} value={l.id}>{l.title}</option>)}</optgroup>
               <optgroup label="Bài theo sách · ôn tập">{lessons.filter((l) => !/^nc\d-/.test(l.id)).map((l) => <option key={l.id} value={l.id}>{l.title}</option>)}</optgroup>
