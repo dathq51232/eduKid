@@ -42,11 +42,11 @@ function parse(text: string, have: Set<string>): Draft[] {
   });
 }
 
-export default function KhoDuKien() {
+export default function KhoDuKien({ embedSubject }: { embedSubject?: SubjectCode } = {}) {
   const me = useAdminUser();
   const sb = useMemo(() => createClient(), []);
   const [grade, setGrade] = useState(3);
-  const [subject, setSubject] = useState<SubjectCode>('tieng-viet');
+  const [subject, setSubject] = useState<SubjectCode>(embedSubject ?? 'tieng-viet');
   const [lessonId, setLessonId] = useState('');
   const [level, setLevel] = useState(4);
   const [text, setText] = useState('');
@@ -106,9 +106,9 @@ export default function KhoDuKien() {
           <label className="adm-field"><span>Lớp</span>
             <select value={grade} onChange={(e) => { setGrade(Number(e.target.value)); setLessonId(''); }}>{[1, 2, 3, 4, 5].map((g) => <option key={g} value={g}>Lớp {g}</option>)}</select>
           </label>
-          <label className="adm-field"><span>Môn</span>
+          {!embedSubject && <label className="adm-field"><span>Môn</span>
             <select value={subject} onChange={(e) => { setSubject(e.target.value as SubjectCode); setLessonId(''); }}>{SUBJECTS.map((s) => <option key={s.code} value={s.code}>{s.name}</option>)}</select>
-          </label>
+          </label>}
           <label className="adm-field nd-grow"><span>Bài</span>
             <select value={lessonId} onChange={(e) => setLessonId(e.target.value)}>
               <option value="">— Chọn bài —</option>

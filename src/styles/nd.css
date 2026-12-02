@@ -30,3 +30,9 @@
 .nd-gv { background: #faece7; color: #712b13; }
 .nd-warn { background: #faeeda; color: #633806; }
 .nd-ok { background: #eaf3de; color: #27500a; }
+/* Tổ chuyên môn: chọn tổ + cách soạn */
+.nd-to { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+.nd-to button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line, #cbd5e1); background: transparent; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+.nd-to button.is-on { border-color: var(--blue-deep); box-shadow: inset 0 0 0 2px var(--blue-deep); }
+.nd-mode { display: flex; flex-wrap: wrap; gap: 8px; }
+.nd-hint { margin: 0; font-size: 14px; }

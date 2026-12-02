@@ -36,14 +36,19 @@ const when = (s: string) => new Date(s).toLocaleString('vi-VN', { day: '2-digit'
 const kindOf = (l: ContentLesson) => (/^nc\d-x-/.test(l.id) ? 'Chuyên đề mới' : /^nc\d-/.test(l.id) ? 'Nâng cao' : l.kind === 'review' ? 'Ôn tập' : '');
 const subjOf = (t: TLesson) => (Array.isArray(t.subjects) ? t.subjects[0] : t.subjects);
 
-export default function NoiDungHoc() {
+/** Nhúng trong Tổ chuyên môn: môn và tab do trang ngoài quyết định, ẩn tiêu đề / thanh tab / chọn môn */
+export type NoiDungEmbed = { subject: SubjectCode; tab: Tab };
+export type NoiDungTab = Tab;
+
+export default function NoiDungHoc({ embed }: { embed?: NoiDungEmbed } = {}) {
   const me = useAdminUser();
   const router = useRouter();
   const params = useSearchParams();
   const sb = useMemo(() => createClient(), []);
-  const tab = (TABS.some((t) => t.k === params.get('tab')) ? params.get('tab') : 'tong-quan') as Tab;
+  const tab = embed?.tab ?? ((TABS.some((t) => t.k === params.get('tab')) ? params.get('tab') : 'tong-quan') as Tab);
   const [grade, setGrade] = useState(() => Math.min(5, Math.max(1, Number(params.get('lop')) || 1)));
-  const [subject, setSubject] = useState<SubjectCode>(() => (SUBJECTS.some((s) => s.code === params.get('mon')) ? (params.get('mon') as SubjectCode) : 'toan'));
+  const [subjectState, setSubject] = useState<SubjectCode>(() => (SUBJECTS.some((s) => s.code === params.get('mon')) ? (params.get('mon') as SubjectCode) : 'toan'));
+  const subject = embed?.subject ?? subjectState;
   const [filter, setFilter] = useState<'all' | 'new' | 'thin'>('all');
   const [q, setQ] = useState('');
   const [ready, setReady] = useState(0);
@@ -120,10 +125,17 @@ export default function NoiDungHoc() {
 
   if (!me.isAdmin) return <p className="adm-alert is-error">Chỉ quản trị viên hệ thống xem được Nội dung học.</p>;
 
+  // Nhúng trong một tổ: chỉ giữ phần của môn đó
+  const subjOfId = (id: string) => (/^(toan|ncd-(?!tv-|ta-|x-))/.test(id) ? 'toan' : /^(tv|ncd-tv-)/.test(id) ? 'tieng-viet' : /^(ta|ncd-ta-)/.test(id) ? 'tieng-anh' : null);
+  const recentS = embed ? recent.filter((r) => r.subject === subject) : recent;
+  const draftsS = embed ? drafts.filter((d) => !d.lesson_id || (subjOfId(d.lesson_id) ?? subject) === subject) : drafts;
+  const tLessonsS = embed ? tLessons.filter((t) => subjOf(t)?.name === SUBJ_NAME[subject]) : tLessons;
+  const tReviewS = embed ? tLessonsS.filter((t) => t.status === 'review').length : tReview;
+
   // Nhóm "mới cập nhật": cùng bài + cùng nguồn
   const groups = (() => {
     const m = new Map<string, { lesson: string; grade: number; subject: string; src: 'claude' | 'qt'; n: number; draft: number; at: string; draftTitle?: string }>();
-    for (const r of recent) {
+    for (const r of recentS) {
       if (r.status === 'hidden') continue;
       const src = isClaude(r.source) ? 'claude' : 'qt';
       const k = `${r.lesson_id}|${isClaude(r.source) ? r.source : 'qt'}`;
@@ -133,12 +145,12 @@ export default function NoiDungHoc() {
       m.set(k, g);
     }
     const qs = [...m.values()].map((g) => ({ ...g, kind: 'q' as const }));
-    const ts = tLessons.map((t) => ({ kind: 't' as const, t, at: t.updated_at }));
+    const ts = tLessonsS.map((t) => ({ kind: 't' as const, t, at: t.updated_at }));
     return [...qs, ...ts].sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, 60);
   })();
   const qtDrafts = groups.filter((g) => g.kind === 'q' && g.src === 'qt' && g.draft > 0);
-  const pending = drafts.length + tReview + qtDrafts.length;
-  const new7 = recent.filter((r) => r.status !== 'hidden' && new Date(r.created_at).getTime() >= Date.now() - 7 * DAY).length;
+  const pending = draftsS.length + tReviewS + qtDrafts.length;
+  const new7 = recentS.filter((r) => r.status !== 'hidden' && new Date(r.created_at).getTime() >= Date.now() - 7 * DAY).length;
   const totalOwn = rows.reduce((a, r) => a + r.own, 0);
   const totalExtra = rows.reduce((a, r) => a + r.e.claude + r.e.qt, 0);
   const needy = [...rows].filter((r) => r.thin).sort((a, b) => a.score - b.score).slice(0, 6);
@@ -164,6 +176,7 @@ export default function NoiDungHoc() {
 
   return (
     <div className="adm-stack nd">
+      {!embed && <>
       <div className="adm-head nd-head">
         <div>
           <h1>Nội dung học</h1>
@@ -184,16 +197,17 @@ export default function NoiDungHoc() {
           </button>
         ))}
       </div>
-      {msg && <p className={`adm-alert ${msg.ok ? 'is-ok' : 'is-error'}`} role="status">{msg.text}</p>}
+      </>}
+      {msg &&<p className={`adm-alert ${msg.ok ? 'is-ok' : 'is-error'}`} role="status">{msg.text}</p>}
 
       {(tab === 'tong-quan' || tab === 'bai') && (
         <div className="nd-filter">
           <label className="adm-field"><span>Lớp</span>
             <select value={grade} onChange={(e) => setGrade(Number(e.target.value))}>{[1, 2, 3, 4, 5].map((g) => <option key={g} value={g}>Lớp {g}</option>)}</select>
           </label>
-          <label className="adm-field"><span>Môn</span>
+          {!embed && <label className="adm-field"><span>Môn</span>
             <select value={subject} onChange={(e) => setSubject(e.target.value as SubjectCode)}>{SUBJECTS.map((s) => <option key={s.code} value={s.code}>{s.name}</option>)}</select>
-          </label>
+          </label>}
           {tab === 'bai' && <>
             <label className="adm-field"><span>Hiện</span>
               <select value={filter} onChange={(e) => setFilter(e.target.value as typeof filter)}>
@@ -283,8 +297,8 @@ export default function NoiDungHoc() {
 
       {tab === 'duyet' && <>
         <section className="adm-card nd-card">
-          <h2>Câu Claude soạn <small className="adm-muted">{drafts.length} lô</small></h2>
-          {drafts.length === 0 ? <p className="adm-muted">Không có lô nào chờ duyệt.</p> : drafts.map((d) => (
+          <h2>Câu Claude soạn <small className="adm-muted">{draftsS.length} lô</small></h2>
+          {draftsS.length === 0 ? <p className="adm-muted">Không có lô nào chờ duyệt.</p> : draftsS.map((d) => (
             <div key={d.id} className="nd-row">
               <span className="nd-b nd-cl">Claude</span>
               <span className="nd-title">{d.lesson_id ? titleOf(d.lesson_id) : d.title} · {d.question_count} câu nháp</span>
@@ -306,8 +320,8 @@ export default function NoiDungHoc() {
           </section>
         )}
         <section className="adm-card nd-card">
-          <h2>Bài giáo viên gửi <small className="adm-muted">{tReview} bài chờ duyệt</small></h2>
-          {tLessons.filter((t) => t.status === 'review').slice(0, 15).map((t) => (
+          <h2>Bài giáo viên gửi <small className="adm-muted">{tReviewS} bài chờ duyệt</small></h2>
+          {tLessonsS.filter((t) => t.status === 'review').slice(0, 15).map((t) => (
             <div key={t.id} className="nd-row">
               <span className="nd-b nd-gv">Giáo viên</span>
               <span className="nd-title">{subjOf(t) ? `${subjOf(t)!.name} ${subjOf(t)!.grade} · ` : ''}{t.title}</span>
@@ -315,7 +329,7 @@ export default function NoiDungHoc() {
               <span className="nd-act"><Link className="adm-btn" href={`/quan-tri/bai-hoc/${t.id}`}>Duyệt bài</Link></span>
             </div>
           ))}
-          <p className="adm-muted nd-foot">Bài giáo viên gửi nằm ở bảng riêng, chưa trộn vào bài học sinh đang học. <Link href="/quan-tri/bai-hoc?tt=review">Xem tất cả {tReview} bài chờ duyệt</Link>.</p>
+          <p className="adm-muted nd-foot">Bài giáo viên gửi nằm ở bảng riêng, chưa trộn vào bài học sinh đang học. <Link href="/quan-tri/bai-hoc?tt=review">Xem tất cả {tReviewS} bài chờ duyệt</Link>.</p>
         </section>
       </>}
     </div>
