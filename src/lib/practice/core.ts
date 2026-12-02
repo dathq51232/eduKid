@@ -14,6 +14,7 @@ import type { PracticeQuestion } from './kit';
 import { makeRng, type Rng } from './rng';
 import { bundle, bundleFor, reskin, skinFor } from './reskin';
 import { factTemplates } from './facts';
+import { isBlocked } from './pattern';
 
 export type { PracticeQuestion } from './kit';
 export { newSeed } from './rng';
@@ -166,6 +167,7 @@ export function generateOne(lessonId: string, seed: number, level: Level): Gener
     const t = r.pick(templates);
     const q00 = t(r, ctx, level);
     const q0 = q00 && maybeReskin(entry, t, ctx, q00, level, seed * 7 + level);
+    if (q0 && isBlocked(entry.bookLessonId, q0)) continue; // mẫu bị ẩn do dữ liệu bài làm (data/an-mau.json)
     if (q0) { const q = gridify(q0, seed + level); return { ...q, id: swapIdOf(lessonId, seed, level), timeLimit: timeOf(q) }; }
   }
   return null;
@@ -189,6 +191,7 @@ export function generatePractice(lessonId: string, seed: number): GeneratedQuest
       const q1 = t(r, ctx, lv);
       if (!q1) continue;
       const q = maybeReskin(entry, t, ctx, q1, lv, seed * 101 + out.length);
+      if (isBlocked(entry.bookLessonId, q)) continue;
       const sig = signature(q);
       if (seen.has(sig)) continue;
       seen.add(sig);

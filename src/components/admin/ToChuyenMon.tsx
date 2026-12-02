@@ -1,7 +1,8 @@
 'use client';
 
 // Quản trị › TỔ CHUYÊN MÔN — gộp Nội dung học + Soạn câu mới + Kho dữ kiện thành một chỗ, chia theo 3 tổ (Toán, Tiếng Việt,
-// Tiếng Anh). Tab: Tổng quan · Bài & câu hỏi · Mới cập nhật · Soạn mới (ma trận / dữ kiện / giao Claude) · Chờ duyệt · Đề định kỳ.
+// Tiếng Anh). Tab: Tổng quan · Bài & câu hỏi · Mới cập nhật · Soạn mới (ma trận / dữ kiện / giao Claude) · Chờ duyệt ·
+// Phản biện dữ liệu (cờ từ kết quả làm bài thật, 0092) · Đề định kỳ.
 // Căn cứ: Chương trình GDPT 2018 (YCCĐ theo bài), Thông tư 27/2020 (đề định kỳ 3 mức; L1–L2 → M1, L3 → M2, L4–L5 → M3).
 // URL: /quan-tri/to-chuyen-mon?mon=<toan|tieng-viet|tieng-anh>&tab=<…> (trang Soạn câu đọc sẵn ?mon).
 import { useEffect, useMemo, useState } from 'react';
@@ -15,6 +16,7 @@ import type { SubjectCode } from '@/lib/types';
 import NoiDungHoc, { type NoiDungTab } from './NoiDungHoc';
 import SoanCau from './SoanCau';
 import KhoDuKien from './KhoDuKien';
+import PhanBienDuLieu from './PhanBienDuLieu';
 import { useAdminUser } from './AdminContext';
 import '@/styles/adm.css';
 import '@/styles/nd.css';
@@ -26,7 +28,7 @@ const TO: { code: SubjectCode; name: string; icon: typeof Calculator }[] = [
 ];
 const TABS = [
   { k: 'tong-quan', label: 'Tổng quan' }, { k: 'bai', label: 'Bài & câu hỏi' }, { k: 'moi', label: 'Mới cập nhật' },
-  { k: 'soan', label: 'Soạn mới' }, { k: 'duyet', label: 'Chờ duyệt' }, { k: 'de', label: 'Đề định kỳ' },
+  { k: 'soan', label: 'Soạn mới' }, { k: 'duyet', label: 'Chờ duyệt' }, { k: 'phan-bien', label: 'Phản biện dữ liệu' }, { k: 'de', label: 'Đề định kỳ' },
 ] as const;
 type Tab = (typeof TABS)[number]['k'];
 type Mode = 'ma-tran' | 'du-kien';
@@ -81,6 +83,7 @@ export default function ToChuyenMon() {
         {mode === 'ma-tran' ? <SoanCau key={mon} /> : <KhoDuKien key={mon} embedSubject={mon} />}
       </>}
 
+      {tab === 'phan-bien' && <PhanBienDuLieu key={mon} subject={mon} />}
       {tab === 'de' && <DeDinhKy subject={mon} />}
     </div>
   );
