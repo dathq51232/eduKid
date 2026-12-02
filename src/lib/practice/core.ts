@@ -13,6 +13,7 @@ import type { Lesson } from '../types';
 import type { PracticeQuestion } from './kit';
 import { makeRng, type Rng } from './rng';
 import { bundle, bundleFor, reskin, skinFor } from './reskin';
+import { factTemplates } from './facts';
 
 export type { PracticeQuestion } from './kit';
 export { newSeed } from './rng';
@@ -68,6 +69,8 @@ export const mergeAny = (...pools: AnyPool[]): AnyPool =>
 
 /** Kho bộ sinh câu đang có (index.ts nạp đủ 5 khối; trang học của học sinh nạp từng khối qua src/lib/grade-loader.ts) */
 const ENTRIES: Entry[] = [];
+/** Kho mẫu của cấp + mẫu từ kho dữ kiện đã duyệt (facts.ts) */
+const poolOf = (entry: Entry, level: Level): AnyTemplate[] => [...entry.pool[level], ...factTemplates(entry.book, level)];
 const loadedGrades = new Set<number>();
 export function registerEntries(grade: number, list: Entry[]) {
   if (loadedGrades.has(grade)) return;
@@ -138,7 +141,7 @@ function maybeReskin(entry: Entry, t: AnyTemplate, ctx: unknown, q: PracticeQues
   const b = kind === 'english' && b0 === 'bMatch' ? 'bTable' : b0;
   if (b) {
     const r3 = makeRng((salt * 37 + 29) >>> 0);
-    const pool = entry.pool[level];
+    const pool = poolOf(entry, level);
     const got = bundle(q, b, r3, () => r3.pick(pool)(r3, ctx, level), okExtra);
     if (got) return got;
   }
@@ -158,7 +161,7 @@ export function generateOne(lessonId: string, seed: number, level: Level): Gener
   if (!entry) return null;
   const r = makeRng(seed);
   const ctx = entry.makeCtx();
-  const templates = entry.pool[level];
+  const templates = poolOf(entry, level);
   for (let i = 0; i < 60; i++) {
     const t = r.pick(templates);
     const q00 = t(r, ctx, level);
@@ -177,7 +180,7 @@ export function generatePractice(lessonId: string, seed: number): GeneratedQuest
   const out: PracticeQuestion[] = [];
   const seen = new Set<string>();
   for (const lv of LEVELS) {
-    const templates = entry.pool[lv];
+    const templates = poolOf(entry, lv);
     // Ưu tiên các mẫu khác nhau trong cùng cấp độ, sau đó mới lặp lại mẫu
     const order = [...r.shuffle(templates), ...Array.from({ length: 40 }, () => r.pick(templates))];
     let got = 0;

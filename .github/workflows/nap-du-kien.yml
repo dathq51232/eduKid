@@ -1,0 +1,45 @@
+# Chép dữ kiện ĐÃ DUYỆT ở Quản trị › Kho dữ kiện vào mã (src/lib/practice/data/du-kien.json) và mở PR — không dùng AI.
+# PR này kích hoạt workflow "Nội dung" (check:noi-dung); quản trị gộp khi xanh. Cần secrets của repo:
+#   SUPABASE_URL (giá trị NEXT_PUBLIC_SUPABASE_URL) và SUPABASE_SERVICE_ROLE_KEY.
+# Lưu ý: PR do GITHUB_TOKEN mở KHÔNG tự chạy workflow khác — nếu muốn CI tự chạy, thêm secret NAP_DU_KIEN_TOKEN (PAT có quyền
+# contents + pull_requests); không có thì vào PR bấm đóng / mở lại hoặc đẩy một commit để CI chạy.
+name: Nạp kho dữ kiện
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 13 * * 0' # 20:00 Chủ nhật giờ Việt Nam
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  nap:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Chép dữ kiện đã duyệt
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: npx tsx scripts/nap-du-kien.ts
+      - name: Mở PR nếu có thay đổi
+        env:
+          GH_TOKEN: ${{ secrets.NAP_DU_KIEN_TOKEN || secrets.GITHUB_TOKEN }}
+        run: |
+          if git diff --quiet -- src/lib/practice/data/du-kien.json; then echo "Không có dữ kiện mới."; exit 0; fi
+          BR="auto/nap-du-kien-$(date +%Y%m%d-%H%M)"
+          git config user.name "educhain-bot"
+          git config user.email "educhain-bot@users.noreply.github.com"
+          git checkout -b "$BR"
+          git add src/lib/practice/data/du-kien.json
+          git commit -m "nội dung: nạp dữ kiện đã duyệt từ Kho dữ kiện"
+          git push -u origin "$BR"
+          gh pr create --base main --head "$BR" --title "Nạp dữ kiện đã duyệt ($(date +%d/%m))" \
+            --body "Tự động từ Quản trị › Kho dữ kiện (scripts/nap-du-kien.ts, không dùng AI). Gộp khi check:noi-dung xanh."
