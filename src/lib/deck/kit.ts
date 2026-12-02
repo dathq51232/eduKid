@@ -6,6 +6,7 @@ import { shrinkToFit } from './fit';
 import { F3D_VI, f3dSrc } from './f3d-catalog';
 import { tidySlide } from './tidy';
 import { PHOTO_TOPICS, photoSrc, rankTopics } from './photo-bank';
+import { pickNlsTask } from './nang-luc-so';
 import { PHOTO_SRC, uid, type Anim, type El, type Slide } from './types';
 
 export type KitId = 'kham-pha' | 'pastel' | 'van-hoa';
@@ -207,6 +208,33 @@ export function kitSummary(k: Kit, info: KitInfo): Slide {
   return slide(m, k, 'Cả lớp cùng nhắc lại: mỗi thẻ một điều đã học. Quay lại trang mục tiêu để tự đánh giá.');
 }
 
+/** Nhiệm vụ số (năng lực số, Thông tư 02/2025): tiêu đề nhiệm vụ, nhãn miền, 3 bước đánh số, sản phẩm; thẻ miền bên phải */
+export function kitDigital(k: Kit, info: KitInfo, mien?: number): Slide {
+  const t = pickNlsTask(info.title, info.subject, mien);
+  const m = mk();
+  let y = heading(m, k, t.title, 96, 70, 760);
+  fade(m, tag(m, `Nhiệm vụ số · Miền ${t.domain.n}`, 96, y, k.c2), 'with'); y += 80;
+  const tail = 112; // chỗ cho dòng sản phẩm
+  const rowH = Math.min(130, (BOTTOM - tail - y) / t.steps.length);
+  t.steps.forEach((s, i) => {
+    const dot = box(m, 96, y + 4, 56, 56, i % 2 ? k.c1 : k.ink, { shape: 'circle', text: String(i + 1), color: '#ffffff', size: 28 } as Partial<El>);
+    const tx = text(m, s, 176, y, 680, rowH - 12, 36, k.ink);
+    fade(m, dot, 'click'); fade(m, tx, 'with');
+    y += rowH;
+  });
+  const py = BOTTOM - tail + 12;
+  box(m, 96, py, 760, tail - 12, k.tint, { stroke: k.line, sw: 2, rad: 8 } as Partial<El>);
+  fade(m, text(m, `Sản phẩm: ${t.product}`, 120, py + 10, 716, tail - 32, 32, k.ink), 'click');
+  // thẻ miền: hình 3D lớn + số miền + tên miền
+  box(m, 920, 110, 580, 660, k.tint, { stroke: k.line, sw: 3, rad: k.head === 'bar-top' ? 28 : 10, op: k.head === 'bar-top' ? 0.6 : 1 } as Partial<El>);
+  m.els.push({ id: uid(), kind: 'img', src: f3dSrc(t.domain.icon), x: 1080, y: 160, w: 260, h: 260, rot: 0, lock: true, name: 'Biểu tượng miền' } as El);
+  text(m, `Năng lực số · Miền ${t.domain.n}`, 950, 450, 520, 50, 30, k.muted, { align: 'center' });
+  text(m, t.domain.name, 950, 510, 520, 150, 44, k.c1, { align: 'center', font: 'baloo' });
+  text(m, 'Khung năng lực số · TT 02/2025', 950, 680, 520, 50, 28, k.muted, { align: 'center' });
+  chrome(m, k);
+  return { ...slide(m, k, `Năng lực số — Miền ${t.domain.n}: ${t.domain.name} (Thông tư 02/2025/TT-BGDĐT, mức Cơ bản). ${t.note}`), phase: 'Năng lực số' };
+}
+
 /** Trang chữ thưa (nhiệm vụ, liên hệ, thảo luận…) không có tương tác → đọc ra tiêu đề + các dòng để dựng lại theo khuôn */
 function taskOf(s: Slide): { title: string; lines: string[] } | null {
   if (s.anims.some((a) => a.trigger)) return null;
@@ -254,15 +282,18 @@ export function pageNumbers(slides: Slide[], k: Kit): Slide[] {
 }
 
 /** Lắp cả bài theo bộ nhận diện: bìa, mục tiêu, kiến thức, … trò chơi / câu hỏi giữ nguyên tương tác, tóm tắt trước Củng cố */
-export function kitSlides(out: Slide[], keys: (string | undefined)[], info: KitInfo, id: KitId): Slide[] {
+export function kitSlides(out: Slide[], keys: (string | undefined)[], info: KitInfo, id: KitId, nls?: number | false): Slide[] {
   const k = kitOf(id);
   const res: Slide[] = [];
   let goalsDone = false, sumDone = false;
+  // trang Nhiệm vụ số đứng ngay trước trang tóm tắt (cuối phần vận dụng)
+  let digital: Slide | null = nls === false ? null : kitDigital(k, info, nls || undefined);
+  const pushDigital = () => { if (digital) { res.push(digital); digital = null; } };
   out.forEach((s, i) => {
     const key = keys[i] ?? '';
     const prog = s.els.filter((e) => e.group === 'tien-trinh');
     const withProg = (x: Slide) => ({ ...x, els: [...x.els, ...prog] });
-    if (!sumDone && key.startsWith('cc:')) { res.push(kitSummary(k, info)); sumDone = true; }
+    if (!sumDone && key.startsWith('cc:')) { pushDigital(); res.push(kitSummary(k, info)); sumDone = true; }
     if (key === 'bia:cover') { res.push(kitCover(k, info, s.id)); if (info.goals.length) { res.push(kitGoals(k, info)); goalsDone = true; } return; }
     if (key === 'kp:goals' && !goalsDone) { res.push(withProg({ ...kitGoals(k, info), id: s.id })); goalsDone = true; return; }
     if (key === 'kp:goals') return;
@@ -271,7 +302,9 @@ export function kitSlides(out: Slide[], keys: (string | undefined)[], info: KitI
     if (task) { res.push(withProg(kitTask(k, info, task.title, task.lines, s, i))); return; }
     res.push(kitReskin(s, k, i === out.length - 1, false));
   });
-  if (!sumDone && info.points.length + info.goals.length >= 2) res.push(kitSummary(k, info));
+  if (!sumDone && info.points.length + info.goals.length >= 2) { pushDigital(); res.push(kitSummary(k, info)); }
+  // bài không có tóm tắt: chèn trước trang cuối (dặn dò)
+  if (digital) res.splice(Math.max(1, res.length - 1), 0, digital);
   // pastel: mỗi trang một màu nền (lần lượt), bìa giữ màu đầu
   const tinted = k.bgs ? res.map((s, i) => (s.bg === k.bg ? { ...s, bg: k.bgs![i % k.bgs!.length] } : s)) : res;
   return pageNumbers(fillPhotos(tinted, info), k);

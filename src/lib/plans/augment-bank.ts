@@ -20,6 +20,7 @@ const M2 = 'Giao tiếp và hợp tác trong môi trường số';
 const M3 = 'Sáng tạo nội dung số';
 const M4 = 'An toàn';
 const M5 = 'Giải quyết vấn đề';
+const M6 = 'Ứng dụng trí tuệ nhân tạo';
 
 const NLS: Record<ActivityKey, Nls[]> = {
   'khoi-dong': [
@@ -41,6 +42,7 @@ const NLS: Record<ActivityKey, Nls[]> = {
     { mien: M3, text: 'HS tạo một sản phẩm số đơn giản dưới sự hướng dẫn của GV (vẽ tranh trên máy, ghi âm lời giới thiệu, chụp ảnh sản phẩm) và giới thiệu với bạn.' },
     { mien: M4, text: 'GV nhắc HS cách dùng thiết bị số an toàn: chỉ xem nội dung thầy cô, bố mẹ cho phép; không chia sẻ thông tin cá nhân; nghỉ mắt sau khoảng 20 phút dùng máy.' },
     { mien: M2, text: 'GV giao bài luyện thêm ở nhà trên ứng dụng học tập; HS làm cùng phụ huynh, GV xem kết quả để nhận xét ở tiết sau.' },
+    { mien: M6, text: 'GV hỏi trợ lý AI một câu về nội dung bài trên máy của GV; HS đọc câu trả lời, so với điều đã học, chỉ ra chỗ đúng / chưa đúng; GV nhấn mạnh AI có thể sai, cần kiểm tra lại với sách và thầy cô.' },
   ],
 };
 

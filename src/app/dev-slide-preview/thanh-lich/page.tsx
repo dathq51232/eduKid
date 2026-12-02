@@ -25,7 +25,7 @@ function tnxh() {
   } as typeof ga;
 }
 
-export default async function Page({ searchParams }: { searchParams: Promise<{ bai?: string; kieu?: string; mon?: string }> }) {
+export default async function Page({ searchParams }: { searchParams: Promise<{ bai?: string; kieu?: string; mon?: string; nls?: string }> }) {
   if (process.env.NODE_ENV === 'production') notFound();
   const sp = await searchParams;
   const kieu = sp.kieu ?? 'kham-pha';
@@ -39,6 +39,6 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ b
     p = buildPlan(l, knowledgeFor(l.id), { mascot: 'professor', warmup: 'quiz', scene: pickScene(`${l.title} ${l.questions.map((q) => q.prompt).join(' ')}`, 'garden'), seed: 1, tiet: 1 });
   }
   const on = new Set(PHASES.flatMap((ph) => p.cands.filter((x) => x.phase === ph.id).slice(0, p.defaults[ph.id]).map((x) => x.key)));
-  const slides = planSlides(p, on, {}, { mascot: MASCOTS[0].src, math: subject === 'toan', clean: kieu === 'thanh-lich' ? subject : undefined, kit: KITS.find((k) => k.id === kieu)?.id });
+  const slides = planSlides(p, on, {}, { mascot: MASCOTS[0].src, math: subject === 'toan', clean: kieu === 'thanh-lich' ? subject : undefined, kit: KITS.find((k) => k.id === kieu)?.id, nls: sp.nls ? Number(sp.nls) : undefined });
   return <Grid title={`${name} · ${kieu} · ${slides.length} trang`} slides={slides} />;
 }
