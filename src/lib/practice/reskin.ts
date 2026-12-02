@@ -135,3 +135,53 @@ export function skinFor(q: PracticeQuestion, h: number): Skin | null {
   if (pureLines(q).length) return h % 2 ? (['table', 'match', 'order'] as const)[(h >>> 1) % 3] : null;
   return h % 4 === 1 ? 'choice' : null;
 }
+
+// ---------------------------------------------------------------------------------------------------------------
+// 🧺 GỘP CÂU "KHO DỮ KIỆN" (P2 — mở rộng không tốn token): nhiều cấp chỉ có 6–20 câu vì mỗi dữ kiện (một câu đố, một
+// thành ngữ, đồ vật → khối gì, đơn vị đo…) sinh đúng 1 câu Chọn 1. Gộp 3–4 câu Chọn 1 của CÙNG bài, CÙNG cấp thành:
+//   - bảng Đúng/Sai "câu hỏi → câu trả lời" (dòng sai dùng một phương án sai của chính câu đó),
+//   - Nối câu hỏi ↔ câu trả lời (các đáp án khác nhau).
+// Không tạo nội dung mới: đáp án đúng / sai lấy thẳng từ khoá của câu gốc đã qua máy kiểm; 9 dữ kiện tổ hợp ra hàng trăm đề.
+// Chỉ gộp câu tự đủ nghĩa: một dòng, không tranh, không hỏi "… nào" (phải nhìn phương án mới hiểu), không có dấu = < >,
+// không phải câu chính tả (phương án sai cố ý viết sai).
+
+const SELF = (q: PracticeQuestion) =>
+  q.type === 'single_choice' && !q.figure && !q.optionFigures && q.options.length >= 2 && !q.prompt.includes('\n') &&
+  q.prompt.length <= 110 && !/\bnào\b|[=<>]|chính tả|viết đúng|viết sai|dấu thanh|\bvần\b|\bâm\b|hình bên|tranh|dưới đây|sau đây/i.test(q.prompt);
+
+const answerOf = (q: PracticeQuestion) => (q.key as { correct?: string }).correct ?? '';
+
+export type BundleSkin = 'bTable' | 'bMatch';
+
+export function bundle(q: PracticeQuestion, skin: BundleSkin, r: Rng, more: () => PracticeQuestion | null, okExtra: (p: PracticeQuestion) => boolean = () => true): PracticeQuestion | null {
+  if (!SELF(q) || !okExtra(q)) return null;
+  const picked: PracticeQuestion[] = [q];
+  for (let i = 0; i < 30 && picked.length < 4; i++) {
+    const x = more();
+    if (x && SELF(x) && okExtra(x) && !picked.some((p) => p.prompt === x.prompt)) picked.push(x);
+  }
+  if (picked.length < 3) return null;
+  const right = picked.map((p) => `${p.prompt} → ${answerOf(p)}`);
+  const e = `Câu trả lời đúng: ${right.join('; ')}.`;
+  const m: Meta = { o: q.outcome, f: q.form, l: q.level as Level, e, s: e, k: q.skill };
+
+  if (skin === 'bTable') {
+    const flags = r.shuffle(picked.map((_, i) => (i === 0 ? true : i === 1 ? false : r.int(0, 1) === 1)));
+    const rows: [string, boolean][] = picked.map((p, i) => {
+      if (flags[i]) return [right[i], true];
+      const wrong = r.shuffle(p.options.filter((o) => o !== answerOf(p)))[0];
+      return [`${p.prompt} → ${wrong}`, false];
+    });
+    if (new Set(rows.map((x) => x[0])).size !== rows.length) return null;
+    return Q.table('Mỗi câu trả lời sau đúng hay sai?', rows, m);
+  }
+  const pairs = picked.map((p) => [p.prompt, answerOf(p)] as [string, string]);
+  if (new Set(pairs.map((p) => p[1])).size !== pairs.length) return null;
+  return Q.mt('Nối mỗi câu hỏi với câu trả lời đúng.', pairs, m);
+}
+
+/** Gộp ~⅓ câu Chọn 1 tự đủ nghĩa (mọi môn): ½ bảng Đúng/Sai, ½ Nối */
+export function bundleFor(q: PracticeQuestion, h: number): BundleSkin | null {
+  if (!SELF(q) || h % 3 !== 0) return null;
+  return (h >>> 2) % 2 ? 'bMatch' : 'bTable';
+}

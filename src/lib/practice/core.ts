@@ -12,7 +12,7 @@ import { defaultTimeLimit } from '../levels';
 import type { Lesson } from '../types';
 import type { PracticeQuestion } from './kit';
 import { makeRng, type Rng } from './rng';
-import { reskin, skinFor } from './reskin';
+import { bundle, bundleFor, reskin, skinFor } from './reskin';
 
 export type { PracticeQuestion } from './kit';
 export { newSeed } from './rng';
@@ -127,8 +127,23 @@ function gridify(q: PracticeQuestion, salt: number): PracticeQuestion {
  * Không đổi được (câu có lời văn, không kiểm được) thì giữ nguyên câu gốc.
  */
 function maybeReskin(entry: Entry, t: AnyTemplate, ctx: unknown, q: PracticeQuestion, level: Level, salt: number): PracticeQuestion {
+  const h = Math.imul((salt ^ 0x5bd1e995) >>> 0, 2246822519) >>> 0;
+  // 🧺 Gộp câu kho dữ kiện (mọi môn): lấy thêm câu từ CẢ kho mẫu của cấp này
+  // (không gộp ở Tiếng Việt lớp 1 theo âm/vần đã học: câu lệnh của dạng gộp dùng vần học sinh chưa học)
+  // (Tiếng Anh: bỏ câu điền chữ cái "b_ll" — từ khuyết bị tính là từ chưa học khi đứng trong câu Nối)
+  const kind = entry.book.scope?.kind;
+  const okExtra = (p: PracticeQuestion) => !(kind === 'english' && /[_…]|\.{2,}/.test(p.prompt));
+  // (Tiếng Anh chỉ gộp thành bảng Đúng/Sai: vế Nối bị kiểm như từ vựng tiếng Anh, chữ Việt không dấu như "sau" bị tính là từ lạ)
+  const b0 = kind === 'viet' ? null : bundleFor(q, h);
+  const b = kind === 'english' && b0 === 'bMatch' ? 'bTable' : b0;
+  if (b) {
+    const r3 = makeRng((salt * 37 + 29) >>> 0);
+    const pool = entry.pool[level];
+    const got = bundle(q, b, r3, () => r3.pick(pool)(r3, ctx, level), okExtra);
+    if (got) return got;
+  }
   if (entry.book.subject !== 'toan') return q;
-  const skin = skinFor(q, Math.imul((salt ^ 0x5bd1e995) >>> 0, 2246822519) >>> 0);
+  const skin = skinFor(q, h);
   if (!skin) return q;
   const r2 = makeRng((salt * 31 + 17) >>> 0);
   return reskin(q, skin, r2, () => t(r2, ctx, level)) ?? q;
