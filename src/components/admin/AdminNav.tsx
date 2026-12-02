@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Bell, BookOpen, Bot, Clapperboard, CreditCard, LayoutDashboard, LineChart, ListTree, Megaphone, ScrollText, UserCheck, Users, Wand2 } from 'lucide-react';
+import { Bell, BookOpen, Bot, Database, Clapperboard, CreditCard, LayoutDashboard, LineChart, ListTree, Megaphone, ScrollText, UserCheck, Users, Wand2 } from 'lucide-react';
 import { useAdminUser } from './AdminContext';
 import { FEATURES } from '@/lib/features';
 import type { NavCounts } from '@/lib/admin/insights';
@@ -26,6 +26,7 @@ export default function AdminNav({ counts }: { counts?: NavCounts | null }) {
     { href: '/quan-tri/bai-hoc', label: 'Bài học', icon: BookOpen, exact: false, show: !isAdmin },
     { href: '/quan-tri/chuong-trinh', label: 'Chương trình', icon: ListTree, exact: false, show: !isAdmin },
     { href: '/quan-tri/soan-cau', label: 'Soạn câu mới', icon: Wand2, exact: false, show: isAdmin },
+    { href: '/quan-tri/kho-du-kien', label: 'Kho dữ kiện', icon: Database, exact: false, show: isAdmin },
     { href: '/quan-tri/tro-ly-claude', label: 'Trợ lý Claude', icon: Bot, exact: false, show: isAdmin, n: counts?.claude_drafts },
     { href: '/quan-tri/xuong-video', label: 'Xưởng video', icon: Clapperboard, exact: false, show: isAdmin },
     { href: '/quan-tri/thu-phi', label: 'Thu phí', icon: CreditCard, exact: false, show: isAdmin && FEATURES.billing, n: counts?.payments_pending },
