@@ -3,7 +3,8 @@
 // Quản trị › NỘI DUNG HỌC — gộp "Bài học" + "Chương trình" thành một chỗ, 4 tab:
 //   Tổng quan · Bài trong app · Mới cập nhật · Chờ duyệt.
 // Nguồn: bài & câu có sẵn trong mã (src/lib/content, nạp theo khối), câu soạn thêm app_questions (0088; source 'claude:<id>'
-// = Claude soạn qua Trợ lý Claude 0089, còn lại = quản trị soạn ở trang Soạn câu), bài giáo viên gửi (bảng lessons, trạng thái review).
+// = Claude soạn qua Trợ lý Claude 0089, còn lại = quản trị soạn ở trang Soạn câu), bài giáo viên gửi (bảng lessons, trạng thái review;
+// bỏ bản sao nạp sẵn có content.seed_id — xem migration 0090).
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -69,8 +70,8 @@ export default function NoiDungHoc() {
     const [r, d, tl, tc] = await Promise.all([
       sb.from('app_questions').select('lesson_id, grade, subject, source, status, created_at').gte('created_at', since).order('created_at', { ascending: false }).limit(1000),
       sb.from('claude_drafts').select('id, title, lesson_id, question_count, created_at').eq('kind', 'cau-hoi').eq('status', 'moi').order('created_at', { ascending: false }).limit(50),
-      sb.from('lessons').select('id, title, status, updated_at, subjects!inner(name, grade)').in('status', ['review', 'published']).order('updated_at', { ascending: false }).limit(40),
-      sb.from('lessons').select('id', { count: 'exact', head: true }).eq('status', 'review'),
+      sb.from('lessons').select('id, title, status, updated_at, subjects!inner(name, grade)').in('status', ['review', 'published']).is('content->>seed_id', null).order('updated_at', { ascending: false }).limit(40),
+      sb.from('lessons').select('id', { count: 'exact', head: true }).eq('status', 'review').is('content->>seed_id', null),
     ]);
     const rows = (r.data ?? []) as QRow[];
     setRecent(rows);
