@@ -116,3 +116,6 @@
 .wsb-frames b { font-size: 11.5px; font-weight: 700; line-height: 1.25; text-align: center; }
 .wsb-frame-none { display: grid; place-items: center; width: 100%; aspect-ratio: 210 / 297; border: 1px dashed var(--line-strong); border-radius: 4px; color: var(--muted); font-size: 22px; }
 :root[data-theme="dark"] .wsb-up { background: var(--surface); }
+
+/* nút chữ nhỏ trong dòng ghi chú (vd "Bỏ lọc" font) */
+.wsb-link { border: 0; background: none; padding: 0; color: var(--blue); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }

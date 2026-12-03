@@ -12,7 +12,7 @@ import { IMAGE_ACCEPT, baseName, prepareDeco } from '@/lib/assets/image';
 import { FLORALS, Floral, FloralScope } from './floral';
 import { FRAMES, PageFrame } from './frames';
 import { STICKERS } from '@/lib/stickers';
-import { CORNER_POS0, DEFAULT_CORNER_POS, DEFAULT_SHEET, FALLBACK_FONT, LINE_COLORS, PAGE_SIZES, TAP_FONTS, fallbackScale, pageDims, textSegments, fontFamily, layoutSheet, loadTapFont, normalizeSheet, type Corner, type CornerPos, type SheetSettings } from '@/lib/writing/sheet';
+import { CORNER_POS0, DEFAULT_CORNER_POS, DEFAULT_SHEET, FALLBACK_FONT, LINE_COLORS, PAGE_SIZES, FONT_REGISTRY, TAP_FONTS, fontRegistryOf, fallbackScale, pageDims, textSegments, fontFamily, layoutSheet, loadTapFont, normalizeSheet, type Corner, type CornerPos, type SheetSettings } from '@/lib/writing/sheet';
 import { VERSE_GROUPS } from '@/lib/writing/verses';
 import { deleteTask, listTasks, saveTask, setTaskActive, taskError, type WritingTask } from '@/lib/writing/tasks';
 import '@/styles/adm.css';
@@ -148,9 +148,28 @@ function DecoPick({ value, onChange, color, mine }: { value: string; onChange: (
   );
 }
 
+/** nhóm hiển thị của font (HP001 4H, Chữ sáng tạo…) */
+const groupOf = (id: string) => TAP_FONTS.find((f) => f.id === id)?.group ?? 'Khác';
+/** font khớp nhóm đang lọc + từ khoá (tìm theo tên, mã, nhóm) */
+function matchFont(id: string, query: string, category: string) {
+  const f = fontRegistryOf(id);
+  const q = query.trim().toLocaleLowerCase('vi');
+  return (category === 'all' || f.category === category) && `${f.name} ${f.id} ${groupOf(f.id)}`.toLocaleLowerCase('vi').includes(q);
+}
+/** danh sách font chia theo nhóm như trước */
+function fontOptions(list: typeof FONT_REGISTRY) {
+  return [...new Set(list.map((f) => groupOf(f.id)))].map((g) => (
+    <optgroup key={g} label={g}>
+      {list.filter((f) => groupOf(f.id) === g).map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
+    </optgroup>
+  ));
+}
+
 export default function WritingSheetBuilder({ classId, className, grade }: { classId: string | null; className?: string; grade: number }) {
   const [s, setS] = useState<SheetSettings>(() => ({ ...DEFAULT_SHEET, size: grade >= 3 ? 'nho' : 'vua' }));
   const [ready, setReady] = useState(false);
+  const [fontQuery, setFontQuery] = useState('');
+  const [fontCategory, setFontCategory] = useState('all');
   const [measureV, setMeasureV] = useState(0);
   const [group, setGroup] = useState(VERSE_GROUPS[0].id);
   const [corner, setCorner] = useState<Corner>('tl');
@@ -300,14 +319,32 @@ export default function WritingSheetBuilder({ classId, className, grade }: { cla
 
         <details open className="wsb-sec">
           <summary>2. Chữ mẫu</summary>
-          <label className="wsb-f"><span>Font chữ</span>
-            <select value={s.font} onChange={(e) => set('font', e.target.value as SheetSettings['font'])}>
-              {[...new Set(TAP_FONTS.map((f) => f.group))].map((g) => (
-                <optgroup key={g} label={g}>{TAP_FONTS.filter((f) => f.group === g).map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}</optgroup>
-              ))}
+          <label className="wsb-f"><span>Tìm font chữ</span>
+            <input type="search" value={fontQuery} onChange={(e) => setFontQuery(e.target.value)} placeholder="Tìm HP001, chữ nghiêng, chữ tô…" />
+          </label>
+          <label className="wsb-f"><span>Nhóm font</span>
+            <select value={fontCategory} onChange={(e) => setFontCategory(e.target.value)}>
+              <option value="all">Tất cả nhóm</option>
+              <option value="primary">Chữ viết chuẩn tiểu học</option>
+              <option value="creative">Chữ viết sáng tạo</option>
+              <option value="tracing">Chữ tô và tập viết</option>
+              <option value="print">Chữ in và văn bản</option>
+              <option value="math">Chữ Toán học</option>
             </select>
           </label>
-          <p className="wsb-font-demo" style={{ fontFamily: `"${fontFamily(s.font)}", cursive` }} aria-hidden="true">{ready ? 'Ăn quả nhớ kẻ trồng cây' : '…'}</p>
+          <label className="wsb-f"><span>Font chữ</span>
+            <select value={s.font} onChange={(e) => set('font', e.target.value as SheetSettings['font'])}>
+              {fontOptions(FONT_REGISTRY.filter((f) => f.id === s.font || matchFont(f.id, fontQuery, fontCategory)))}
+            </select>
+          </label>
+          <p className="wsb-font-demo" style={{ fontFamily: `"${fontFamily(s.font)}", cursive`, fontWeight: fontRegistryOf(s.font).weight, fontStyle: 'normal' }} aria-hidden="true">{ready ? 'Ăn quả nhớ kẻ trồng cây · Bé chăm ngoan' : 'Đang nạp font…'}</p>
+          {(fontQuery.trim() || fontCategory !== 'all') && (
+            <small className="dash-muted">
+              {FONT_REGISTRY.some((f) => f.id !== s.font && matchFont(f.id, fontQuery, fontCategory)) ? 'Đang lọc danh sách font.' : 'Không có font khác khớp — vẫn giữ font đang dùng.'}{' '}
+              <button type="button" className="wsb-link" onClick={() => { setFontQuery(''); setFontCategory('all'); }}>Bỏ lọc</button>
+            </small>
+          )}
+          {fontRegistryOf(s.font).vietnameseSupport === 'partial' && <small className="dash-muted">Font bản cũ thiếu chữ z (chữ z được thay bằng font dự phòng) — nên dùng bản 4H.</small>}
           <div className="wsb-seg" role="radiogroup" aria-label="Cỡ chữ">
             <button type="button" role="radio" aria-checked={s.size === 'vua'} className={s.size === 'vua' ? 'is-on' : ''} onClick={() => set('size', 'vua')}>Cỡ vừa <small>(2 li)</small></button>
             <button type="button" role="radio" aria-checked={s.size === 'nho'} className={s.size === 'nho' ? 'is-on' : ''} onClick={() => set('size', 'nho')}>Cỡ nhỏ <small>(1 li)</small></button>

@@ -23,6 +23,47 @@ export const TAP_FONTS: TapFont[] = [
   { id: 'in-n', label: 'Chữ in thường (số, phép tính)', group: 'Chữ in', emPerLi: 0.28, asc: 2.7, desc: 0.8 },
   { id: 'in-b', label: 'Chữ in đậm', group: 'Chữ in', emPerLi: 0.28, asc: 2.7, desc: 0.8 },
 ];
+
+// Registry thống nhất cho giao diện quản lý và kiểm định font.
+// "unverified" nghĩa là chưa phân tích trực tiếp bảng cmap của file nhị phân; không được hiểu là đã đạt chuẩn.
+export type FontCategory = 'primary' | 'creative' | 'tracing' | 'print' | 'math';
+export type FontVariant = 'upright' | 'italic' | 'outline' | 'print';
+export type FontStatus = 'active' | 'deprecated';
+export type VietnameseSupport = 'unverified' | 'partial' | 'verified';
+export type FontRegistryEntry = {
+  id: FontId;
+  name: string;
+  family: string;
+  category: FontCategory;
+  variant: FontVariant;
+  weight: 400 | 700;
+  version: string;
+  fileUrl: string;
+  vietnameseSupport: VietnameseSupport;
+  previewText: string;
+  status: FontStatus;
+};
+
+const categoryOf = (f: TapFont): FontCategory =>
+  f.group.startsWith('HP001') ? 'primary' :
+  f.group === 'Chữ sáng tạo' ? 'creative' :
+  f.group === 'Chữ tô' ? 'tracing' : f.id === 'in-n' ? 'math' : 'print';
+
+export const FONT_REGISTRY: FontRegistryEntry[] = TAP_FONTS.map((f) => ({
+  id: f.id,
+  name: f.label,
+  family: `TapViet-${f.id}`,
+  category: categoryOf(f),
+  variant: f.id.startsWith('kieu') ? 'italic' : f.id === 'to4' ? 'outline' : f.id.startsWith('in-') ? 'print' : 'upright',
+  weight: f.id.endsWith('b') ? 700 : 400,
+  version: f.id === 'hp4n' || f.id === 'hp4b' ? 'legacy' : 'current',
+  fileUrl: `/fonts/tap-viet/${f.id}.woff2`,
+  vietnameseSupport: f.id === 'hp4n' || f.id === 'hp4b' ? 'partial' : 'unverified',
+  previewText: 'Ăn quả nhớ kẻ trồng cây · Bé chăm ngoan',
+  status: f.id === 'hp4n' || f.id === 'hp4b' ? 'deprecated' : 'active',
+}));
+
+export const fontRegistryOf = (id: string) => FONT_REGISTRY.find((f) => f.id === id) ?? FONT_REGISTRY[0];
 // Các font tập viết cũ để một số ký tự ASCII ở ô của chữ Việt (vd. '<' hiện thành 'ớ', '·' thành 'ế', '×' thành 'ẽ').
 // Chỉ tin chữ cái, chữ số và vài dấu đã kiểm tra; ký tự khác vẽ bằng font hệ thống.
 const VI_LETTERS = 'aàáảãạăằắẳẵặâầấẩẫậbcdđeèéẻẽẹêềếểễệghiìíỉĩịklmnoòóỏõọôồốổỗộơờớởỡợpqrstuùúủũụưừứửữựvxyỳýỷỹỵ';
@@ -35,7 +76,8 @@ export const fallbackScale = (font: string) => (2 * fontOf(font).emPerLi) / 0.52
 export function textSegments(t: string, font: FontId): { t: string; safe: boolean }[] {
   const miss = MISSING[font] ?? '';
   const out: { t: string; safe: boolean }[] = [];
-  for (const ch of t) {
+  // Chuẩn hoá NFC để dấu Unicode tổ hợp được ghép thành glyph tiếng Việt dựng sẵn khi có thể.
+  for (const ch of t.normalize('NFC')) {
     const ok = SAFE.has(ch) && !miss.includes(ch);
     const last = out[out.length - 1];
     if (last && last.safe === ok) last.t += ch; else out.push({ t: ch, safe: ok });
@@ -53,7 +95,7 @@ export function loadTapFont(id: string): Promise<void> {
   let p = loaded.get(f.id);
   if (!p) {
     p = (async () => {
-      const face = new FontFace(fontFamily(f.id), `url(/fonts/tap-viet/${f.id}.woff2) format('woff2')`);
+      const face = new FontFace(fontFamily(f.id), `url(/fonts/tap-viet/${f.id}.woff2) format('woff2')`, { style: 'normal', weight: String(fontRegistryOf(f.id).weight) });
       await face.load();
       document.fonts.add(face);
     })();

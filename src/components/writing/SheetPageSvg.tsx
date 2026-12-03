@@ -5,7 +5,7 @@
 import { Fragment } from 'react';
 import { FloralScope, Floral } from './floral';
 import { PageFrame } from './frames';
-import { cornerBox, cornerSize, FALLBACK_FONT, fallbackScale, fontFamily, textSegments, type Corner, type FontId, type SheetLayout, type SheetPage, type SheetSettings } from '@/lib/writing/sheet';
+import { cornerBox, cornerSize, FALLBACK_FONT, fallbackScale, fontFamily, fontRegistryOf, textSegments, type Corner, type FontId, type SheetLayout, type SheetPage, type SheetSettings } from '@/lib/writing/sheet';
 import '@/styles/ws.css';
 import { cosR, sinR } from '@/lib/trig';
 
@@ -292,7 +292,7 @@ export default function SheetPageSvg({ s, layout, page, index, className, user, 
           </g>
         );
       })}
-      <g fontFamily={fam} fontSize={layout.fs}>
+      <g fontFamily={fam} fontSize={layout.fs} fontWeight={fontRegistryOf(s.font).weight}>
         {page.rows.map((r, i) => (
           <Fragment key={i}>
             {r.pieces.map((p, j) => (
