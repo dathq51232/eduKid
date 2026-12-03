@@ -100,3 +100,13 @@
 .vbe-ws .vbe-rbody { min-height: 129px; }
 /* hình trong trang (hình đếm của đề, hình trong file Word): nằm trên dòng chữ như Word, không xếp dọc (bỏ display:block của CSS gốc) */
 .vbe-page img { display: inline-block; vertical-align: middle; }
+
+/* In từ menu trình duyệt (không qua nút In / PDF, không bắt được phím tắt): chỉ in phần chữ trên trang giấy,
+   bỏ giao diện app, khung trang, vạch đỏ hết trang, đầu / chân trang giả lập — lề do trình duyệt đặt */
+@media print {
+  body:has(.vbe-page) * { visibility: hidden !important; }
+  body:has(.vbe-page) .vbe-page, body:has(.vbe-page) .vbe-page * { visibility: visible !important; }
+  body:has(.vbe-page) .vbe-hd, body:has(.vbe-page) .vbe-ft { display: none !important; }
+  body:has(.vbe-page) .vbe-scroll { overflow: visible !important; max-height: none !important; padding: 0 !important; background: none !important; }
+  body:has(.vbe-page) .vbe-page { position: absolute; left: 0; top: 0; width: 100% !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; transform: none !important; zoom: 1 !important; background: #fff !important; box-shadow: none !important; }
+}

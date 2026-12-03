@@ -5,7 +5,7 @@
 //   (2) Mở file & in: tải file Word / Excel (hoặc dán chữ) → chuẩn hoá theo mẫu, đặt khổ giấy, đầu / chân trang, số trang → In / PDF, tải về;
 //   (3) In theo lớp: danh sách lớp, trộn thư, nhãn vở, thẻ tên từ danh sách học sinh + lối tắt tới các mục in khác (ClassPrint.tsx).
 // Mọi xử lý chạy trên máy cô — file không gửi đi đâu.
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { CheckCircle2, ClipboardCheck, FileSpreadsheet, FileText, FolderOpen, PenLine, Printer, Sparkles, Undo2, Upload, Users, X } from 'lucide-react';
 import { KINDS, SAMPLE, buildHtml, fileName, kindOf, type Doc, type DocKind, type Org } from '@/lib/vanban/nd30';
@@ -300,6 +300,20 @@ export default function DocStudio({ teacher, className, classId, students }: { t
     if (work.kind === 'doc') print(work.html, setup);
     else print(sheetHtml(work.sheets[sheetIdx] ?? work.sheets[0], view), setup);
   };
+  // Ctrl+P / Cmd+P khi đang mở tài liệu: in đúng bản in (lề NĐ30, đầu / chân trang) thay vì in cả giao diện app
+  // — in cả trang làm giấy lệch lề, chữ tràn ra nền tối (giáo viên báo "in bị sát lề")
+  const printRef = useRef(printWork);
+  printRef.current = printWork;
+  const hasWork = Boolean(work);
+  useEffect(() => {
+    if (!hasWork) return;
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'p') { e.preventDefault(); printRef.current(); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [hasWork]);
+
   const fixDoc = () => {
     let total = 0;
     const f = (s: string) => { const r = fixText(s); total += r.fixed; return r.text; };
