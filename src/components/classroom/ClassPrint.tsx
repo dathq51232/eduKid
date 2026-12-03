@@ -2,7 +2,7 @@
 
 // "In theo lớp" trong Văn bản & in ấn: dùng danh sách học sinh có sẵn để in nhanh — danh sách lớp, nhãn vở, thẻ tên để bàn,
 // trộn thư (một mẫu → mỗi em một phiếu), thư khen (trình Thư khen đầy đủ, tải khi mở) — kèm lối tắt tới các mục in khác của lớp. Mọi xử lý trên máy, không gửi đi đâu.
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { ArrowRight, Award, FileSpreadsheet, FileText, IdCard, ListChecks, Mails, PenLine, Printer, Tags, Users } from 'lucide-react';
@@ -20,6 +20,8 @@ import { downloadXlsx } from '@/lib/xlsx';
 import { asciiFilename } from '@/lib/filename';
 import { createClient } from '@/lib/supabase/client';
 import { PRINT_FONTS, fontByKey, fontFaceCss, fontStack, isFontKey, type FontKey } from '@/lib/praise/fonts';
+import TemplateManager from '@/components/classroom/TemplateManager';
+import { clampScale, cleanPos, isMyId, newMyId, readLibrary, writeLibrary, type TemplateLibrary } from '@/lib/print/my-templates';
 import '@/styles/cpr.css';
 
 const ALL_FONT_CSS = fontFaceCss(PRINT_FONTS.map((f) => f.key));
@@ -27,6 +29,19 @@ const ALL_FONT_CSS = fontFaceCss(PRINT_FONTS.map((f) => f.key));
 // Thư khen nặng (canvas, phông, mẫu) — chỉ tải khi thầy cô bấm mục "Thư khen"
 const PraiseLetters = dynamic(() => import('@/components/classroom/PraiseLetters'), { ssr: false, loading: () => <p className="dash-muted">Đang mở Thư khen…</p> });
 type AwardRow = { student_id: string; title: string; awarded_on: string };
+
+/** Mẫu tem riêng của thầy cô: mẫu tem gốc + hình, phông, logo đang dùng */
+type MyLabel = { theme: LabelThemeId; image: string; name: FontKey; text: FontKey; showBrand: boolean; brandPos: { x: number; y: number } | null; brandK: number };
+const LABEL_LIB = 'edukid:nhan-vo-mau';
+function cleanMyLabel(v: unknown): MyLabel | null {
+  const o = v as Partial<MyLabel> | null;
+  const theme = LABEL_THEMES.find((t) => t.id === o?.theme)?.id;
+  if (!o || !theme) return null;
+  return {
+    theme, image: typeof o.image === 'string' ? o.image : '', name: isFontKey(o.name) ? o.name : 'baloo', text: isFontKey(o.text) ? o.text : 'baloo',
+    showBrand: o.showBrand !== false, brandPos: cleanPos(o.brandPos), brandK: clampScale(o.brandK),
+  };
+}
 
 type Mode = 'ds' | 'nhan' | 'khen' | 'the' | 'tron';
 const MODES: { id: Mode; label: string; hint: string; Icon: typeof ListChecks }[] = [
@@ -85,6 +100,14 @@ export default function ClassPrint({ classId, grade, schoolHint = '', students, 
   const [labelTheme, setLabelTheme] = useState<LabelThemeId>('milo-mon');
   const [yearText, setYearText] = useState(() => schoolYear(ctx.date || new Date().toISOString().slice(0, 10)));
   const [showBrand, setShowBrand] = useState(true);
+  // logo trên tem: vị trí riêng (mm từ góc tem, null = góc phải dòng tên vở) và cỡ
+  const [brandPos, setBrandPos] = useState<{ x: number; y: number } | null>(null);
+  const [brandK, setBrandK] = useState(1);
+  // Mẫu của tôi + mẫu tem có sẵn đã ẩn (lưu trên máy giáo viên)
+  const [lib, setLib] = useState<TemplateLibrary<MyLabel>>({ mine: [], hidden: [] });
+  useEffect(() => { setLib(readLibrary(LABEL_LIB, cleanMyLabel)); }, []);
+  const [myLabelId, setMyLabelId] = useState<string | null>(null);
+  const [libMsg, setLibMsg] = useState('');
   // phông chữ trên tem: tên học sinh / chữ còn lại
   const [lfName, setLfName] = useState<FontKey>('baloo');
   const [lfText, setLfText] = useState<FontKey>('baloo');
@@ -116,18 +139,81 @@ export default function ClassPrint({ classId, grade, schoolHint = '', students, 
 
   const out: Printable = useMemo(() => {
     if (mode === 'ds') return rosterHtml({ kind: rKind, title: rTitle, cols: splitCols(rCols), month, year, weekends, students: chosen, ctx });
-    if (mode === 'nhan') return labelsHtml({ students: chosen, subjects: list(subjects), copies, theme: labelTheme, schoolYearText: yearText, showBrand, imageSrc: labelImg || null, school: labelSchool, fonts: { name: lfName, text: lfText }, ctx });
+    if (mode === 'nhan') return labelsHtml({ students: chosen, subjects: list(subjects), copies, theme: labelTheme, schoolYearText: yearText, showBrand, imageSrc: labelImg || null, school: labelSchool, fonts: { name: lfName, text: lfText }, brandPos, brandK, ctx });
     if (mode === 'the') return tentHtml({ students: chosen, ctx, style });
     return mergeHtml({ title: mTitle, body: mBody, students: chosen, ctx, perPage });
-  }, [mode, rKind, rTitle, rCols, month, year, weekends, chosen, ctx, subjects, copies, labelTheme, yearText, showBrand, labelImg, labelSchool, lfName, lfText, style, mTitle, mBody, perPage]);
+  }, [mode, rKind, rTitle, rCols, month, year, weekends, chosen, ctx, subjects, copies, labelTheme, yearText, showBrand, labelImg, labelSchool, lfName, lfText, brandPos, brandK, style, mTitle, mBody, perPage]);
   // preview chỉ vẽ vài em đầu cho nhẹ (danh sách lớp thì vẽ đủ)
   const preview = useMemo(() => {
     if (mode === 'ds') return out;
     const few = chosen.slice(0, mode === 'nhan' ? 3 : 2);
-    if (mode === 'nhan') return labelsHtml({ students: few, subjects: list(subjects), copies, theme: labelTheme, schoolYearText: yearText, showBrand, imageSrc: labelImg || null, school: labelSchool, fonts: { name: lfName, text: lfText }, ctx });
+    if (mode === 'nhan') return labelsHtml({ students: few, subjects: list(subjects), copies, theme: labelTheme, schoolYearText: yearText, showBrand, imageSrc: labelImg || null, school: labelSchool, fonts: { name: lfName, text: lfText }, brandPos, brandK, ctx });
     if (mode === 'the') return tentHtml({ students: few.slice(0, 1), ctx, style });
     return mergeHtml({ title: mTitle, body: mBody, students: few, ctx, perPage });
-  }, [mode, out, chosen, subjects, copies, labelTheme, yearText, showBrand, labelImg, labelSchool, lfName, lfText, style, ctx, mTitle, mBody, perPage]);
+  }, [mode, out, chosen, subjects, copies, labelTheme, yearText, showBrand, labelImg, labelSchool, lfName, lfText, brandPos, brandK, style, ctx, mTitle, mBody, perPage]);
+
+  // ------------------------------------------------ mẫu tem: chọn / lưu / đổi tên / xoá / ẩn
+  const myLabel = lib.mine.find((m) => m.id === myLabelId) ?? null;
+  const visibleThemes = LABEL_THEMES.filter((t) => !lib.hidden.includes(t.id));
+  const labelOrder = [...lib.mine.map((m) => m.id), ...visibleThemes.map((t) => t.id as string)];
+  const labelSel = myLabel ? myLabel.id : labelTheme;
+  // mẫu đang dùng bị ẩn → sang mẫu đầu danh sách
+  useEffect(() => {
+    if (!myLabelId && lib.hidden.includes(labelTheme)) { const t = LABEL_THEMES.find((x) => !lib.hidden.includes(x.id)); if (t) setLabelTheme(t.id); }
+  }, [lib.hidden, labelTheme, myLabelId]);
+  const pickLabel = (id: string) => {
+    const m = lib.mine.find((x) => x.id === id);
+    if (!m) { setMyLabelId(null); setLabelTheme(id as LabelThemeId); return; }
+    setMyLabelId(m.id); setLabelTheme(m.data.theme); setLabelImg(m.data.image); setLfName(m.data.name); setLfText(m.data.text);
+    setShowBrand(m.data.showBrand); setBrandPos(m.data.brandPos); setBrandK(m.data.brandK);
+  };
+  const saveLabelLib = (next: TemplateLibrary<MyLabel>, ok: string) => {
+    const err = writeLibrary(LABEL_LIB, next);
+    setLibMsg(err ?? ok);
+    if (!err) setLib(next);
+    return !err;
+  };
+  const labelSnap = (): MyLabel => ({ theme: labelTheme, image: labelImg, name: lfName, text: lfText, showBrand, brandPos, brandK });
+  const curThemeLabel = (LABEL_THEMES.find((t) => t.id === labelTheme) ?? LABEL_THEMES[0]).label;
+  const labelName = myLabel ? myLabel.name : curThemeLabel;
+  const removeLabelTpl = () => {
+    const rest = labelOrder.filter((id) => id !== labelSel);
+    if (!rest.length) return;
+    if (myLabel) {
+      if (saveLabelLib({ ...lib, mine: lib.mine.filter((m) => m.id !== myLabel.id) }, `Đã xoá “${myLabel.name}”.`)) setMyLabelId(null);
+    } else if (saveLabelLib({ ...lib, hidden: [...lib.hidden, labelTheme] }, `Đã ẩn mẫu “${curThemeLabel}”.`)) {
+      pickLabel(rest.find((id) => !isMyId(id)) ?? rest[0]);
+    }
+  };
+  // ------------------------------------------------ kéo logo trên bản xem trước (dời khung trên màn hình, thả tay mới vẽ lại)
+  const logoDrag = useRef<{ el: HTMLElement; cx: number; cy: number; per: number; x0: number; y0: number; x: number; y: number; mx: number; my: number } | null>(null);
+  const onPrevDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (mode !== 'nhan') return;
+    const el = (e.target as HTMLElement).closest<HTMLElement>('[data-brand]');
+    const label = el?.closest<HTMLElement>('[data-label]');
+    if (!el || !label) return;
+    const lr = label.getBoundingClientRect(), br = el.getBoundingClientRect();
+    if (!lr.width) return;
+    e.preventDefault();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const per = 90 / lr.width; // mm trên mỗi px màn hình (tem rộng 90 mm, đã tính thu phóng)
+    const x0 = (br.left - lr.left) * per, y0 = (br.top - lr.top) * per;
+    // giữ trọn logo trong tem 90 × 52 mm
+    logoDrag.current = { el, cx: e.clientX, cy: e.clientY, per, x0, y0, x: x0, y: y0, mx: 90 - br.width * per, my: 52 - br.height * per };
+  };
+  const onPrevMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const d = logoDrag.current;
+    if (!d) return;
+    const dx = (e.clientX - d.cx) * d.per, dy = (e.clientY - d.cy) * d.per;
+    d.x = Math.min(d.mx, Math.max(0, d.x0 + dx)); d.y = Math.min(d.my, Math.max(0, d.y0 + dy));
+    d.el.style.transform = `translate(${d.x - d.x0}mm, ${d.y - d.y0}mm)`;
+  };
+  const onPrevUp = () => {
+    const d = logoDrag.current;
+    logoDrag.current = null;
+    if (!d || (d.x === d.x0 && d.y === d.y0)) return;
+    setBrandPos({ x: Math.round(d.x * 10) / 10, y: Math.round(d.y * 10) / 10 });
+  };
 
   /** Danh sách lớp → Excel có sẵn công thức (đếm vắng P/K, tổng tiền) để thầy cô điền và tính ngay */
   const excel = () => downloadXlsx(asciiFilename(`danh-sach-${rKind}-lop-${ctx.className}.xlsx`),
@@ -216,19 +302,36 @@ export default function ClassPrint({ classId, grade, schoolHint = '', students, 
               {(() => {
                 const cur = LABEL_THEMES.find((t) => t.id === labelTheme) ?? LABEL_THEMES[0];
                 return (
-                  <label className="vb-wide">Mẫu tem
-                    <span className="cpr-pick">
-                      <i style={{ background: cur.color }} aria-hidden="true" />
-                      <select value={labelTheme} onChange={(e) => setLabelTheme(e.target.value as LabelThemeId)}>
-                        {LABEL_THEME_GROUPS.map((g) => (
-                          <optgroup key={g} label={g}>
-                            {LABEL_THEMES.filter((t) => t.group === g).map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
-                          </optgroup>
-                        ))}
-                      </select>
-                    </span>
-                    <small>{cur.hint}</small>
-                  </label>
+                  <div className="vb-wide">
+                    <label>Mẫu tem
+                      <span className="cpr-pick">
+                        <i style={{ background: cur.color }} aria-hidden="true" />
+                        <select value={labelSel} onChange={(e) => { setLibMsg(''); pickLabel(e.target.value); }}>
+                          {lib.mine.length > 0 && (
+                            <optgroup label="Mẫu của tôi">
+                              {lib.mine.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+                            </optgroup>
+                          )}
+                          {LABEL_THEME_GROUPS.map((g) => {
+                            const items = visibleThemes.filter((t) => t.group === g);
+                            return items.length ? (
+                              <optgroup key={g} label={g}>
+                                {items.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
+                              </optgroup>
+                            ) : null;
+                          })}
+                        </select>
+                      </span>
+                      <small>{myLabel ? <>Mẫu của tôi · dựa trên “{cur.label}”</> : cur.hint}</small>
+                    </label>
+                    <TemplateManager noun="mẫu tem" mine={!!myLabel} name={labelName} hiddenCount={lib.hidden.length} canHide={labelOrder.length > 1}
+                      onSaveNew={(name) => { const id = newMyId(); if (saveLabelLib({ ...lib, mine: [{ id, name, data: labelSnap() }, ...lib.mine] }, `Đã lưu “${name}” vào Mẫu của tôi (gồm hình, phông, vị trí và cỡ logo).`)) setMyLabelId(id); }}
+                      onUpdate={() => { if (myLabel) saveLabelLib({ ...lib, mine: lib.mine.map((m) => (m.id === myLabel.id ? { ...m, data: labelSnap() } : m)) }, `Đã cập nhật “${myLabel.name}”.`); }}
+                      onRename={(name) => { if (myLabel) saveLabelLib({ ...lib, mine: lib.mine.map((m) => (m.id === myLabel.id ? { ...m, name } : m)) }, `Đã đổi tên thành “${name}”.`); }}
+                      onRemove={removeLabelTpl}
+                      onRestore={() => saveLabelLib({ ...lib, hidden: [] }, 'Đã hiện lại các mẫu tem có sẵn.')} />
+                    {libMsg && <p className="dash-muted cpr-libmsg" role="status">{libMsg}</p>}
+                  </div>
                 );
               })()}
               <label className="vb-wide">Môn (mỗi môn một nhãn cho mỗi em) <small>(để trống = nhãn chung có dòng “Vở: …”)</small><input value={subjects} maxLength={200} onChange={(e) => setSubjects(e.target.value)} /></label>
@@ -296,7 +399,19 @@ export default function ClassPrint({ classId, grade, schoolHint = '', students, 
                   {PRINT_FONTS.map((f) => <option key={f.key} value={f.key} style={{ fontFamily: fontStack(f) }}>{f.label}</option>)}
                 </select>
               </label>
-              <label className="cpr-check vb-wide"><input type="checkbox" checked={showBrand} onChange={(e) => setShowBrand(e.target.checked)} /> Logo EduChain Kids ở góc phải tên vở</label>
+              <label className="cpr-check vb-wide"><input type="checkbox" checked={showBrand} onChange={(e) => setShowBrand(e.target.checked)} /> Logo EduChain Kids {brandPos ? '(vị trí tuỳ chọn)' : 'ở góc phải tên vở'}</label>
+              {showBrand && (
+                <div className="vb-wide cpr-logo">
+                  <label className="cpr-logo-size">Cỡ logo
+                    <input type="range" min={0.5} max={3} step={0.05} value={brandK} onChange={(e) => setBrandK(clampScale(Number(e.target.value)))} />
+                    <b>{Math.round(brandK * 100)}%</b>
+                  </label>
+                  <small className="dash-muted">
+                    Kéo logo trên bản xem trước để đặt ở chỗ tuỳ ý (mọi tem cùng chỗ).
+                    {(brandPos || brandK !== 1) && <> <button type="button" className="cpr-auto" onClick={() => { setBrandPos(null); setBrandK(1); }}>Về chỗ cũ</button></>}
+                  </small>
+                </div>
+              )}
             </div>
           )}
 
@@ -343,7 +458,8 @@ export default function ClassPrint({ classId, grade, schoolHint = '', students, 
         </section>
 
         <section ref={fitRef} className="vb-paper-wrap" aria-label="Xem trước bản in">
-          <div className={`cpr-prev${preview.landscape ? ' is-land' : ''}`} dangerouslySetInnerHTML={{ __html: preview.html }} />
+          <div className={`cpr-prev${preview.landscape ? ' is-land' : ''}`} dangerouslySetInnerHTML={{ __html: preview.html }}
+            onPointerDown={onPrevDown} onPointerMove={onPrevMove} onPointerUp={onPrevUp} onPointerCancel={onPrevUp} />
           {mode !== 'ds' && chosen.length > (mode === 'nhan' ? 3 : 2) && <p className="dash-muted cpr-more">Xem trước vài em đầu — bấm In / PDF để in đủ {chosen.length} em.</p>}
         </section>
       </div>

@@ -377,6 +377,10 @@ export function labelsHtml(o: {
   school?: string;
   /** phông chữ: tên học sinh / các chữ còn lại (bỏ trống = Baloo tròn) */
   fonts?: { name?: FontKey | null; text?: FontKey | null };
+  /** logo kéo tới vị trí riêng: góc trên trái tính bằng mm từ góc tem (bỏ trống = góc phải dòng tên vở) */
+  brandPos?: { x: number; y: number } | null;
+  /** cỡ logo (1 = mặc định, 0.5 – 3) */
+  brandK?: number;
   ctx: Ctx;
 }): Printable {
   const fName = fontByKey(o.fonts?.name) ?? fontByKey('baloo')!;
@@ -393,9 +397,14 @@ export function labelsHtml(o: {
   }
 
   // logo + chữ EduChain Kids (ảnh bản in, đúng màu thương hiệu) trên nền trắng, góc phải dòng tên vở; tem đen trắng in xám
-  const brand = `<span style="flex:none;display:inline-flex;align-items:center;gap:0.7mm;padding:0.5mm 1.6mm 0.5mm 0.7mm;border-radius:99px;background:#ffffff;box-shadow:0 0 0 0.25mm rgba(0,0,0,.08)${theme === 'den' ? ';filter:grayscale(1)' : ''}">` +
-    `<img src="/brand/logo-mark-print.png" alt="" style="height:4.2mm;width:auto;display:block" />` +
-    `<img src="/brand/logo-word-print.png" alt="EduChain Kids" style="height:2.3mm;width:auto;display:block" />` +
+  // kéo tới chỗ riêng thì đặt tuyệt đối trong tem (trên mọi lớp), data-brand để trang xem trước bắt kéo thả
+  const bk = Math.min(3, Math.max(0.5, o.brandK ?? 1));
+  // khung logo ≈ 22.7 × 5.2 mm ở cỡ 1 — giữ trọn trong tem 90 × 52 mm
+  const bp = o.brandPos ? { x: Math.min(90 - 22.7 * bk, Math.max(0, o.brandPos.x)), y: Math.min(52 - 5.2 * bk, Math.max(0, o.brandPos.y)) } : null;
+  const mm = (v: number) => `${Math.round(v * bk * 100) / 100}mm`;
+  const brand = `<span data-brand="1" style="${bp ? `position:absolute;left:${bp.x}mm;top:${bp.y}mm;z-index:3;` : ''}flex:none;display:inline-flex;align-items:center;gap:${mm(0.7)};padding:${mm(0.5)} ${mm(1.6)} ${mm(0.5)} ${mm(0.7)};border-radius:99px;background:#ffffff;box-shadow:0 0 0 0.25mm rgba(0,0,0,.08)${theme === 'den' ? ';filter:grayscale(1)' : ''}">` +
+    `<img src="/brand/logo-mark-print.png" alt="" draggable="false" style="height:${mm(4.2)};width:auto;display:block" />` +
+    `<img src="/brand/logo-word-print.png" alt="EduChain Kids" draggable="false" style="height:${mm(2.3)};width:auto;display:block" />` +
     `</span>`;
   const label = (it: { name: string; subject: string }, idx: number) => {
     const pal = themePalette(theme, it.subject, idx);
@@ -417,10 +426,10 @@ export function labelsHtml(o: {
     const school = (o.school ?? o.ctx.unit).replace(/^TRƯỜNG\s+/i, '').trim();
     // tem có khung SVG: bỏ viền kẻ, chừa lề cho khung, thu khối chữ cho vừa
     const fr = !!pal.frame;
-    return `<div style="position:relative;box-sizing:border-box;width:90mm;height:52mm;padding:${fr ? '4.6mm 6.4mm' : '2.5mm 3.5mm'};border:${fr ? '0' : `1.8pt solid ${pal.border}`};border-radius:${fr ? '0' : '4.5mm'};${bgStyle}break-inside:avoid;page-break-inside:avoid;font-family:${famText},'Segoe UI',sans-serif;overflow:hidden;-webkit-print-color-adjust:exact;print-color-adjust:exact">` +
+    return `<div data-label="1" style="position:relative;box-sizing:border-box;width:90mm;height:52mm;padding:${fr ? '4.6mm 6.4mm' : '2.5mm 3.5mm'};border:${fr ? '0' : `1.8pt solid ${pal.border}`};border-radius:${fr ? '0' : '4.5mm'};${bgStyle}break-inside:avoid;page-break-inside:avoid;font-family:${famText},'Segoe UI',sans-serif;overflow:hidden;-webkit-print-color-adjust:exact;print-color-adjust:exact">` +
       `<div style="position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:2mm;padding:1.2mm 3mm;border-radius:2.8mm;background:${pal.headBg};color:${pal.headInk}">` +
       `<span style="font-weight:800;font-size:11.5pt;letter-spacing:.3pt;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${title}</span>` +
-      (showBrand ? brand : '') +
+      (showBrand && !bp ? brand : '') +
       `</div>` +
       `<div style="position:relative;z-index:1;display:flex;align-items:flex-end;gap:2mm;margin-top:${fr ? '1mm' : '1.5mm'};height:${fr ? '31.5mm' : '36mm'}">` +
       `<div style="flex:1;min-width:0;align-self:stretch;display:flex;flex-direction:column;justify-content:center">` +
@@ -435,6 +444,7 @@ export function labelsHtml(o: {
       `<img src="${img}" alt="" style="max-width:16.5mm;max-height:20mm;object-fit:contain;display:block" />` +
       `</div>` +
       `</div>` +
+      (showBrand && bp ? brand : '') +
       `</div>`;
   };
 
