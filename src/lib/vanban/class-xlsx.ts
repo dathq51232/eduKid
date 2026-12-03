@@ -4,7 +4,7 @@
 //   - cột tiền / số lượng (vd "Số tiền"): định dạng #,##0, dòng "Tổng cộng" (SUM) và số em đã nộp (COUNT).
 // Thuần hàm, chạy trên trình duyệt; không gửi dữ liệu đi đâu.
 import { XS, colName, range, type XCell, type XSheet } from '@/lib/xlsx';
-import { dateLine, daysInMonth, schoolYear, type Ctx, type Pupil, type RosterKind } from './class-print';
+import { colValue, dateLine, daysInMonth, parseCol, schoolYear, type Ctx, type Pupil, type RosterKind } from './class-print';
 
 const WD = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 /** Cột cần cộng tổng: tên có "tiền", "số lượng", "SL", "điểm", "số …" (trừ "số điện thoại", "số báo danh") */
@@ -25,14 +25,15 @@ export function rosterXlsx(o: {
   let heads: string[];
   let widths: number[];
   let days: number[] = [];
+  const cols = o.cols.map(parseCol); // "Tên cột {giá trị}" → điền sẵn cho cả lớp
   if (kind === 'diem-danh') {
     const dim = daysInMonth(o.month, o.year);
     days = Array.from({ length: dim }, (_, i) => i + 1).filter((d) => o.weekends || ![0, 6].includes(new Date(o.year, o.month - 1, d).getDay()));
     heads = ['STT', 'Họ và tên', ...days.map((d) => `${d}\n${WD[new Date(o.year, o.month - 1, d).getDay()]}`), 'P', 'K'];
     widths = [4.5, 24, ...days.map(() => 3.6), 4.5, 4.5];
   } else {
-    heads = ['STT', 'Họ và tên', ...o.cols];
-    widths = [5, 26, ...o.cols.map(widthOf)];
+    heads = ['STT', 'Họ và tên', ...cols.map((c) => c.name)];
+    widths = [5, 26, ...cols.map((c) => widthOf(c.name))];
   }
   const last = heads.length - 1;
   const full = (r: number) => merges.push(range(r, 0, r, last));
@@ -50,7 +51,7 @@ export function rosterXlsx(o: {
   heights[H] = kind === 'diem-danh' ? 28 : 24;
   const first = H + 1;
   const end = H + n; // dòng học sinh cuối (0-based)
-  const sumCols = kind === 'diem-danh' ? [] : o.cols.map((c, i) => (isSumCol(c) ? i + 2 : -1)).filter((i) => i >= 0);
+  const sumCols = kind === 'diem-danh' ? [] : cols.map((c, i) => (isSumCol(c.name) ? i + 2 : -1)).filter((i) => i >= 0);
   students.forEach((p, i) => {
     const r = first + i;
     const cells: XCell[] = [{ v: i + 1, s: XS.center }, { v: p.name, s: XS.text }];
@@ -60,7 +61,12 @@ export function rosterXlsx(o: {
       cells.push({ f: `IF(COUNTIF(${dayRange},"P")=0,"",COUNTIF(${dayRange},"P"))`, s: XS.center });
       cells.push({ f: `IF(COUNTIF(${dayRange},"K")=0,"",COUNTIF(${dayRange},"K"))`, s: XS.center });
     } else {
-      o.cols.forEach((c, k) => cells.push({ v: '', s: sumCols.includes(k + 2) ? XS.money : XS.text }));
+      cols.forEach((c, k) => {
+        const val = colValue(c.fill, p, i, ctx);
+        const sum = sumCols.includes(k + 2);
+        const num = sum && /^[\d.,\s]+$/.test(val) ? Number(val.replace(/[.,\s]/g, '')) : NaN; // cột tiền: "150.000" → số để SUM cộng được
+        cells.push({ v: Number.isFinite(num) ? num : val, s: sum ? XS.money : XS.text });
+      });
     }
     rows.push(cells);
     heights[r] = kind === 'diem-danh' ? 17 : 18;

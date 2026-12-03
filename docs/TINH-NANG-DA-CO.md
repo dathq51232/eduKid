@@ -24,6 +24,7 @@ Menu 2 khu: Soạn & dạy · Lớp chủ nhiệm (+ Của tôi); ghim tối đa
 - **Thư khen** (12/2026): 20 mẫu, lọc theo Hợp khối / Mới / Trang trọng / Vui nhộn / Tranh vẽ; 2 mẫu kiểu thẻ ngang **Vinh danh** (navy – vàng, ruy băng, khung ảnh tròn trong vòng nguyệt quế) và **Hồng đô** (khung tên, con dấu vàng) — bố cục `card` trong `src/lib/praise/templates.ts` + `render.ts`; phông Playfair Display, Great Vibes, Playball (`public/fonts/praise`) · 23 mẫu; thêm Ngọc bích (ảnh trái), Tím oải hương, Lá xanh dựng bằng `cardArt` + `cardSpec`; mọi mẫu cũ dùng chung thứ bậc chữ (tên trường chữ có chân, lời dẫn nghiêng, tên viết tay Great Vibes ở mẫu trang trọng, khối ký tên `signStack`)
 - Phụ huynh: Liên lạc phụ huynh (tin nhắn + danh bạ), họp phụ huynh (thư mời, điểm danh, biên bản), phòng triển lãm 3D
 - **Văn bản & in ấn**: soạn văn bản NĐ30, mở file Word/Excel để chuẩn hoá & in, **In theo lớp** (danh sách lớp + Excel có công thức, trộn thư, nhãn vở, thẻ tên), "Sửa trên trang" — `DocStudio.tsx`, `ClassPrint.tsx`, `src/lib/vanban/*`
+- **In theo lớp › Danh sách: điền hàng loạt bằng `{}`** (12/2026): “Tên cột {giá trị}” điền sẵn cho cả lớp (chữ thường hoặc ô tự điền {ngay} {stt} {ten} {lop} {gvcn}), dùng cho In/Word/Excel — `splitCols`, `parseCol`, `colValue` ở `src/lib/vanban/class-print.ts`
 - Thêm học sinh: dán thẳng từ vnEdu/Excel (kèm ngày sinh, chỗ ở → hồ sơ) — `ClassManager.tsx`; quỹ lớp; Của tôi: lịch âm dương, thu chi cá nhân, Tiếng Anh sư phạm
 - Tắt bằng công tắc (`src/lib/features.ts`): Trợ lý AI (khoá API của GV), Cộng đồng giáo viên
 
