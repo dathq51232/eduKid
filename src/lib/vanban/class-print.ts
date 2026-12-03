@@ -2,6 +2,7 @@
 // nhãn vở, thẻ tên để bàn, trộn thư (một mẫu → mỗi em một trang). Thuần hàm, chạy trên trình duyệt; không gửi dữ liệu đi đâu.
 
 import { characterSrc } from '@/lib/creative/characters';
+import { fontByKey, fontFaceCss, fontStack, type FontKey } from '@/lib/praise/fonts';
 
 export type Pupil = { id: string; name: string };
 export type Ctx = { unit: string; className: string; teacher: string; place: string; date: string };
@@ -374,8 +375,14 @@ export function labelsHtml(o: {
   imageSrc?: string | null;
   /** tên trường in trên tem (bỏ trống = theo Tên đơn vị) */
   school?: string;
+  /** phông chữ: tên học sinh / các chữ còn lại (bỏ trống = Baloo tròn) */
+  fonts?: { name?: FontKey | null; text?: FontKey | null };
   ctx: Ctx;
 }): Printable {
+  const fName = fontByKey(o.fonts?.name) ?? fontByKey('baloo')!;
+  const fText = fontByKey(o.fonts?.text) ?? fontByKey('baloo')!;
+  // nháy đơn: chuỗi nằm trong thuộc tính style="…"
+  const famText = fontStack(fText).replace(/"/g, "'"), famName = fontStack(fName).replace(/"/g, "'");
   const theme: LabelThemeId = o.theme ?? (o.style === 'den' ? 'den' : o.style === 'hong' ? 'hoa-anh-dao' : o.style === 'vang' ? 'nang-huong-duong' : 'hoc-tap-xanh');
   const showBrand = o.showBrand !== false;
   const yearText = (o.schoolYearText ?? '').trim();
@@ -404,13 +411,13 @@ export function labelsHtml(o: {
     const line = (k: string, v: string, bold = false) =>
       `<div style="display:flex;gap:1.5mm;align-items:baseline;margin-top:1.7mm;line-height:1.15">` +
       `<span style="flex:none;color:${pal.ink};font-weight:700;font-size:9.5pt">${k}</span>` +
-      `<span style="flex:1;border-bottom:1px dotted ${pal.line};min-height:4.2mm;padding-left:1mm;font-weight:${bold ? 800 : 700};font-size:${bold ? '10.5pt' : '9.5pt'};color:#111827;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(v)}</span>` +
+      `<span style="flex:1;border-bottom:1px dotted ${pal.line};min-height:4.2mm;padding-left:1mm;font-weight:${bold ? 800 : 700};font-size:${bold ? '10.5pt' : '9.5pt'};color:#111827;${k === 'Họ tên:' ? `font-family:${famName};` : ''}white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(v)}</span>` +
       `</div>`;
     const title = it.subject ? `VỞ ${esc(it.subject.toUpperCase())}` : 'NHÃN VỞ';
     const school = (o.school ?? o.ctx.unit).replace(/^TRƯỜNG\s+/i, '').trim();
     // tem có khung SVG: bỏ viền kẻ, chừa lề cho khung, thu khối chữ cho vừa
     const fr = !!pal.frame;
-    return `<div style="position:relative;box-sizing:border-box;width:90mm;height:52mm;padding:${fr ? '4.6mm 6.4mm' : '2.5mm 3.5mm'};border:${fr ? '0' : `1.8pt solid ${pal.border}`};border-radius:${fr ? '0' : '4.5mm'};${bgStyle}break-inside:avoid;page-break-inside:avoid;font-family:'EduLabelBaloo','Quicksand','Segoe UI',sans-serif;overflow:hidden;-webkit-print-color-adjust:exact;print-color-adjust:exact">` +
+    return `<div style="position:relative;box-sizing:border-box;width:90mm;height:52mm;padding:${fr ? '4.6mm 6.4mm' : '2.5mm 3.5mm'};border:${fr ? '0' : `1.8pt solid ${pal.border}`};border-radius:${fr ? '0' : '4.5mm'};${bgStyle}break-inside:avoid;page-break-inside:avoid;font-family:${famText},'Segoe UI',sans-serif;overflow:hidden;-webkit-print-color-adjust:exact;print-color-adjust:exact">` +
       `<div style="position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:2mm;padding:1.2mm 3mm;border-radius:2.8mm;background:${pal.headBg};color:${pal.headInk}">` +
       `<span style="font-weight:800;font-size:11.5pt;letter-spacing:.3pt;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${title}</span>` +
       (showBrand ? brand : '') +
@@ -435,8 +442,7 @@ export function labelsHtml(o: {
   for (let i = 0; i < items.length; i += 10) {
     pages.push(`<div style="display:grid;grid-template-columns:90mm 90mm;grid-auto-rows:52mm;gap:3mm 6mm;justify-content:center">${items.slice(i, i + 10).map((it, k) => label(it, i + k)).join('')}</div>`);
   }
-  const fontCss = `@font-face{font-family:'EduLabelBaloo';src:url('/fonts/praise/baloo-2-vietnamese-700-normal.woff2') format('woff2');font-weight:700;font-style:normal;}` +
-    `@font-face{font-family:'EduLabelBaloo';src:url('/fonts/praise/baloo-2-vietnamese-800-normal.woff2') format('woff2');font-weight:800;font-style:normal;}`;
+  const fontCss = fontFaceCss([fName.key, fText.key]);
   return { html: pages.join(BREAK), landscape: false, css: `${fontCss}\n@page { size: A4 portrait; margin: 10mm 8mm; }` };
 }
 

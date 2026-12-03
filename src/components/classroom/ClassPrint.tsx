@@ -19,7 +19,10 @@ import { rosterXlsx } from '@/lib/vanban/class-xlsx';
 import { downloadXlsx } from '@/lib/xlsx';
 import { asciiFilename } from '@/lib/filename';
 import { createClient } from '@/lib/supabase/client';
+import { PRINT_FONTS, fontByKey, fontFaceCss, fontStack, isFontKey, type FontKey } from '@/lib/praise/fonts';
 import '@/styles/cpr.css';
+
+const ALL_FONT_CSS = fontFaceCss(PRINT_FONTS.map((f) => f.key));
 
 // Thư khen nặng (canvas, phông, mẫu) — chỉ tải khi thầy cô bấm mục "Thư khen"
 const PraiseLetters = dynamic(() => import('@/components/classroom/PraiseLetters'), { ssr: false, loading: () => <p className="dash-muted">Đang mở Thư khen…</p> });
@@ -82,6 +85,9 @@ export default function ClassPrint({ classId, grade, schoolHint = '', students, 
   const [labelTheme, setLabelTheme] = useState<LabelThemeId>('milo-mon');
   const [yearText, setYearText] = useState(() => schoolYear(ctx.date || new Date().toISOString().slice(0, 10)));
   const [showBrand, setShowBrand] = useState(true);
+  // phông chữ trên tem: tên học sinh / chữ còn lại
+  const [lfName, setLfName] = useState<FontKey>('baloo');
+  const [lfText, setLfText] = useState<FontKey>('baloo');
   // hình góc tem: '' = theo mẫu tem
   const [labelImg, setLabelImg] = useState('');
   const [imgOpen, setImgOpen] = useState(false);
@@ -110,18 +116,18 @@ export default function ClassPrint({ classId, grade, schoolHint = '', students, 
 
   const out: Printable = useMemo(() => {
     if (mode === 'ds') return rosterHtml({ kind: rKind, title: rTitle, cols: splitCols(rCols), month, year, weekends, students: chosen, ctx });
-    if (mode === 'nhan') return labelsHtml({ students: chosen, subjects: list(subjects), copies, theme: labelTheme, schoolYearText: yearText, showBrand, imageSrc: labelImg || null, school: labelSchool, ctx });
+    if (mode === 'nhan') return labelsHtml({ students: chosen, subjects: list(subjects), copies, theme: labelTheme, schoolYearText: yearText, showBrand, imageSrc: labelImg || null, school: labelSchool, fonts: { name: lfName, text: lfText }, ctx });
     if (mode === 'the') return tentHtml({ students: chosen, ctx, style });
     return mergeHtml({ title: mTitle, body: mBody, students: chosen, ctx, perPage });
-  }, [mode, rKind, rTitle, rCols, month, year, weekends, chosen, ctx, subjects, copies, labelTheme, yearText, showBrand, labelImg, labelSchool, style, mTitle, mBody, perPage]);
+  }, [mode, rKind, rTitle, rCols, month, year, weekends, chosen, ctx, subjects, copies, labelTheme, yearText, showBrand, labelImg, labelSchool, lfName, lfText, style, mTitle, mBody, perPage]);
   // preview chỉ vẽ vài em đầu cho nhẹ (danh sách lớp thì vẽ đủ)
   const preview = useMemo(() => {
     if (mode === 'ds') return out;
     const few = chosen.slice(0, mode === 'nhan' ? 3 : 2);
-    if (mode === 'nhan') return labelsHtml({ students: few, subjects: list(subjects), copies, theme: labelTheme, schoolYearText: yearText, showBrand, imageSrc: labelImg || null, school: labelSchool, ctx });
+    if (mode === 'nhan') return labelsHtml({ students: few, subjects: list(subjects), copies, theme: labelTheme, schoolYearText: yearText, showBrand, imageSrc: labelImg || null, school: labelSchool, fonts: { name: lfName, text: lfText }, ctx });
     if (mode === 'the') return tentHtml({ students: few.slice(0, 1), ctx, style });
     return mergeHtml({ title: mTitle, body: mBody, students: few, ctx, perPage });
-  }, [mode, out, chosen, subjects, copies, labelTheme, yearText, showBrand, labelImg, labelSchool, style, ctx, mTitle, mBody, perPage]);
+  }, [mode, out, chosen, subjects, copies, labelTheme, yearText, showBrand, labelImg, labelSchool, lfName, lfText, style, ctx, mTitle, mBody, perPage]);
 
   /** Danh sách lớp → Excel có sẵn công thức (đếm vắng P/K, tổng tiền) để thầy cô điền và tính ngay */
   const excel = () => downloadXlsx(asciiFilename(`danh-sach-${rKind}-lop-${ctx.className}.xlsx`),
@@ -278,6 +284,18 @@ export default function ClassPrint({ classId, grade, schoolHint = '', students, 
                 </span>
               </label>
               <label>Năm học <small>(bỏ trống nếu không in)</small><input value={yearText} maxLength={20} placeholder="2026 – 2027" onChange={(e) => setYearText(e.target.value)} /></label>
+              {/* khai báo phông để ô chọn hiện đúng mặt chữ (trình duyệt chỉ tải file khi chữ được dùng) */}
+              <style>{ALL_FONT_CSS}</style>
+              <label>Phông tên học sinh
+                <select value={lfName} style={{ fontFamily: fontStack(fontByKey(lfName)!) }} onChange={(e) => isFontKey(e.target.value) && setLfName(e.target.value)}>
+                  {PRINT_FONTS.map((f) => <option key={f.key} value={f.key} style={{ fontFamily: fontStack(f) }}>{f.label}</option>)}
+                </select>
+              </label>
+              <label>Phông chữ còn lại <small>(tên vở, lớp, trường)</small>
+                <select value={lfText} style={{ fontFamily: fontStack(fontByKey(lfText)!) }} onChange={(e) => isFontKey(e.target.value) && setLfText(e.target.value)}>
+                  {PRINT_FONTS.map((f) => <option key={f.key} value={f.key} style={{ fontFamily: fontStack(f) }}>{f.label}</option>)}
+                </select>
+              </label>
               <label className="cpr-check vb-wide"><input type="checkbox" checked={showBrand} onChange={(e) => setShowBrand(e.target.checked)} /> Logo EduChain Kids ở góc phải tên vở</label>
             </div>
           )}

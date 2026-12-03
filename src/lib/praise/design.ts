@@ -8,7 +8,8 @@ export type BlockKey = 'title' | 'body' | 'sign';
 export const BLOCK_LABEL: Record<BlockKey, string> = { title: 'Tiêu đề THƯ KHEN', body: 'Nội dung khen', sign: 'Khối ký tên' };
 
 export type BlockAdj = { dx: number; dy: number; k: number; hide?: boolean };
-export type FontKey = 'baloo' | 'oswald' | 'script' | 'serif' | 'hand' | 'ball';
+import type { FontKey } from './fonts';
+export type { FontKey };
 export type ShapeKind = 'rect' | 'circle' | 'star' | 'line' | 'heart';
 
 type Base = { id: string; x: number; y: number; rot: number; opacity?: number };

@@ -7,7 +7,8 @@ import dynamic from 'next/dynamic';
 import { asciiFilename } from '@/lib/filename';
 import { zipStore } from '@/lib/xlsx';
 import { buildImagePdf, downloadBytes } from '@/lib/praise/pdf';
-import { BRAND_CORNERS, canvasBlob, drawLetter, loadImage, loadPraiseFonts, loadTemplateAssets, renderLetterCanvas, type BrandCorner, type LetterData } from '@/lib/praise/render';
+import { BRAND_CORNERS, FF, canvasBlob, drawLetter, loadImage, loadPraiseFonts, loadTemplateAssets, renderLetterCanvas, type BrandCorner, type LetterData } from '@/lib/praise/render';
+import { FONT_PRESETS, PRINT_FONTS, TEXT_ROLES, cleanLetterFonts, isFontKey, type LetterFonts } from '@/lib/praise/fonts';
 import { addItem, canvasToImage, galleryError } from '@/lib/gallery/client';
 import { createClient } from '@/lib/supabase/client';
 import { isCustomized, readDesigns, writeDesigns, type PraiseDesign } from '@/lib/praise/design';
@@ -49,6 +50,8 @@ type Settings = {
   wish: string; place: string; role: string; teacher: string; school: string; closing: string;
   /** gắn logo EduChain Kids ở góc thư */
   brand: boolean; brandAt: BrandCorner;
+  /** phông theo vai chữ (trống = theo mẫu) */
+  fonts: LetterFonts;
 };
 const STORE_KEY = 'edukid:thu-khen';
 const CUSTOM = -2; // lời khen tự nhập
@@ -65,7 +68,7 @@ function readSettings(grade: number, teacherName: string, schoolName: string, fr
   const base: Settings = {
     tpl: defaultTemplateFor(grade), lead: 'Cô dành lời khen ngợi và chúc mừng em', reason: 0, customReason: '', ky: lastMonth(),
     wish: DEFAULT_WISH, place: '', role: 'GVCN', teacher: teacherName, school: schoolName, closing: 'Yêu thương và trân trọng',
-    brand: true, brandAt: 'bl',
+    brand: true, brandAt: 'bl', fonts: {},
   };
   try {
     const raw = fromStore ? localStorage.getItem(STORE_KEY) : null;
@@ -77,6 +80,7 @@ function readSettings(grade: number, teacherName: string, schoolName: string, fr
     }
     out.tpl = templateById(out.tpl).id;
     if (!BRAND_CORNERS.some((c) => c.id === out.brandAt)) out.brandAt = base.brandAt;
+    out.fonts = cleanLetterFonts(out.fonts);
     out.ky = base.ky; // thời gian khen thay đổi mỗi lần, luôn gợi ý theo tháng trước
     return out;
   } catch {
@@ -104,6 +108,10 @@ export default function PraiseLetters({ classId, className, grade, students, awa
   useEffect(() => { setS(readSettings(grade, teacherName, schoolName, true)); setLoaded(true); }, [grade, teacherName, schoolName]);
   useEffect(() => { if (loaded) try { localStorage.setItem(STORE_KEY, JSON.stringify(s)); } catch { /* bỏ qua */ } }, [s, loaded]);
   const set = <K extends keyof Settings>(k: K, v: Settings[K]) => setS((p) => ({ ...p, [k]: v }));
+  const fontPreset = useMemo(() => {
+    const same = (a: LetterFonts, b: LetterFonts) => TEXT_ROLES.every((r) => (a[r.id] ?? '') === (b[r.id] ?? ''));
+    return FONT_PRESETS.find((p) => same(p.fonts, s.fonts))?.id ?? 'tu-chon';
+  }, [s.fonts]);
 
   const [date, setDate] = useState(today);
   const [rows, setRows] = useState<Record<string, Row>>(() => Object.fromEntries(students.map((st) => [st.id, { on: false, reason: COMMON, extra: '' }])));
@@ -168,6 +176,7 @@ export default function PraiseLetters({ classId, className, grade, students, awa
       // xem trước: em chưa có ảnh thì dùng ảnh thử (nếu có); thư xuất thật chỉ dùng ảnh của chính em
       photo: slot.on ? { slot, photo: photos[st.id] ?? (preview ? demo : null) } : null,
       brand: s.brand ? s.brandAt : null,
+      fonts: s.fonts,
     };
   }, [rows, commonReason, s, className, date, signature, useSignImage, slot, photos, demo]);
 
@@ -457,6 +466,28 @@ export default function PraiseLetters({ classId, className, grade, students, awa
                     ))}
                   </div>
                 )}
+            </div>
+            <div className="praise-fonts">
+              <label className="praise-fonts-preset"><b>Phông chữ</b>
+                <select value={fontPreset} onChange={(e) => { const p = FONT_PRESETS.find((x) => x.id === e.target.value); if (p) set('fonts', { ...p.fonts }); }}>
+                  {FONT_PRESETS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
+                  {fontPreset === 'tu-chon' && <option value="tu-chon">Tự chọn từng dòng</option>}
+                </select>
+              </label>
+              <details className="praise-fonts-more">
+                <summary>Chọn phông cho từng dòng chữ</summary>
+                <div className="praise-fonts-grid">
+                  {TEXT_ROLES.map((r) => (
+                    <label key={r.id}><span>{r.label}</span>
+                      <select value={s.fonts[r.id] ?? ''} style={{ fontFamily: s.fonts[r.id] ? FF[s.fonts[r.id]!] : undefined }}
+                        onChange={(e) => { const v = e.target.value; const f = { ...s.fonts }; if (isFontKey(v)) f[r.id] = v; else delete f[r.id]; set('fonts', f); }}>
+                        <option value="">Theo mẫu</option>
+                        {PRINT_FONTS.map((f) => <option key={f.key} value={f.key} style={{ fontFamily: FF[f.key] }}>{f.label}</option>)}
+                      </select>
+                    </label>
+                  ))}
+                </div>
+              </details>
             </div>
             {nextTab('mau')}
           </section>

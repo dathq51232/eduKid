@@ -17,6 +17,7 @@ import {
   type BlockAdj, type BlockKey, type DesignItem, type FontKey, type PraiseDesign, type ShapeItem, type ShapeKind, type TextItem,
 } from '@/lib/praise/design';
 import '@/styles/adm.css';
+import { PRINT_FONTS } from '@/lib/praise/fonts';
 import '@/styles/pe.css';
 import '@/styles/btn.css';
 
@@ -24,10 +25,7 @@ type Sel = { kind: 'block'; key: BlockKey } | { kind: 'item'; id: string } | { k
 type Tab = 'char' | 'text' | 'sticker' | 'emoji' | 'shape' | 'image';
 type Drag = { mode: 'move' | 'size' | 'rot'; sx: number; sy: number; cx: number; cy: number; before: PraiseDesign; orig: BlockAdj | DesignItem | CharacterPlacement };
 
-const FONTS: { key: FontKey; label: string }[] = [
-  { key: 'baloo', label: 'Tròn (Baloo)' }, { key: 'oswald', label: 'Đứng (Oswald)' }, { key: 'script', label: 'Viết tay' },
-  { key: 'serif', label: 'Có chân (Playfair)' }, { key: 'hand', label: 'Viết tay hoa mỹ' }, { key: 'ball', label: 'Chữ lượn (Playball)' },
-];
+const FONTS: { key: FontKey; label: string }[] = PRINT_FONTS.map((f) => ({ key: f.key, label: f.label }));
 const BLOCKS: BlockKey[] = ['title', 'body', 'sign'];
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const clone = (d: PraiseDesign): PraiseDesign => JSON.parse(JSON.stringify(d)) as PraiseDesign;

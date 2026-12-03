@@ -243,3 +243,12 @@
 .praise-corners { display: flex; flex-wrap: wrap; gap: 6px; }
 .praise-corners .mini-btn.is-on { border-color: var(--blue); background: var(--blue-soft); color: var(--blue); }
 :root[data-theme="dark"] .praise-corners .mini-btn.is-on { background: color-mix(in srgb, var(--blue) 24%, var(--surface)); color: #fff; }
+
+/* phông chữ thư khen */
+.praise-fonts { margin-top: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; display: grid; gap: 8px; }
+.praise-fonts-preset { display: flex !important; flex-direction: row !important; align-items: center; gap: 10px; flex-wrap: wrap; }
+.praise-fonts-preset select { flex: 1; min-width: 180px; }
+.praise-fonts-more summary { cursor: pointer; font-weight: 700; color: var(--blue); font-size: .92rem; }
+.praise-fonts-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px 12px; margin-top: 8px; }
+.praise-fonts-grid label { display: grid; gap: 3px; font-size: .86rem; }
+.praise-fonts-grid select { font-size: 1rem; }
