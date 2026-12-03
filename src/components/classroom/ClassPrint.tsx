@@ -13,7 +13,8 @@ import {
   LABEL_STYLES, LABEL_THEMES, LABEL_THEME_GROUPS, MERGE_FIELDS, MERGE_PRESETS, ROSTER_FIELDS, ROSTER_KINDS, labelsHtml, mergeHtml, rosterHtml, schoolYear, splitCols, tentHtml,
   type Ctx, type LabelStyle, type LabelThemeId, type Printable, type Pupil, type RosterKind,
 } from '@/lib/vanban/class-print';
-import { CHARACTERS } from '@/lib/creative/characters';
+import { LABEL_IMAGE_GROUPS, labelImageName } from '@/lib/vanban/label-images';
+import { shrinkImage } from '@/lib/praise/design';
 import { rosterXlsx } from '@/lib/vanban/class-xlsx';
 import { downloadXlsx } from '@/lib/xlsx';
 import { asciiFilename } from '@/lib/filename';
@@ -81,7 +82,11 @@ export default function ClassPrint({ classId, grade, schoolHint = '', students, 
   const [labelTheme, setLabelTheme] = useState<LabelThemeId>('milo-mon');
   const [yearText, setYearText] = useState(() => schoolYear(ctx.date || new Date().toISOString().slice(0, 10)));
   const [showBrand, setShowBrand] = useState(true);
-  const [labelChar, setLabelChar] = useState('');
+  // hình góc tem: '' = theo mẫu tem
+  const [labelImg, setLabelImg] = useState('');
+  const [imgOpen, setImgOpen] = useState(false);
+  const [imgGroup, setImgGroup] = useState(LABEL_IMAGE_GROUPS[0].id);
+  const [imgNote, setImgNote] = useState('');
   // Trường trên tem: tự điền (Tên đơn vị → trường trong hồ sơ) cho tới khi thầy cô gõ tên khác
   const [schoolEdit, setSchoolEdit] = useState<string | null>(null);
   const autoSchool = ctx.unit.trim() || schoolHint.trim();
@@ -105,18 +110,18 @@ export default function ClassPrint({ classId, grade, schoolHint = '', students, 
 
   const out: Printable = useMemo(() => {
     if (mode === 'ds') return rosterHtml({ kind: rKind, title: rTitle, cols: splitCols(rCols), month, year, weekends, students: chosen, ctx });
-    if (mode === 'nhan') return labelsHtml({ students: chosen, subjects: list(subjects), copies, theme: labelTheme, schoolYearText: yearText, showBrand, characterId: labelChar || null, school: labelSchool, ctx });
+    if (mode === 'nhan') return labelsHtml({ students: chosen, subjects: list(subjects), copies, theme: labelTheme, schoolYearText: yearText, showBrand, imageSrc: labelImg || null, school: labelSchool, ctx });
     if (mode === 'the') return tentHtml({ students: chosen, ctx, style });
     return mergeHtml({ title: mTitle, body: mBody, students: chosen, ctx, perPage });
-  }, [mode, rKind, rTitle, rCols, month, year, weekends, chosen, ctx, subjects, copies, labelTheme, yearText, showBrand, labelChar, labelSchool, style, mTitle, mBody, perPage]);
+  }, [mode, rKind, rTitle, rCols, month, year, weekends, chosen, ctx, subjects, copies, labelTheme, yearText, showBrand, labelImg, labelSchool, style, mTitle, mBody, perPage]);
   // preview chỉ vẽ vài em đầu cho nhẹ (danh sách lớp thì vẽ đủ)
   const preview = useMemo(() => {
     if (mode === 'ds') return out;
     const few = chosen.slice(0, mode === 'nhan' ? 3 : 2);
-    if (mode === 'nhan') return labelsHtml({ students: few, subjects: list(subjects), copies, theme: labelTheme, schoolYearText: yearText, showBrand, characterId: labelChar || null, school: labelSchool, ctx });
+    if (mode === 'nhan') return labelsHtml({ students: few, subjects: list(subjects), copies, theme: labelTheme, schoolYearText: yearText, showBrand, imageSrc: labelImg || null, school: labelSchool, ctx });
     if (mode === 'the') return tentHtml({ students: few.slice(0, 1), ctx, style });
     return mergeHtml({ title: mTitle, body: mBody, students: few, ctx, perPage });
-  }, [mode, out, chosen, subjects, copies, labelTheme, yearText, showBrand, labelChar, labelSchool, style, ctx, mTitle, mBody, perPage]);
+  }, [mode, out, chosen, subjects, copies, labelTheme, yearText, showBrand, labelImg, labelSchool, style, ctx, mTitle, mBody, perPage]);
 
   /** Danh sách lớp → Excel có sẵn công thức (đếm vắng P/K, tổng tiền) để thầy cô điền và tính ngay */
   const excel = () => downloadXlsx(asciiFilename(`danh-sach-${rKind}-lop-${ctx.className}.xlsx`),
@@ -228,12 +233,44 @@ export default function ClassPrint({ classId, grade, schoolHint = '', students, 
                 <button type="button" onClick={() => setSubjects('')}>Nhãn chung</button>
               </p>
               {!list(subjects).length && <label>Số nhãn mỗi em<input type="number" min={1} max={20} value={copies} onChange={(e) => setCopies(Math.min(20, Math.max(1, Number(e.target.value) || 1)))} /></label>}
-              <label>Nhân vật trên tem
-                <select value={labelChar} onChange={(e) => setLabelChar(e.target.value)}>
-                  <option value="">Theo mẫu tem</option>
-                  {CHARACTERS.filter((c) => c.compat.includes('notebook_label')).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                </select>
-              </label>
+              <div className="vb-wide cpr-img">
+                <span className="cpr-img-label">Hình trên tem</span>
+                <div className="cpr-img-cur">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  {labelImg ? <img src={labelImg} alt="" /> : <span className="cpr-img-auto" aria-hidden="true">Tự động</span>}
+                  <b>{labelImageName(labelImg)}</b>
+                  <button type="button" className="cpr-auto" aria-expanded={imgOpen} onClick={() => setImgOpen((v) => !v)}>{imgOpen ? 'Đóng' : 'Đổi hình'}</button>
+                  {labelImg && <button type="button" className="cpr-auto" onClick={() => setLabelImg('')}>Theo mẫu tem</button>}
+                </div>
+                {imgOpen && (
+                  <div className="cpr-img-panel">
+                    <div className="cpr-seg" role="tablist" aria-label="Nhóm hình">
+                      {LABEL_IMAGE_GROUPS.map((g) => (
+                        <button key={g.id} type="button" role="tab" aria-selected={imgGroup === g.id} className={imgGroup === g.id ? 'is-on' : ''} onClick={() => setImgGroup(g.id)}>{g.label}</button>
+                      ))}
+                      <label className="cpr-auto cpr-img-up">Tải ảnh riêng
+                        <input type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={(e) => {
+                          const f = e.target.files?.[0]; e.target.value = '';
+                          if (!f) return;
+                          if (!f.type.startsWith('image/') || f.size > 8_000_000) { setImgNote('Chọn ảnh PNG/JPG/WebP dưới 8 MB (nên nền trong suốt).'); return; }
+                          // tem nhỏ (≈ 17 mm) và lặp lại trên mọi tem: 260px là đủ nét, giữ bản in nhẹ
+                          void shrinkImage(f, 260).then((src) => { setLabelImg(src); setImgNote(''); }).catch(() => setImgNote('Không đọc được ảnh.'));
+                        }} />
+                      </label>
+                    </div>
+                    <div className="cpr-img-grid">
+                      {(LABEL_IMAGE_GROUPS.find((g) => g.id === imgGroup) ?? LABEL_IMAGE_GROUPS[0]).items.map((it) => (
+                        <button key={it.src} type="button" title={it.name} aria-pressed={labelImg === it.src} className={labelImg === it.src ? 'is-on' : ''} onClick={() => setLabelImg(it.src)}>
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={it.src} alt={it.name} loading="lazy" />
+                        </button>
+                      ))}
+                    </div>
+                    {imgNote && <p className="adm-alert is-error">{imgNote}</p>}
+                    <small className="dash-muted">Ảnh tải lên chỉ dùng trên máy này, tự thu nhỏ cho nhẹ; nên dùng ảnh nền trong suốt.</small>
+                  </div>
+                )}
+              </div>
               <label className="vb-wide">Trường <small>{schoolEdit === null ? (ctx.unit.trim() ? '(tự điền theo Tên đơn vị)' : schoolHint.trim() ? '(tự điền theo trường trong hồ sơ của thầy cô)' : '(chưa có — gõ tên trường)') : '(đã sửa tay)'}</small>
                 <span className="cpr-pick">
                   <input value={labelSchool} maxLength={120} placeholder="Tiểu học …" onChange={(e) => setSchoolEdit(e.target.value)} />

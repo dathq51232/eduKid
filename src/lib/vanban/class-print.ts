@@ -370,6 +370,8 @@ export function labelsHtml(o: {
   showBrand?: boolean;
   /** nhân vật của Xưởng mẫu thay cho hình theo chủ đề (bỏ trống = theo chủ đề) */
   characterId?: string | null;
+  /** hình góc tem thầy cô chọn (đường dẫn hoặc ảnh tải lên dạng data URL) — ưu tiên hơn nhân vật / hình theo mẫu */
+  imageSrc?: string | null;
   /** tên trường in trên tem (bỏ trống = theo Tên đơn vị) */
   school?: string;
   ctx: Ctx;
@@ -390,7 +392,7 @@ export function labelsHtml(o: {
     `</span>`;
   const label = (it: { name: string; subject: string }, idx: number) => {
     const pal = themePalette(theme, it.subject, idx);
-    const img = characterSrc(o.characterId, null, true) ?? pal.img;
+    const img = esc(o.imageSrc || characterSrc(o.characterId, null, true) || pal.img);
     const bgLayers = [
       // nháy đơn: chuỗi nằm trong thuộc tính style="…"
       pal.frame ? `url('${cssUrl(pal.frame)}') center/100% 100% no-repeat` : '',

@@ -354,17 +354,8 @@ function pic(id: PraiseTemplateId, label: string, grades: number[], o: PicOpts):
 // ------------------------------------------------------------------ bộ khung viền + con dấu (SVG A4 ngang 3508 × 2480)
 // Khung ở public/praise/khung/<tên>.svg (bản -nhan.svg bỏ nguyệt quế cho tem nhãn vở), con dấu ở public/praise/dau/<tên>.svg.
 // Con dấu đặt giữa hàng ký tên; tâm trống của dấu ghi một ngôi sao.
-export type StampId = 'hoa-do' | 'hoa-navy' | 'hoa-hong' | 'nguyet-que-vang' | 'khien-hoc-duong' | 'vong-vang-kep';
-/** tỉ lệ cao / rộng và tâm trống (theo tỉ lệ ảnh) của từng con dấu */
-export const STAMPS: { id: StampId; label: string; aspect: number; cy: number; r: number }[] = [
-  { id: 'hoa-do', label: 'Huy chương đỏ', aspect: 620 / 600, cy: 230 / 620, r: 0.15 },
-  { id: 'hoa-navy', label: 'Huy chương xanh navy', aspect: 620 / 600, cy: 230 / 620, r: 0.15 },
-  { id: 'hoa-hong', label: 'Huy chương hồng', aspect: 620 / 600, cy: 230 / 620, r: 0.15 },
-  { id: 'nguyet-que-vang', label: 'Dấu nguyệt quế vàng', aspect: 1, cy: 0.5, r: 0.2 },
-  { id: 'khien-hoc-duong', label: 'Khiên học đường', aspect: 1, cy: 0.47, r: 0.2 },
-  { id: 'vong-vang-kep', label: 'Vòng vàng kép', aspect: 1, cy: 0.5, r: 0.24 },
-];
-export const stampSrc = (id: StampId) => `/praise/dau/${id}.svg`;
+import { STAMPS, stampSrc, type StampId } from './stamps';
+export { STAMPS, stampSrc, type StampId };
 
 type KhungOpts = { id: PraiseTemplateId; label: string; file: string; stamp: StampId; grades: number[]; tag: string; ink: string; title: string; name: string; wish: string; accent: string; star: string };
 function khung(o: KhungOpts): PraiseTemplate {

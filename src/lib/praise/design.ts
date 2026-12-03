@@ -64,13 +64,13 @@ export function writeDesigns(all: Record<string, PraiseDesign>): string | null {
   try { localStorage.setItem(STORE, JSON.stringify(all)); return null; } catch { return 'Bộ nhớ trình duyệt đầy: ảnh tải lên quá lớn, thầy cô bớt ảnh rồi lưu lại nhé.'; }
 }
 
-/** Thu nhỏ ảnh tải lên (logo, ảnh lớp) để lưu gọn trên máy: cạnh dài tối đa 700px */
-export function shrinkImage(file: File): Promise<string> {
+/** Thu nhỏ ảnh tải lên (logo, ảnh lớp) để lưu gọn trên máy: cạnh dài tối đa max px (mặc định 700) */
+export function shrinkImage(file: File, max = 700): Promise<string> {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
     const im = new Image();
     im.onload = () => {
-      const k = Math.min(1, 700 / Math.max(im.naturalWidth, im.naturalHeight));
+      const k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight));
       const c = document.createElement('canvas');
       c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
       c.getContext('2d')!.drawImage(im, 0, 0, c.width, c.height);
