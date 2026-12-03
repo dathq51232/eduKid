@@ -12,7 +12,7 @@ import { IMAGE_ACCEPT, baseName, prepareDeco } from '@/lib/assets/image';
 import { FLORALS, Floral, FloralScope } from './floral';
 import { FRAMES, PageFrame } from './frames';
 import { STICKERS } from '@/lib/stickers';
-import { CORNER_POS0, DEFAULT_CORNER_POS, DEFAULT_SHEET, FALLBACK_FONT, LINE_COLORS, PAGE_SIZES, TAP_FONTS, fallbackScale, pageDims, textSegments, fontFamily, layoutSheet, loadTapFont, normalizeSheet, type Corner, type CornerPos, type SheetSettings } from '@/lib/writing/sheet';
+import { CORNER_POS0, DEFAULT_CORNER_POS, DEFAULT_SHEET, FALLBACK_FONT, LINE_COLORS, PAGE_SIZES, TAP_FONTS, FONT_REGISTRY, fallbackScale, pageDims, textSegments, fontFamily, layoutSheet, loadTapFont, normalizeSheet, type Corner, type CornerPos, type SheetSettings } from '@/lib/writing/sheet';
 import { VERSE_GROUPS } from '@/lib/writing/verses';
 import { deleteTask, listTasks, saveTask, setTaskActive, taskError, type WritingTask } from '@/lib/writing/tasks';
 import '@/styles/adm.css';
@@ -150,7 +150,7 @@ function DecoPick({ value, onChange, color, mine }: { value: string; onChange: (
 
 export default function WritingSheetBuilder({ classId, className, grade }: { classId: string | null; className?: string; grade: number }) {
   const [s, setS] = useState<SheetSettings>(() => ({ ...DEFAULT_SHEET, size: grade >= 3 ? 'nho' : 'vua' }));
-  const [ready, setReady] = useState(false);
+  const [ready, setReady] = useState(false);\n  const [fontQuery, setFontQuery] = useState('');\n  const [fontCategory, setFontCategory] = useState('all');
   const [measureV, setMeasureV] = useState(0);
   const [group, setGroup] = useState(VERSE_GROUPS[0].id);
   const [corner, setCorner] = useState<Corner>('tl');
@@ -300,14 +300,27 @@ export default function WritingSheetBuilder({ classId, className, grade }: { cla
 
         <details open className="wsb-sec">
           <summary>2. Chữ mẫu</summary>
+          <label className="wsb-f"><span>Tìm font chữ</span>
+            <input type="search" value={fontQuery} onChange={(e) => setFontQuery(e.target.value)} placeholder="Tìm HP001, chữ nghiêng, chữ tô…" />
+          </label>
+          <label className="wsb-f"><span>Nhóm font</span>
+            <select value={fontCategory} onChange={(e) => setFontCategory(e.target.value)}>
+              <option value="all">Tất cả nhóm</option>
+              <option value="primary">Chữ viết chuẩn tiểu học</option>
+              <option value="creative">Chữ viết sáng tạo</option>
+              <option value="tracing">Chữ tô và tập viết</option>
+              <option value="print">Chữ in và văn bản</option>
+            </select>
+          </label>
           <label className="wsb-f"><span>Font chữ</span>
             <select value={s.font} onChange={(e) => set('font', e.target.value as SheetSettings['font'])}>
-              {[...new Set(TAP_FONTS.map((f) => f.group))].map((g) => (
-                <optgroup key={g} label={g}>{TAP_FONTS.filter((f) => f.group === g).map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}</optgroup>
+              {FONT_REGISTRY.filter((f) => (fontCategory === 'all' || f.category === fontCategory) && `${f.name} ${f.id} ${f.version}`.toLocaleLowerCase('vi').includes(fontQuery.trim().toLocaleLowerCase('vi'))).map((f) => (
+                <option key={f.id} value={f.id}>{f.name}{f.status === 'deprecated' ? ' · Bản cũ' : ''}</option>
               ))}
             </select>
           </label>
-          <p className="wsb-font-demo" style={{ fontFamily: `"${fontFamily(s.font)}", cursive` }} aria-hidden="true">{ready ? 'Ăn quả nhớ kẻ trồng cây' : '…'}</p>
+          <p className="wsb-font-demo" style={{ fontFamily: `"${fontFamily(s.font)}", cursive`, fontWeight: FONT_REGISTRY.find((f) => f.id === s.font)?.weight ?? 400, fontStyle: 'normal' }} aria-hidden="true">{ready ? 'Ăn quả nhớ kẻ trồng cây · Bé chăm ngoan' : 'Đang nạp font…'}</p>
+          <small className="dash-muted">{FONT_REGISTRY.find((f) => f.id === s.font)?.vietnameseSupport === 'partial' ? 'Font bản cũ: có ký tự z được chuyển sang font dự phòng.' : 'Hỗ trợ tiếng Việt: đang chờ kiểm định glyph thực tế.'}</small>
           <div className="wsb-seg" role="radiogroup" aria-label="Cỡ chữ">
             <button type="button" role="radio" aria-checked={s.size === 'vua'} className={s.size === 'vua' ? 'is-on' : ''} onClick={() => set('size', 'vua')}>Cỡ vừa <small>(2 li)</small></button>
             <button type="button" role="radio" aria-checked={s.size === 'nho'} className={s.size === 'nho' ? 'is-on' : ''} onClick={() => set('size', 'nho')}>Cỡ nhỏ <small>(1 li)</small></button>
