@@ -34,6 +34,10 @@ export type LetterData = {
   photo?: LetterPhoto | null;
   /** góc gắn logo + chữ EduChain Kids (bỏ trống = không gắn; mẫu có logo sẵn thì bỏ qua) */
   brand?: BrandCorner | null;
+  /** vị trí logo thầy cô kéo tới (góc trên trái, px của thư) — có thì bỏ qua góc */
+  brandPos?: { x: number; y: number } | null;
+  /** cỡ logo (1 = mặc định, 0.5 – 3) */
+  brandK?: number;
   /** phông theo vai chữ thầy cô chọn (bỏ trống = theo mẫu) */
   fonts?: LetterFonts | null;
 };
@@ -514,7 +518,7 @@ function withColors(t: PraiseTemplate, design?: PraiseDesign | null): PraiseTemp
 }
 
 /** Khung (trước khi dời) của 3 khối có sẵn, kèm tâm để phóng to quanh tâm */
-type Box = { x: number; y: number; w: number; h: number };
+export type Box = { x: number; y: number; w: number; h: number };
 function baseBoxes(ctx: Ctx, t: PraiseTemplate, d: LetterData): { s: number; title: Box; body: Box; sign: Box } {
   if (t.layout === 'card' && t.card) return { s: 1, ...cardBoxes(ctx, t.card, d) };
   if (t.layout === 'formal') {
@@ -660,26 +664,35 @@ export function drawItem(ctx: Ctx, it: DesignItem, d: LetterData, assets?: Lette
   ctx.restore();
 }
 
-/** Logo + chữ EduChain Kids trên nền trắng bo tròn, nhỏ (cao 34px ≈ 7 mm trên A4 ngang), sát góc trong lề trang */
-function drawBrand(ctx: Ctx, at: BrandCorner, assets: LetterAssets) {
+// tỉ lệ ảnh logo (rộng / cao) — logo-mark-print 256×256, logo-word-print 810×120
+const MARK_AR = 1, WORD_AR = 810 / 120;
+/** Khung logo + chữ EduChain Kids (px của thư): cao 34px ≈ 7 mm trên A4 ngang ở cỡ 1; mặc định sát góc trong lề trang */
+export function brandBox(d: Pick<LetterData, 'brand' | 'brandPos' | 'brandK'>): Box | null {
+  if (!d.brand) return null;
+  const k = Math.min(3, Math.max(0.5, d.brandK ?? 1));
+  const h = 34 * k, w = (8 + 26 * MARK_AR + 6 + 14 * WORD_AR + 12) * k, inset = 30;
+  if (d.brandPos) {
+    return { x: Math.min(LETTER_W - w, Math.max(0, d.brandPos.x)), y: Math.min(LETTER_H - h, Math.max(0, d.brandPos.y)), w, h };
+  }
+  const at = d.brand;
+  return { x: at[1] === 'l' ? inset : LETTER_W - inset - w, y: at[0] === 't' ? inset : LETTER_H - inset - h, w, h };
+}
+function drawBrand(ctx: Ctx, d: LetterData, assets: LetterAssets) {
   const mark = assets.items?.get(BRAND_MARK), word = assets.items?.get(BRAND_WORD);
-  if (!mark || !word) return;
-  const h = 34, mh = 26, wh = 14;
-  const mw = (mh * mark.naturalWidth) / mark.naturalHeight, ww = (wh * word.naturalWidth) / word.naturalHeight;
-  const w = 8 + mw + 6 + ww + 12, inset = 30;
-  const x = at[1] === 'l' ? inset : LETTER_W - inset - w;
-  const y = at[0] === 't' ? inset : LETTER_H - inset - h;
+  const b = brandBox(d);
+  if (!mark || !word || !b) return;
+  const k = b.h / 34, mh = 26 * k, wh = 14 * k, mw = mh * MARK_AR, ww = wh * WORD_AR;
   ctx.save();
   ctx.shadowColor = 'rgba(0,0,0,.12)';
-  ctx.shadowBlur = 6;
-  ctx.shadowOffsetY = 2;
+  ctx.shadowBlur = 6 * k;
+  ctx.shadowOffsetY = 2 * k;
   ctx.fillStyle = '#ffffff';
   ctx.beginPath();
-  ctx.roundRect(x, y, w, h, h / 2);
+  ctx.roundRect(b.x, b.y, b.w, b.h, b.h / 2);
   ctx.fill();
   ctx.restore();
-  ctx.drawImage(mark, x + 8, y + (h - mh) / 2, mw, mh);
-  ctx.drawImage(word, x + 8 + mw + 6, y + (h - wh) / 2, ww, wh);
+  ctx.drawImage(mark, b.x + 8 * k, b.y + (b.h - mh) / 2, mw, mh);
+  ctx.drawImage(word, b.x + (8 + 6) * k + mw, b.y + (b.h - wh) / 2, ww, wh);
 }
 
 /** Khung nhân vật theo px của thư (1414 × 1000) */
@@ -771,7 +784,7 @@ export function drawLetter(ctx: Ctx, t0: PraiseTemplate, assets: LetterAssets, d
   }
   if (d.photo) drawPhoto(ctx, d.photo);
   for (const it of design?.items ?? []) drawItem(ctx, it, d, assets);
-  if (d.brand && !t.ownBrand) drawBrand(ctx, d.brand, assets);
+  if (d.brand && !t.ownBrand) drawBrand(ctx, d, assets);
   ctx.restore();
 }
 

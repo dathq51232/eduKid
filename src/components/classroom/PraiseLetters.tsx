@@ -7,7 +7,7 @@ import dynamic from 'next/dynamic';
 import { asciiFilename } from '@/lib/filename';
 import { zipStore } from '@/lib/xlsx';
 import { buildImagePdf, downloadBytes } from '@/lib/praise/pdf';
-import { BRAND_CORNERS, FF, canvasBlob, drawLetter, loadImage, loadPraiseFonts, loadTemplateAssets, renderLetterCanvas, type BrandCorner, type LetterData } from '@/lib/praise/render';
+import { BRAND_CORNERS, FF, brandBox, canvasBlob, drawLetter, loadImage, loadPraiseFonts, loadTemplateAssets, renderLetterCanvas, type BrandCorner, type LetterData } from '@/lib/praise/render';
 import { FONT_PRESETS, PRINT_FONTS, TEXT_ROLES, cleanLetterFonts, isFontKey, type LetterFonts } from '@/lib/praise/fonts';
 import { addItem, canvasToImage, galleryError } from '@/lib/gallery/client';
 import { createClient } from '@/lib/supabase/client';
@@ -15,6 +15,8 @@ import { isCustomized, readDesigns, writeDesigns, type PraiseDesign } from '@/li
 import { DEFAULT_SLOT, PHOTO_SHAPES, PHOTO_SPOTS, deletePhoto, loadPhotos, matchFiles, prepPhoto, readSlots, saveCrop, savePhoto, slotBox, writeSlot, type PhotoSlot, type StudentPhoto } from '@/lib/praise/photos';
 import { LETTER_H, LETTER_W, PRAISE_REASONS, PRAISE_TEMPLATES, defaultTemplateFor, fillReason, templateById, type PraiseTemplate, type PraiseTemplateId } from '@/lib/praise/templates';
 import { ToolIcon } from '@/components/classroom/tool-icons';
+import TemplateManager from '@/components/classroom/TemplateManager';
+import { clampScale, cleanPos, isMyId, newMyId, readLibrary, writeLibrary, type TemplateLibrary } from '@/lib/print/my-templates';
 import '@/styles/adm.css';
 import '@/styles/praise.css';
 import '@/styles/btn.css';
@@ -46,10 +48,13 @@ const FRAME_COLORS = ['#ffffff', '#f59e0b', '#ec4899', '#2457c5', '#16a34a', '#c
 
 /** Cài đặt chung lưu trên máy giáo viên (không chứa tên học sinh) */
 type Settings = {
-  tpl: PraiseTemplateId; lead: string; reason: number; customReason: string; ky: string;
+  /** mẫu có sẵn hoặc mẫu riêng ("my-…") */
+  tpl: string; lead: string; reason: number; customReason: string; ky: string;
   wish: string; place: string; role: string; teacher: string; school: string; closing: string;
   /** gắn logo EduChain Kids ở góc thư */
   brand: boolean; brandAt: BrandCorner;
+  /** logo kéo tới vị trí riêng (px của thư, null = sát góc) và cỡ logo */
+  brandPos: { x: number; y: number } | null; brandK: number;
   /** phông theo vai chữ (trống = theo mẫu) */
   fonts: LetterFonts;
 };
@@ -68,7 +73,7 @@ function readSettings(grade: number, teacherName: string, schoolName: string, fr
   const base: Settings = {
     tpl: defaultTemplateFor(grade), lead: 'Cô dành lời khen ngợi và chúc mừng em', reason: 0, customReason: '', ky: lastMonth(),
     wish: DEFAULT_WISH, place: '', role: 'GVCN', teacher: teacherName, school: schoolName, closing: 'Yêu thương và trân trọng',
-    brand: true, brandAt: 'bl', fonts: {},
+    brand: true, brandAt: 'bl', brandPos: null, brandK: 1, fonts: {},
   };
   try {
     const raw = fromStore ? localStorage.getItem(STORE_KEY) : null;
@@ -78,7 +83,9 @@ function readSettings(grade: number, teacherName: string, schoolName: string, fr
     for (const k of Object.keys(base) as (keyof Settings)[]) {
       if (typeof v[k] === typeof base[k]) (out as Record<string, unknown>)[k] = v[k];
     }
-    out.tpl = templateById(out.tpl).id;
+    out.tpl = isMyId(out.tpl) ? out.tpl : templateById(out.tpl).id;
+    out.brandPos = cleanPos(out.brandPos);
+    out.brandK = clampScale(out.brandK);
     if (!BRAND_CORNERS.some((c) => c.id === out.brandAt)) out.brandAt = base.brandAt;
     out.fonts = cleanLetterFonts(out.fonts);
     out.ky = base.ky; // thời gian khen thay đổi mỗi lần, luôn gợi ý theo tháng trước
@@ -86,6 +93,18 @@ function readSettings(grade: number, teacherName: string, schoolName: string, fr
   } catch {
     return base;
   }
+}
+
+/** Mẫu thư riêng của thầy cô: mẫu gốc + thiết kế (lưu ở kho thiết kế theo mã mẫu riêng) + phông, logo */
+type MyLetter = { base: PraiseTemplateId; fonts: LetterFonts; brand: boolean; brandAt: BrandCorner; brandPos: { x: number; y: number } | null; brandK: number };
+const LIB_KEY = 'edukid:thu-khen-mau';
+function cleanMy(v: unknown): MyLetter | null {
+  const o = v as Partial<MyLetter> | null;
+  if (!o || typeof o.base !== 'string') return null;
+  return {
+    base: templateById(o.base).id, fonts: cleanLetterFonts(o.fonts), brand: o.brand !== false,
+    brandAt: BRAND_CORNERS.find((c) => c.id === o.brandAt)?.id ?? 'bl', brandPos: cleanPos(o.brandPos), brandK: clampScale(o.brandK),
+  };
 }
 
 function placeDate(place: string, iso: string) {
@@ -133,15 +152,22 @@ export default function PraiseLetters({ classId, className, grade, students, awa
   }, [awards]);
 
   const selected = useMemo(() => students.filter((st) => rows[st.id]?.on), [students, rows]);
-  const tpl = templateById(s.tpl);
+  // ------------------------------------------------ Mẫu của tôi + mẫu có sẵn đã ẩn (lưu trên máy giáo viên)
+  const [lib, setLib] = useState<TemplateLibrary<MyLetter>>({ mine: [], hidden: [] });
+  const [libLoaded, setLibLoaded] = useState(false);
+  useEffect(() => { setLib(readLibrary(LIB_KEY, cleanMy)); setLibLoaded(true); }, []);
+  const myTpl = lib.mine.find((m) => m.id === s.tpl) ?? null;
+  const tpl = templateById(myTpl ? myTpl.data.base : s.tpl);
+  /** mã lưu thiết kế: mẫu riêng có thiết kế riêng, mẫu có sẵn theo mã mẫu */
+  const dkey = myTpl ? myTpl.id : tpl.id;
   // ------------------------------------------------ thiết kế riêng (trình chỉnh sửa kiểu Canva), lưu theo từng mẫu
   const [designs, setDesigns] = useState<Record<string, PraiseDesign>>({});
   useEffect(() => { setDesigns(readDesigns()); }, []);
-  const design = designs[tpl.id] ?? null;
+  const design = designs[dkey] ?? null;
   const [editing, setEditing] = useState(false);
   const saveDesign = (d: PraiseDesign | null) => {
     const next = { ...designs };
-    if (d && isCustomized(d)) next[tpl.id] = d; else delete next[tpl.id];
+    if (d && isCustomized(d)) next[dkey] = d; else delete next[dkey];
     const err = writeDesigns(next);
     if (err) { setMsg({ kind: 'error', text: err }); return false; }
     setDesigns(next);
@@ -158,9 +184,64 @@ export default function PraiseLetters({ classId, className, grade, students, awa
   const slot = useMemo(() => slots[tpl.id] ?? { ...DEFAULT_SLOT, ...tpl.slot }, [slots, tpl]);
   const setSlot = useCallback((patch: Partial<PhotoSlot>) => setSlots((all) => writeSlot(all, tpl.id, { ...(all[tpl.id] ?? { ...DEFAULT_SLOT, ...tpl.slot }), ...patch })), [tpl]);
   // danh sách mẫu theo nhóm (bước 1) + thứ tự để lật ‹ ›
-  const groups = useMemo(() => groupedTemplates(grade), [grade]);
-  const order = useMemo(() => groups.flatMap((g) => g.items), [groups]);
-  const flip = (dir: 1 | -1) => { const i = order.findIndex((t) => t.id === s.tpl); set('tpl', order[(i + dir + order.length) % order.length].id); };
+  const groups = useMemo(() => groupedTemplates(grade)
+    .map((g) => ({ ...g, items: g.items.filter((t) => !lib.hidden.includes(t.id)) }))
+    .filter((g) => g.items.length), [grade, lib.hidden]);
+  const order = useMemo(() => [...lib.mine.map((m) => m.id), ...groups.flatMap((g) => g.items.map((t) => t.id))], [lib.mine, groups]);
+  /** chọn mẫu: mẫu riêng thì nạp lại phông, logo đã lưu cùng mẫu */
+  const pick = (id: string) => {
+    const m = lib.mine.find((x) => x.id === id);
+    setS((p) => (m ? { ...p, tpl: id, fonts: { ...m.data.fonts }, brand: m.data.brand, brandAt: m.data.brandAt, brandPos: m.data.brandPos, brandK: m.data.brandK } : { ...p, tpl: id }));
+  };
+  const flip = (dir: 1 | -1) => { const i = order.indexOf(s.tpl); pick(order[(i + dir + order.length) % order.length]); };
+  // mẫu riêng đã bị xoá (ở thẻ khác) / mẫu có sẵn đã ẩn → về mẫu đầu danh sách
+  useEffect(() => {
+    if (libLoaded && loaded && order.length && !order.includes(s.tpl)) setS((p) => ({ ...p, tpl: order[0] }));
+  }, [libLoaded, loaded, order, s.tpl]);
+  const saveLib = (next: TemplateLibrary<MyLetter>) => {
+    const err = writeLibrary(LIB_KEY, next);
+    if (err) { setMsg({ kind: 'error', text: err }); return false; }
+    setLib(next);
+    return true;
+  };
+  const snapshot = (): MyLetter => ({ base: tpl.id, fonts: { ...s.fonts }, brand: s.brand, brandAt: s.brandAt, brandPos: s.brandPos, brandK: s.brandK });
+  const tplName = myTpl ? myTpl.name : tpl.label;
+  const saveAsNew = (name: string) => {
+    const id = newMyId();
+    if (design) {
+      const err = writeDesigns({ ...designs, [id]: design });
+      if (err) { setMsg({ kind: 'error', text: err }); return; }
+      setDesigns((d) => ({ ...d, [id]: design }));
+    }
+    if (saveLib({ ...lib, mine: [{ id, name, data: snapshot() }, ...lib.mine] })) {
+      set('tpl', id);
+      setMsg({ kind: 'ok', text: `Đã lưu “${name}” vào Mẫu của tôi (gồm thiết kế, phông chữ, vị trí và cỡ logo).` });
+    }
+  };
+  const updateMine = () => {
+    if (!myTpl) return;
+    if (saveLib({ ...lib, mine: lib.mine.map((m) => (m.id === myTpl.id ? { ...m, data: snapshot() } : m)) })) setMsg({ kind: 'ok', text: `Đã cập nhật “${myTpl.name}”.` });
+  };
+  const renameMine = (name: string) => {
+    if (myTpl && saveLib({ ...lib, mine: lib.mine.map((m) => (m.id === myTpl.id ? { ...m, name } : m)) })) setMsg({ kind: 'ok', text: `Đã đổi tên thành “${name}”.` });
+  };
+  const removeTpl = () => {
+    const rest = order.filter((id) => id !== s.tpl);
+    if (!rest.length) return;
+    if (myTpl) {
+      if (!saveLib({ ...lib, mine: lib.mine.filter((m) => m.id !== myTpl.id) })) return;
+      const next = { ...designs };
+      delete next[myTpl.id];
+      writeDesigns(next);
+      setDesigns(next);
+      set('tpl', rest.includes(myTpl.data.base) ? myTpl.data.base : rest[0]);
+      setMsg({ kind: 'ok', text: `Đã xoá “${myTpl.name}”.` });
+    } else if (saveLib({ ...lib, hidden: [...lib.hidden, tpl.id] })) {
+      set('tpl', rest[Math.min(order.indexOf(s.tpl), rest.length - 1)]);
+      setMsg({ kind: 'ok', text: `Đã ẩn mẫu “${tpl.label}”. Bấm “Hiện lại mẫu đã ẩn” nếu cần dùng lại.` });
+    }
+  };
+  const restoreHidden = () => { if (saveLib({ ...lib, hidden: [] })) setMsg({ kind: 'ok', text: 'Đã hiện lại các mẫu có sẵn.' }); };
   const [photos, setPhotos] = useState<Record<string, StudentPhoto>>({});
   useEffect(() => { let live = true; void loadPhotos(scope).then((p) => { if (live) setPhotos(p); }); return () => { live = false; }; }, [scope]);
   const demo = photos[DEMO] ?? null;
@@ -176,6 +257,7 @@ export default function PraiseLetters({ classId, className, grade, students, awa
       // xem trước: em chưa có ảnh thì dùng ảnh thử (nếu có); thư xuất thật chỉ dùng ảnh của chính em
       photo: slot.on ? { slot, photo: photos[st.id] ?? (preview ? demo : null) } : null,
       brand: s.brand ? s.brandAt : null,
+      brandPos: s.brandPos, brandK: s.brandK,
       fonts: s.fonts,
     };
   }, [rows, commonReason, s, className, date, signature, useSignImage, slot, photos, demo]);
@@ -392,6 +474,39 @@ export default function PraiseLetters({ classId, className, grade, students, awa
   };
   const onPrevUp = () => { drag.current = null; };
 
+  // ------------------------------------------------ logo: kéo để dời, kéo chấm góc để đổi cỡ (chỉ dời khung chờ trên màn hình, thả tay mới vẽ lại thư)
+  const logoBox = s.brand && !tpl.ownBrand ? brandBox({ brand: s.brandAt, brandPos: s.brandPos, brandK: s.brandK }) : null;
+  const logoEl = useRef<HTMLDivElement>(null);
+  const logoDrag = useRef<{ size: boolean; cx: number; cy: number; per: number; b: NonNullable<typeof logoBox>; out: NonNullable<typeof logoBox> } | null>(null);
+  const pctBox = (b: { x: number; y: number; w: number; h: number }) => ({ left: `${(b.x / LETTER_W) * 100}%`, top: `${(b.y / LETTER_H) * 100}%`, width: `${(b.w / LETTER_W) * 100}%`, height: `${(b.h / LETTER_H) * 100}%` });
+  const onLogoDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    const wrap = e.currentTarget.parentElement?.getBoundingClientRect();
+    if (!logoBox || !wrap?.width) return;
+    e.preventDefault();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    logoDrag.current = { size: !!(e.target as HTMLElement).dataset.h, cx: e.clientX, cy: e.clientY, per: LETTER_W / wrap.width, b: logoBox, out: logoBox };
+  };
+  const onLogoMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const d = logoDrag.current, el = logoEl.current;
+    if (!d || !el) return;
+    const dx = (e.clientX - d.cx) * d.per, dy = (e.clientY - d.cy) * d.per;
+    let out = d.b;
+    if (d.size) {
+      const k0 = d.b.h / 34, k = clampScale(k0 * Math.max((d.b.w + dx) / d.b.w, (d.b.h + dy) / d.b.h));
+      out = { ...d.b, w: (d.b.w / k0) * k, h: 34 * k };
+    } else {
+      out = { ...d.b, x: Math.min(LETTER_W - d.b.w, Math.max(0, d.b.x + dx)), y: Math.min(LETTER_H - d.b.h, Math.max(0, d.b.y + dy)) };
+    }
+    d.out = out;
+    Object.assign(el.style, pctBox(out));
+  };
+  const onLogoUp = () => {
+    const d = logoDrag.current;
+    logoDrag.current = null;
+    if (!d || d.out === d.b) return;
+    setS((p) => ({ ...p, brandPos: { x: Math.round(d.out.x), y: Math.round(d.out.y) }, brandK: Math.round((d.out.h / 34) * 100) / 100 }));
+  };
+
   const withAward = students.filter((st) => latestAward.has(st.id));
   const selectAwarded = () => setRows((p) => {
     const n = { ...p };
@@ -401,7 +516,7 @@ export default function PraiseLetters({ classId, className, grade, students, awa
   const selectAll = (on: boolean) => setRows((p) => Object.fromEntries(Object.entries(p).map(([k, v]) => [k, { ...v, on }])));
 
   const TABS: { id: Tab; n: number; label: string; info: string }[] = [
-    { id: 'mau', n: 1, label: 'Mẫu thư', info: tpl.label },
+    { id: 'mau', n: 1, label: 'Mẫu thư', info: tplName },
     { id: 'noidung', n: 2, label: 'Nội dung', info: s.ky ? `Lời khen ${s.ky}` : 'Lời khen chung' },
     { id: 'hocsinh', n: 3, label: 'Học sinh', info: `${selected.length}/${students.length} em được khen` },
     { id: 'anh', n: 4, label: 'Ảnh học sinh', info: slot.on ? `${withPhoto}/${students.length} em có ảnh` : 'Chưa gắn ảnh' },
@@ -442,7 +557,12 @@ export default function PraiseLetters({ classId, className, grade, students, awa
             <h2 id="pr-step1">Chọn mẫu thư <small>· {order.length} mẫu, xem ngay ở khung bên phải</small></h2>
             <div className="praise-pick">
               <button type="button" className="mini-btn" onClick={() => flip(-1)} aria-label="Mẫu trước"><ChevronLeft aria-hidden="true" /></button>
-              <select value={s.tpl} onChange={(e) => set('tpl', e.target.value as PraiseTemplateId)} aria-label="Mẫu thư khen">
+              <select value={s.tpl} onChange={(e) => pick(e.target.value)} aria-label="Mẫu thư khen">
+                {lib.mine.length > 0 && (
+                  <optgroup label="Mẫu của tôi">
+                    {lib.mine.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+                  </optgroup>
+                )}
                 {groups.map((g) => (
                   <optgroup key={g.label} label={g.label}>
                     {g.items.map((t) => <option key={t.id} value={t.id}>{t.label}{t.isNew ? ' · Mới' : ''}{t.grades.includes(grade) ? '' : ` · ${t.tag}`}</option>)}
@@ -451,7 +571,10 @@ export default function PraiseLetters({ classId, className, grade, students, awa
               </select>
               <button type="button" className="mini-btn" onClick={() => flip(1)} aria-label="Mẫu sau"><ChevronRight aria-hidden="true" /></button>
             </div>
+            <TemplateManager noun="mẫu thư" mine={!!myTpl} name={tplName} hiddenCount={lib.hidden.length} canHide={order.length > 1}
+              onSaveNew={saveAsNew} onUpdate={updateMine} onRename={renameMine} onRemove={removeTpl} onRestore={restoreHidden} />
             <p className="praise-pick-hint">
+              {myTpl && <><b>Mẫu của tôi</b> · dựa trên “{tpl.label}” · </>}
               <span className={`praise-style${tpl.layout === 'formal' ? ' is-formal' : ''}`}>{tpl.style}</span> {tpl.tag}
               {tpl.grades.includes(grade) ? <> · <b>hợp khối {grade}</b></> : null}{tpl.isNew && <span className="praise-new">Mới</span>}
             </p>
@@ -461,11 +584,24 @@ export default function PraiseLetters({ classId, className, grade, students, awa
                 ? <small className="dash-muted">Mẫu này đã có logo EduChain Kids trên nền.</small>
                 : s.brand && (
                   <div className="praise-corners" role="radiogroup" aria-label="Góc gắn logo">
-                    {BRAND_CORNERS.map((c) => (
-                      <button key={c.id} type="button" role="radio" aria-checked={s.brandAt === c.id} className={`mini-btn${s.brandAt === c.id ? ' is-on' : ''}`} onClick={() => set('brandAt', c.id)}>{c.label}</button>
-                    ))}
+                    {BRAND_CORNERS.map((c) => {
+                      const on = !s.brandPos && s.brandAt === c.id;
+                      return <button key={c.id} type="button" role="radio" aria-checked={on} className={`mini-btn${on ? ' is-on' : ''}`} onClick={() => setS((p) => ({ ...p, brandAt: c.id, brandPos: null }))}>{c.label}</button>;
+                    })}
                   </div>
                 )}
+              {s.brand && !tpl.ownBrand && (
+                <>
+                  <label className="praise-brand-size"><span>Cỡ logo</span>
+                    <input type="range" min={0.5} max={3} step={0.05} value={s.brandK} onChange={(e) => set('brandK', clampScale(Number(e.target.value)))} />
+                    <b>{Math.round(s.brandK * 100)}%</b>
+                  </label>
+                  <small className="dash-muted">
+                    Kéo logo trên bản xem trước để đặt ở chỗ tuỳ ý, kéo chấm xanh ở góc để phóng to / thu nhỏ.
+                    {(s.brandPos || s.brandK !== 1) && <> <button type="button" className="praise-link" onClick={() => setS((p) => ({ ...p, brandPos: null, brandK: 1 }))}>Về góc, cỡ mặc định</button></>}
+                  </small>
+                </>
+              )}
             </div>
             <div className="praise-fonts">
               <label className="praise-fonts-preset"><b>Phông chữ</b>
@@ -722,8 +858,16 @@ export default function PraiseLetters({ classId, className, grade, students, awa
               <h2>Xem trước</h2>
               {isCustomized(design) && <span className="praise-custom-tag">Đã chỉnh sửa</span>}
             </div>
-            <canvas ref={preview} width={LETTER_W} height={LETTER_H} className="praise-canvas" role="img" aria-label={`Thư khen của ${shown.name}`}
-              onPointerDown={onPrevDown} onPointerMove={onPrevMove} onPointerUp={onPrevUp} onPointerCancel={onPrevUp} style={slotVisible ? { touchAction: 'none' } : undefined} />
+            <div className="praise-canvas-wrap">
+              <canvas ref={preview} width={LETTER_W} height={LETTER_H} className="praise-canvas" role="img" aria-label={`Thư khen của ${shown.name}`}
+                onPointerDown={onPrevDown} onPointerMove={onPrevMove} onPointerUp={onPrevUp} onPointerCancel={onPrevUp} style={slotVisible ? { touchAction: 'none' } : undefined} />
+              {logoBox && (
+                <div ref={logoEl} className="praise-logo-box" style={pctBox(logoBox)} title="Kéo để dời logo · kéo chấm xanh để đổi cỡ"
+                  onPointerDown={onLogoDown} onPointerMove={onLogoMove} onPointerUp={onLogoUp} onPointerCancel={onLogoUp}>
+                  <span className="praise-logo-handle" data-h="1" aria-hidden="true" />
+                </div>
+              )}
+            </div>
             {slot.on && !shownHasOwn && demo && <p className="praise-demo-tag">Đang dùng ảnh thử — thư thật của {shown.name} {slot.empty === 'frame' ? 'sẽ có khung trống' : 'sẽ không có ảnh'}.</p>}
             <div className="praise-pager">
               <button type="button" className="btn btn-outline btn-sm" disabled={selected.length < 2} onClick={() => setPage((p) => (p - 1 + selected.length) % selected.length)} aria-label="Thư trước"><ChevronLeft aria-hidden="true" /></button>
