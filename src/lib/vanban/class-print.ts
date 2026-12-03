@@ -59,7 +59,7 @@ export function splitCols(s: string, max = 12): string[] {
 }
 
 export function parseCol(spec: string): RosterCol {
-  const m = spec.match(/^(.*?)\s*\{([^{}]*)\}\s*$/);
+  const m = spec.match(/^(.*?)\s*\{([^{}]*)\}[\s.,;:]*$/); // bỏ qua dấu chấm / phẩy thừa sau }
   return m && m[1].trim() ? { name: m[1].trim(), fill: m[2].trim() } : { name: spec.trim(), fill: '' };
 }
 

@@ -46,7 +46,7 @@
 .vb-sheet td.n { text-align: right; white-space: nowrap; }
 .vb-sheet.is-grid th, .vb-sheet.is-grid td { border: 1px solid #555; }
 .vb-print { display: none; }
-@media (max-width: 960px) { .vb-grid { grid-template-columns: 1fr; } .vb-paper-wrap { position: static; max-height: none; } }
+@media (max-width: 960px) { .vb-grid { grid-template-columns: minmax(0, 1fr); } .vb-paper-wrap { position: static; max-height: none; } }
 @media (max-width: 560px) { .vb-fields { grid-template-columns: 1fr; } .vb-paper { padding: 24px 16px 24px 28px; min-height: 0; } }
 /* In: phần vb-print gắn thẳng vào <body> → ẩn mọi thứ khác; giữ nguyên cỡ chữ pt của văn bản */
 @media print {
@@ -82,3 +82,25 @@
 .vb-more summary { cursor: pointer; font-weight: 700; font-size: 14.5px; }
 .vb-more summary small { color: var(--muted); font-weight: 600; }
 .vb-more[open] summary { margin-bottom: 8px; }
+
+/* ===== Màn rộng: trang Văn bản & in ấn dùng hết bề ngang; cột nhập liệu gọn, bản xem trước lấy phần còn lại ===== */
+.wrap.vb-page { width: min(1680px, calc(100% - 48px)); max-width: none; }
+@media (min-width: 1200px) {
+  .vb-page .vb-grid { grid-template-columns: minmax(400px, 520px) minmax(0, 1fr); gap: 20px; }
+}
+@media (min-width: 1600px) {
+  .vb-page .vb-grid { grid-template-columns: minmax(440px, 560px) minmax(0, 1fr); }
+}
+/* Trang văn bản (640px) phóng theo khung xem trước khi khung rộng hơn (useFitZoom ghi --fit-v, tối đa 1,4 lần) */
+.vb-page .vb-paper { zoom: var(--fit-v, 1); }
+/* Màn hẹp: lưới trang không được nở theo nội dung dài nhất (thanh thẻ, ribbon) → không tràn ra ngoài khung */
+.vb-page .ct.vb { grid-template-columns: minmax(0, 1fr); }
+.vb-page .ct-head > div { min-width: 0; }
+@media (max-width: 640px) {
+  .vb-page .ct-head .ct-seg { width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .vb-page .ct-head .ct-seg button { flex: 1 0 auto; white-space: nowrap; }
+}
+.vb-page .vb-form, .vb-page .cpr-form { grid-template-columns: minmax(0, 1fr); }
+.vb-page .vb-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.vb-page .vb-fields-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 560px) { .vb-page .vb-fields { grid-template-columns: minmax(0, 1fr); } .vb-page .vb-fields-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

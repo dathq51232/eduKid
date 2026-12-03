@@ -17,7 +17,7 @@ export default async function DocStudioPage({ params }: { params: Promise<{ id: 
   return (
     <>
       <LearnHeader />
-      <main className="dash wrap ct-page">
+      <main className="dash wrap ct-page vb-page">
         <DocStudio teacher={(me?.display_name as string | undefined) ?? ''} className={p.cls.name} classId={p.cls.id} students={p.students} />
       </main>
     </>
