@@ -230,3 +230,25 @@
 .praise-style, .praise-new { white-space: nowrap; flex: none; }
 @media (max-width: 980px) { .praise-layout { grid-template-columns: 1fr; } }
 .praise-tpl .praise-tick { top: 8px; right: 8px; box-shadow: 0 0 0 3px var(--surface); }
+
+/* bước 1: chọn mẫu bằng danh sách thả xuống (lật ‹ › để xem nhanh ở khung xem trước) + logo góc thư */
+.praise-pick { display: flex; align-items: center; gap: 8px; }
+.praise-pick select { flex: 1; min-width: 0; min-height: 44px; padding: 6px 12px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--surface, #fff); color: var(--ink); font: inherit; font-weight: 700; }
+.praise-pick .mini-btn { flex: none; min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+.praise-pick .mini-btn svg { width: 20px; height: 20px; }
+.praise-pick-hint { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0 14px; font-size: 14px; color: var(--muted); }
+.praise-brand { display: grid; gap: 8px; padding: 12px; border: 1px dashed var(--line); border-radius: 12px; margin-bottom: 14px; }
+.praise-brand .praise-check { display: flex !important; flex-direction: row !important; align-items: center; gap: 8px; font-weight: 700; }
+.praise-brand .praise-check input { flex: none; width: 20px; height: 20px; min-height: 0; margin: 0; }
+.praise-corners { display: flex; flex-wrap: wrap; gap: 6px; }
+.praise-corners .mini-btn.is-on { border-color: var(--blue); background: var(--blue-soft); color: var(--blue); }
+:root[data-theme="dark"] .praise-corners .mini-btn.is-on { background: color-mix(in srgb, var(--blue) 24%, var(--surface)); color: #fff; }
+
+/* phông chữ thư khen */
+.praise-fonts { margin-top: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; display: grid; gap: 8px; }
+.praise-fonts-preset { display: flex !important; flex-direction: row !important; align-items: center; gap: 10px; flex-wrap: wrap; }
+.praise-fonts-preset select { flex: 1; min-width: 180px; }
+.praise-fonts-more summary { cursor: pointer; font-weight: 700; color: var(--blue); font-size: .92rem; }
+.praise-fonts-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px 12px; margin-top: 8px; }
+.praise-fonts-grid label { display: grid; gap: 3px; font-size: .86rem; }
+.praise-fonts-grid select { font-size: 1rem; }

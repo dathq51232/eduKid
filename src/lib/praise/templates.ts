@@ -9,7 +9,8 @@ export const LETTER_H = 1000;
 export type PraiseTemplateId = 'ong-vang' | 'bau-troi' | 'vuon-hoa' | 'huy-chuong' | 'do-vang' | 'pastel' | 'vien-vang' | 'bong-bay' | 'song-xanh'
   | 'ong-mat' | 'giai-nhat' | 'cu-meo' | 'tot-nghiep' | 'cong-chua' | 'mu-xanh' | 'sac-mau' | 'ban-be' | 'bang-go'
   | 'vinh-danh' | 'hong-do' | 'ngoc-bich' | 'tim-oai' | 'la-xanh'
-  | 'milo-mat-xich' | 'cay-tri-thuc' | 'cu-vang-educhain' | 'vinh-danh-xanh-vang';
+  | 'milo-mat-xich' | 'cay-tri-thuc' | 'cu-vang-educhain' | 'vinh-danh-xanh-vang'
+  | 'khung-do-truyen-thong' | 'khung-do-nguyet-que' | 'khung-hong-pastel' | 'khung-navy-vang' | 'khung-san-ho' | 'khung-xanh-hien-dai';
 
 /** Chữ trang trí cố định trên ảnh nền (thay cho chữ tiếng nước ngoài trong mẫu gốc); \n để xuống dòng */
 export type PraiseLabel = { text: string; x: number; y: number; size: number; color: string; rot?: number; font?: 'baloo' | 'oswald' | 'script'; stroke?: string };
@@ -41,6 +42,8 @@ export type PraiseTemplate = {
   stickers: { id?: StickerId; src?: string; x: number; y: number; w: number; rot?: number }[];
   /** chỗ gợi ý đặt nhân vật (toạ độ 0–1, góc trên trái; scale 1 = rộng 16% trang) — không có thì dùng góc dưới trái */
   charSlot?: { x: number; y: number; scale: number };
+  /** mẫu đã có logo / chữ EduChain Kids trên nền → không gắn thêm logo góc */
+  ownBrand?: boolean;
   ink: string;
   title: { fill: string; ring: string; size: number };
   name: { fill: string; ring: string };
@@ -350,6 +353,26 @@ function pic(id: PraiseTemplateId, label: string, grades: number[], o: PicOpts):
   };
 }
 
+// ------------------------------------------------------------------ bộ khung viền + con dấu (SVG A4 ngang 3508 × 2480)
+// Khung ở public/praise/khung/<tên>.svg (bản -nhan.svg bỏ nguyệt quế cho tem nhãn vở), con dấu ở public/praise/dau/<tên>.svg.
+// Con dấu đặt giữa hàng ký tên; tâm trống của dấu ghi một ngôi sao.
+import { STAMPS, stampSrc, type StampId } from './stamps';
+export { STAMPS, stampSrc, type StampId };
+
+type KhungOpts = { id: PraiseTemplateId; label: string; file: string; stamp: StampId; grades: number[]; tag: string; ink: string; title: string; name: string; wish: string; accent: string; star: string };
+function khung(o: KhungOpts): PraiseTemplate {
+  const st = STAMPS.find((x) => x.id === o.stamp)!;
+  const w = 160, x = 707 - w / 2, y = 774;
+  return {
+    id: o.id, style: 'Trang trọng', label: o.label, grades: o.grades, tag: o.tag, isNew: true,
+    ink: o.ink, title: { fill: o.title, ring: '', size: 124 }, name: { fill: o.name, ring: '' }, wish: o.wish,
+    top: 118, side: 230, layout: 'formal', accent: o.accent, cols: [330, 1084], school: true, signX: 0,
+    art: () => '', bg: `/praise/khung/${o.file}.svg`,
+    stickers: [{ src: stampSrc(o.stamp), x, y, w }],
+    labels: [{ text: '★', x: 707, y: y + w * st.aspect * st.cy + 1, size: Math.round(w * st.r * 1.25), color: o.star, font: 'baloo' }],
+  };
+}
+
 export const PRAISE_TEMPLATES: PraiseTemplate[] = [
   {
     id: 'ong-vang', style: 'Vui nhộn', label: 'Ong vàng', grades: [1, 2], tag: 'Lớp 1 – 2',
@@ -636,6 +659,7 @@ export const PRAISE_TEMPLATES: PraiseTemplate[] = [
   // ------------------------------------------------------------------ bộ mẫu bản sắc EduChain Kids
   {
     id: 'milo-mat-xich', style: 'Vui nhộn', label: 'Milo & Mắt xích', grades: [1, 2, 3, 4, 5], tag: 'Lớp 1 – 5', isNew: true,
+    ownBrand: true,
     ink: '#1e3a8a', title: { fill: '#2457c5', ring: '#ffffff', size: 142 }, name: { fill: '#e8590c', ring: '#fff3d1' }, wish: '#1e3a8a',
     top: 108, side: 130, layout: 'fun', accent: '#2457c5', school: true, signX: 880,
     labels: [{ text: 'EduChain Kids', x: 707, y: 954, size: 22, color: '#2457c5', font: 'baloo' }],
@@ -740,6 +764,13 @@ export const PRAISE_TEMPLATES: PraiseTemplate[] = [
     pic('ban-be', 'Bạn bè', [1, 2, 3, 4, 5], { area: [150, 1000], top: 45, bottom: 520, footY: 440, signX: 1160, signW: 300, ink: '#1e3a5f', title: ['#2563eb', '#ffffff', 120], name: ['#e11d48', '#ffffff'] }),
     pic('bang-go', 'Bảng gỗ', [1, 2, 3, 4, 5], { area: [270, 1190], top: 288, bottom: 610, footY: 640, signX: 735, signW: 420, ink: '#5b3415', title: ['#7c2d12', '#fde68a', 100], name: ['#b91c1c', '#fff7ed'] }),
   ],
+  // ------------------------------------------------------------------ bộ khung viền + con dấu
+  khung({ id: 'khung-do-truyen-thong', label: 'Khung đỏ truyền thống', file: 'do-truyen-thong', stamp: 'hoa-do', grades: [1, 2, 3, 4, 5], tag: 'Lớp 1 – 5', ink: '#3a2a20', title: '#a3141b', name: '#8b0e14', wish: '#a3141b', accent: '#c9a23a', star: '#c81d25' }),
+  khung({ id: 'khung-do-nguyet-que', label: 'Nguyệt quế đỏ vàng', file: 'do-nguyet-que', stamp: 'nguyet-que-vang', grades: [3, 4, 5], tag: 'Lớp 3 – 5', ink: '#3a2a20', title: '#9e1b24', name: '#660e15', wish: '#9e1b24', accent: '#c9a23a', star: '#a67418' }),
+  khung({ id: 'khung-hong-pastel', label: 'Hồng pastel', file: 'hong-pastel', stamp: 'hoa-hong', grades: [1, 2, 3], tag: 'Lớp 1 – 3', ink: '#5b2440', title: '#d63a73', name: '#c2185b', wish: '#d63a73', accent: '#f48fb1', star: '#ec407a' }),
+  khung({ id: 'khung-navy-vang', label: 'Navy vàng kim', file: 'navy-vang', stamp: 'hoa-navy', grades: [3, 4, 5], tag: 'Lớp 3 – 5', ink: '#14284b', title: '#14284b', name: '#a67418', wish: '#14284b', accent: '#c9a23a', star: '#14284b' }),
+  khung({ id: 'khung-san-ho', label: 'San hô ấm áp', file: 'san-ho-vang', stamp: 'vong-vang-kep', grades: [1, 2, 3, 4, 5], tag: 'Lớp 1 – 5', ink: '#4a2a1f', title: '#c85a3f', name: '#b4462b', wish: '#c85a3f', accent: '#e0a15f', star: '#e07a5f' }),
+  khung({ id: 'khung-xanh-hien-dai', label: 'Xanh hiện đại', file: 'xanh-hien-dai', stamp: 'khien-hoc-duong', grades: [2, 3, 4, 5], tag: 'Lớp 2 – 5', ink: '#1e3a8a', title: '#1d4ed8', name: '#1e3a8a', wish: '#1d4ed8', accent: '#c9a23a', star: '#c9a23a' }),
 ];
 
 /** Sticker Milo gắn sẵn trong mẫu — được thay bằng nhân vật thầy cô chọn */

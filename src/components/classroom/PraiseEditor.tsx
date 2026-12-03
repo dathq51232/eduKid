@@ -8,7 +8,7 @@ import {
   FlipHorizontal2, Shapes, Smile, Square, Star, Sticker, Trash2, Type, Undo2, UserRound, X,
 } from 'lucide-react';
 import { STICKERS } from '@/lib/stickers';
-import { LETTER_H, LETTER_W, charSlotOf, type PraiseTemplate } from '@/lib/praise/templates';
+import { LETTER_H, LETTER_W, STAMPS, charSlotOf, stampSrc, type PraiseTemplate } from '@/lib/praise/templates';
 import { CHARACTERS, characterById, expressionOf } from '@/lib/creative/characters';
 import type { CharacterPlacement } from '@/lib/creative/types';
 import { blockBoxes, charBox, drawLetter, itemBox, loadItemImages, loadTemplateAssets, type LetterAssets, type LetterData } from '@/lib/praise/render';
@@ -17,6 +17,7 @@ import {
   type BlockAdj, type BlockKey, type DesignItem, type FontKey, type PraiseDesign, type ShapeItem, type ShapeKind, type TextItem,
 } from '@/lib/praise/design';
 import '@/styles/adm.css';
+import { PRINT_FONTS } from '@/lib/praise/fonts';
 import '@/styles/pe.css';
 import '@/styles/btn.css';
 
@@ -24,10 +25,7 @@ type Sel = { kind: 'block'; key: BlockKey } | { kind: 'item'; id: string } | { k
 type Tab = 'char' | 'text' | 'sticker' | 'emoji' | 'shape' | 'image';
 type Drag = { mode: 'move' | 'size' | 'rot'; sx: number; sy: number; cx: number; cy: number; before: PraiseDesign; orig: BlockAdj | DesignItem | CharacterPlacement };
 
-const FONTS: { key: FontKey; label: string }[] = [
-  { key: 'baloo', label: 'Tròn (Baloo)' }, { key: 'oswald', label: 'Đứng (Oswald)' }, { key: 'script', label: 'Viết tay' },
-  { key: 'serif', label: 'Có chân (Playfair)' }, { key: 'hand', label: 'Viết tay hoa mỹ' }, { key: 'ball', label: 'Chữ lượn (Playball)' },
-];
+const FONTS: { key: FontKey; label: string }[] = PRINT_FONTS.map((f) => ({ key: f.key, label: f.label }));
 const BLOCKS: BlockKey[] = ['title', 'body', 'sign'];
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const clone = (d: PraiseDesign): PraiseDesign => JSON.parse(JSON.stringify(d)) as PraiseDesign;
@@ -268,12 +266,22 @@ export default function PraiseEditor({ tpl, data, initial, onSave, onClose }: {
             </div>
           )}
           {tab === 'sticker' && (
+            <>
+            <p className="pe-hint">Con dấu</p>
+            <div className="pe-grid">
+              {STAMPS.map((st) => (
+                // eslint-disable-next-line @next/next/no-img-element
+                <button key={st.id} type="button" title={st.label} onClick={() => addImage(stampSrc(st.id), 170)}><img src={stampSrc(st.id)} alt={st.label} loading="lazy" /></button>
+              ))}
+            </div>
+            <p className="pe-hint">Sticker</p>
             <div className="pe-grid">
               {STICKERS.map((s) => (
                 // eslint-disable-next-line @next/next/no-img-element
                 <button key={s.id} type="button" title={s.name} onClick={() => addImage(`/stickers/${s.id}.webp`, 170)}><img src={`/stickers/${s.id}.webp`} alt={s.name} loading="lazy" /></button>
               ))}
             </div>
+            </>
           )}
           {tab === 'emoji' && (
             <div className="pe-grid">

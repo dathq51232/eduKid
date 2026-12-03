@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3508 2480" width="3508" height="2480">
+  
+  <defs>
+    <linearGradient id="ivory-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFDF8"/>
+      <stop offset="50%" stop-color="#FCF7EA"/>
+      <stop offset="100%" stop-color="#F5ECD8"/>
+    </linearGradient>
+    <radialGradient id="ivory-glow" cx="50%" cy="45%" r="60%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.85"/>
+      <stop offset="100%" stop-color="#F3E8CE" stop-opacity="0.35"/>
+    </radialGradient>
+    <linearGradient id="gold-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFF3C4"/>
+      <stop offset="30%" stop-color="#E2B24A"/>
+      <stop offset="65%" stop-color="#F7D87C"/>
+      <stop offset="100%" stop-color="#A67418"/>
+    </linearGradient>
+    <linearGradient id="gold-vert" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFF3C4"/>
+      <stop offset="50%" stop-color="#E2B24A"/>
+      <stop offset="100%" stop-color="#A67418"/>
+    </linearGradient>
+    <linearGradient id="primary-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#E07A5F"/>
+      <stop offset="100%" stop-color="#C85A3F"/>
+    </linearGradient>
+    <filter id="soft-shadow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#3A2A1A" flood-opacity="0.14"/>
+    </filter>
+  </defs>
+
+  <g id="layer-background">
+    <rect width="3508" height="2480" fill="url(#ivory-bg)"/>
+    <rect x="85" y="85" width="3338" height="2310" rx="30" fill="url(#ivory-glow)"/>
+  </g>
+  <g id="layer-border-frame">
+    <rect x="115" y="115" width="3278" height="2250" rx="24" fill="none" stroke="url(#gold-grad)" stroke-width="18"/>
+    <rect x="148" y="148" width="3212" height="2184" rx="18" fill="none" stroke="#81B29A" stroke-width="8"/>
+    <rect x="172" y="172" width="3164" height="2136" rx="14" fill="none" stroke="url(#gold-grad)" stroke-width="3"/>
+  </g>
+  <g id="layer-corner-ornaments">
+    <g fill="#E07A5F" opacity="0.85">
+      <path d="M 240 245 C 240 225 215 215 205 230 C 195 215 170 225 170 245 C 170 268 205 288 205 288 C 205 288 240 268 240 245 Z"/>
+      <path d="M 3338 245 C 3338 225 3313 215 3303 230 C 3293 215 3268 225 3268 245 C 3268 268 3303 288 3303 288 C 3303 288 3338 268 3338 245 Z"/>
+      <path d="M 240 2235 C 240 2215 215 2205 205 2220 C 195 2205 170 2215 170 2235 C 170 2258 205 2278 205 2278 C 205 2278 240 2258 240 2235 Z"/>
+      <path d="M 3338 2235 C 3338 2215 3313 2205 3303 2220 C 3293 2205 3268 2215 3268 2235 C 3268 2258 3303 2278 3303 2278 C 3303 2278 3338 2258 3338 2235 Z"/>
+    </g>
+  </g>
+  <g id="layer-laurel-wreaths">
+    <ellipse cx="0" cy="0" rx="17.3" ry="40.3" fill="#E9C46A" transform="translate(433.2,1756.8) rotate(173.0)"/>
+    <ellipse cx="0" cy="0" rx="14.2" ry="33.1" fill="#E9C46A" opacity="0.88" transform="translate(446.2,1749.6) rotate(145.0)"/>
+    <ellipse cx="0" cy="0" rx="19.6" ry="45.8" fill="#E9C46A" transform="translate(392.5,1703.6) rotate(183.3)"/>
+    <ellipse cx="0" cy="0" rx="16.1" ry="37.6" fill="#E9C46A" opacity="0.88" transform="translate(407.3,1695.4) rotate(155.3)"/>
+    <ellipse cx="0" cy="0" rx="21.8" ry="51.0" fill="#E9C46A" transform="translate(357.3,1636.6) rotate(193.7)"/>
+    <ellipse cx="0" cy="0" rx="17.9" ry="41.8" fill="#E9C46A" opacity="0.88" transform="translate(373.6,1627.5) rotate(165.7)"/>
+    <ellipse cx="0" cy="0" rx="23.7" ry="55.4" fill="#E9C46A" transform="translate(328.6,1558.1) rotate(204.0)"/>
+    <ellipse cx="0" cy="0" rx="19.5" ry="45.4" fill="#E9C46A" opacity="0.88" transform="translate(346.4,1548.2) rotate(176.0)"/>
+    <ellipse cx="0" cy="0" rx="25.2" ry="58.7" fill="#E9C46A" transform="translate(307.4,1470.6) rotate(214.3)"/>
+    <ellipse cx="0" cy="0" rx="20.6" ry="48.2" fill="#E9C46A" opacity="0.88" transform="translate(326.3,1460.1) rotate(186.3)"/>
+    <ellipse cx="0" cy="0" rx="26.1" ry="60.9" fill="#E9C46A" transform="translate(294.4,1376.9) rotate(224.7)"/>
+    <ellipse cx="0" cy="0" rx="21.4" ry="49.9" fill="#E9C46A" opacity="0.88" transform="translate(313.9,1366.0) rotate(196.7)"/>
+    <ellipse cx="0" cy="0" rx="26.4" ry="61.6" fill="#E9C46A" transform="translate(290.0,1280.0) rotate(235.0)"/>
+    <ellipse cx="0" cy="0" rx="21.6" ry="50.5" fill="#E9C46A" opacity="0.88" transform="translate(309.8,1269.0) rotate(207.0)"/>
+    <ellipse cx="0" cy="0" rx="26.1" ry="60.9" fill="#E9C46A" transform="translate(294.4,1183.1) rotate(245.3)"/>
+    <ellipse cx="0" cy="0" rx="21.4" ry="49.9" fill="#E9C46A" opacity="0.88" transform="translate(313.9,1172.3) rotate(217.3)"/>
+    <ellipse cx="0" cy="0" rx="25.2" ry="58.7" fill="#E9C46A" transform="translate(307.4,1089.4) rotate(255.7)"/>
+    <ellipse cx="0" cy="0" rx="20.6" ry="48.2" fill="#E9C46A" opacity="0.88" transform="translate(326.3,1078.9) rotate(227.7)"/>
+    <ellipse cx="0" cy="0" rx="23.7" ry="55.4" fill="#E9C46A" transform="translate(328.6,1001.9) rotate(266.0)"/>
+    <ellipse cx="0" cy="0" rx="19.5" ry="45.4" fill="#E9C46A" opacity="0.88" transform="translate(346.4,992.0) rotate(238.0)"/>
+    <ellipse cx="0" cy="0" rx="21.8" ry="51.0" fill="#E9C46A" transform="translate(357.3,923.4) rotate(276.3)"/>
+    <ellipse cx="0" cy="0" rx="17.9" ry="41.8" fill="#E9C46A" opacity="0.88" transform="translate(373.6,914.3) rotate(248.3)"/>
+    <ellipse cx="0" cy="0" rx="19.6" ry="45.8" fill="#E9C46A" transform="translate(392.5,856.4) rotate(286.7)"/>
+    <ellipse cx="0" cy="0" rx="16.1" ry="37.6" fill="#E9C46A" opacity="0.88" transform="translate(407.3,848.2) rotate(258.7)"/>
+    <ellipse cx="0" cy="0" rx="17.3" ry="40.3" fill="#E9C46A" transform="translate(433.2,803.2) rotate(297.0)"/>
+    <ellipse cx="0" cy="0" rx="14.2" ry="33.1" fill="#E9C46A" opacity="0.88" transform="translate(446.2,796.0) rotate(269.0)"/>
+    <ellipse cx="0" cy="0" rx="17.3" ry="40.3" fill="#E9C46A" transform="translate(3074.8,1756.8) rotate(-243.0)"/>
+    <ellipse cx="0" cy="0" rx="14.2" ry="33.1" fill="#E9C46A" opacity="0.88" transform="translate(3061.8,1749.6) rotate(-215.0)"/>
+    <ellipse cx="0" cy="0" rx="19.6" ry="45.8" fill="#E9C46A" transform="translate(3115.5,1703.6) rotate(-253.3)"/>
+    <ellipse cx="0" cy="0" rx="16.1" ry="37.6" fill="#E9C46A" opacity="0.88" transform="translate(3100.7,1695.4) rotate(-225.3)"/>
+    <ellipse cx="0" cy="0" rx="21.8" ry="51.0" fill="#E9C46A" transform="translate(3150.7,1636.6) rotate(-263.7)"/>
+    <ellipse cx="0" cy="0" rx="17.9" ry="41.8" fill="#E9C46A" opacity="0.88" transform="translate(3134.4,1627.5) rotate(-235.7)"/>
+    <ellipse cx="0" cy="0" rx="23.7" ry="55.4" fill="#E9C46A" transform="translate(3179.4,1558.1) rotate(-274.0)"/>
+    <ellipse cx="0" cy="0" rx="19.5" ry="45.4" fill="#E9C46A" opacity="0.88" transform="translate(3161.6,1548.2) rotate(-246.0)"/>
+    <ellipse cx="0" cy="0" rx="25.2" ry="58.7" fill="#E9C46A" transform="translate(3200.6,1470.6) rotate(-284.3)"/>
+    <ellipse cx="0" cy="0" rx="20.6" ry="48.2" fill="#E9C46A" opacity="0.88" transform="translate(3181.7,1460.1) rotate(-256.3)"/>
+    <ellipse cx="0" cy="0" rx="26.1" ry="60.9" fill="#E9C46A" transform="translate(3213.6,1376.9) rotate(-294.7)"/>
+    <ellipse cx="0" cy="0" rx="21.4" ry="49.9" fill="#E9C46A" opacity="0.88" transform="translate(3194.1,1366.0) rotate(-266.7)"/>
+    <ellipse cx="0" cy="0" rx="26.4" ry="61.6" fill="#E9C46A" transform="translate(3218.0,1280.0) rotate(-305.0)"/>
+    <ellipse cx="0" cy="0" rx="21.6" ry="50.5" fill="#E9C46A" opacity="0.88" transform="translate(3198.2,1269.0) rotate(-277.0)"/>
+    <ellipse cx="0" cy="0" rx="26.1" ry="60.9" fill="#E9C46A" transform="translate(3213.6,1183.1) rotate(-315.3)"/>
+    <ellipse cx="0" cy="0" rx="21.4" ry="49.9" fill="#E9C46A" opacity="0.88" transform="translate(3194.1,1172.3) rotate(-287.3)"/>
+    <ellipse cx="0" cy="0" rx="25.2" ry="58.7" fill="#E9C46A" transform="translate(3200.6,1089.4) rotate(-325.7)"/>
+    <ellipse cx="0" cy="0" rx="20.6" ry="48.2" fill="#E9C46A" opacity="0.88" transform="translate(3181.7,1078.9) rotate(-297.7)"/>
+    <ellipse cx="0" cy="0" rx="23.7" ry="55.4" fill="#E9C46A" transform="translate(3179.4,1001.9) rotate(-336.0)"/>
+    <ellipse cx="0" cy="0" rx="19.5" ry="45.4" fill="#E9C46A" opacity="0.88" transform="translate(3161.6,992.0) rotate(-308.0)"/>
+    <ellipse cx="0" cy="0" rx="21.8" ry="51.0" fill="#E9C46A" transform="translate(3150.7,923.4) rotate(-346.3)"/>
+    <ellipse cx="0" cy="0" rx="17.9" ry="41.8" fill="#E9C46A" opacity="0.88" transform="translate(3134.4,914.3) rotate(-318.3)"/>
+    <ellipse cx="0" cy="0" rx="19.6" ry="45.8" fill="#E9C46A" transform="translate(3115.5,856.4) rotate(-356.7)"/>
+    <ellipse cx="0" cy="0" rx="16.1" ry="37.6" fill="#E9C46A" opacity="0.88" transform="translate(3100.7,848.2) rotate(-328.7)"/>
+    <ellipse cx="0" cy="0" rx="17.3" ry="40.3" fill="#E9C46A" transform="translate(3074.8,803.2) rotate(-367.0)"/>
+    <ellipse cx="0" cy="0" rx="14.2" ry="33.1" fill="#E9C46A" opacity="0.88" transform="translate(3061.8,796.0) rotate(-339.0)"/>
+  </g>
+</svg>
