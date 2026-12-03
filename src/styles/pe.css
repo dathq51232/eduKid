@@ -34,6 +34,14 @@
 .pe-grid button { aspect-ratio: 1; padding: 6px; border: 1px solid transparent; border-radius: 10px; background: #f9fafb; cursor: pointer; }
 .pe-grid button:hover { border-color: #7c3aed; }
 .pe-grid img { width: 100%; height: 100%; object-fit: contain; }
+/* thư viện nhân vật (Xưởng mẫu) */
+.pe-chars { grid-template-columns: repeat(2, 1fr); }
+.pe-chars button { aspect-ratio: auto; display: flex; flex-direction: column; align-items: center; gap: 4px; border-color: #e5e7eb; }
+.pe-chars button img { height: 92px; }
+.pe-chars button span { font-size: 12px; font-weight: 700; color: var(--ink); text-align: center; line-height: 1.2; }
+.pe-chars button.is-on { border: 2px solid #2457c5; background: #eff6ff; }
+.pe-props .pe-chars { grid-template-columns: repeat(3, 1fr); }
+.pe-props .pe-chars button img { height: 56px; }
 .pe-upload { align-self: flex-start; cursor: pointer; }
 .pe-main { min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 18px; overflow: auto; }
 .pe-stage { position: relative; width: min(100%, calc((100vh - 150px) * 1.414)); aspect-ratio: 1414 / 1000; box-shadow: 0 8px 30px rgba(15, 23, 42, .18); touch-action: none; user-select: none; background: #fff; }
@@ -77,6 +85,8 @@
   .pe-tools { flex-direction: row; overflow-x: auto; }
   .pe-lib { max-height: 170px; border-right: 0; }
   .pe-grid { grid-template-columns: repeat(6, 1fr); }
+  .pe-chars { grid-template-columns: repeat(3, 1fr); }
+  .pe-chars button img { height: 64px; }
   .pe-stage { width: 100%; }
   .pe-props { border-left: 0; border-top: 1px solid var(--line); }
 }
@@ -104,6 +114,7 @@
 :root[data-theme="dark"] .pe-preset, :root[data-theme="dark"] .pe-shape { background: var(--surface-2); }
 :root[data-theme="dark"] .pe-preset:hover, :root[data-theme="dark"] .pe-shape:hover { background: var(--surface-2); }
 :root[data-theme="dark"] .pe-grid button { background: var(--surface-2); }
+:root[data-theme="dark"] .pe-chars button.is-on { background: color-mix(in srgb, #2457c5 22%, var(--surface)); }
 :root[data-theme="dark"] .pe-stage { background: var(--surface); }
 :root[data-theme="dark"] .pe-h { background: var(--surface); }
 :root[data-theme="dark"] .pe-sw-none { background: var(--surface) !important; }
