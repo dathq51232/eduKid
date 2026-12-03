@@ -1,14 +1,16 @@
 'use client';
 
-// Sổ chủ nhiệm: mục tiêu năm học, kế hoạch chủ nhiệm từng tháng (tháng 9 → tháng 5), theo dõi em cần quan tâm
-// (vấn đề, biện pháp, nhật ký từng lần trao đổi), kế hoạch theo tuần và các mốc sắp tới (cuộc thi + lộ trình ôn).
-// Lưu class_tool_state tool = 'chu-nhiem' (migration 0077) — weeks / events nằm cùng JSON, không cần bảng mới.
+// Sổ chủ nhiệm: tổng quan đầu trang (HomeroomDash) rồi các phần chi tiết — mục tiêu năm học, kế hoạch tháng
+// (nhiệm vụ có ngày + ghi chú + theo tuần), mốc sắp tới (cuộc thi + lộ trình ôn), bảng điểm / tiến độ lớp,
+// theo dõi em cần quan tâm. Lưu class_tool_state tool = 'chu-nhiem' (migration 0077), không cần bảng mới.
 import { useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { CheckCircle2, Plus, Printer, RotateCcw, Trash2, UserRoundSearch } from 'lucide-react';
-import { saveLabel, schoolYear, uid, useClassTool } from '@/lib/classroom/use-class-tool';
-import { fmtDm, parseIso, presetEvents, startYear, weeksOfMonth, yearOfMonth, type Ev } from '@/lib/classroom/homeroom-events';
-import { UpcomingEvents, WeekPlans } from './HomeroomPlan';
+import { BookOpen, CheckCircle2, Plus, Printer, RotateCcw, Trash2, UserRoundSearch } from 'lucide-react';
+import { saveLabel, uid, useClassTool } from '@/lib/classroom/use-class-tool';
+import { fmtDm, parseIso, startYear, weeksOfMonth, yearOfMonth } from '@/lib/classroom/homeroom-events';
+import { MONTHS, allTasks, hintTasks, normBook, type Book, type Watch } from '@/lib/classroom/homeroom-book';
+import HomeroomDash from './HomeroomDash';
+import { TaskEditor, UpcomingEvents, WeekPlans } from './HomeroomPlan';
 import '@/styles/adm.css';
 import '@/styles/btn.css';
 import '@/styles/dash.css';
@@ -17,38 +19,13 @@ import '@/styles/ct.css';
 import '@/styles/hop.css';
 import '@/styles/scn.css';
 
-type Note = { id: string; date: string; text: string };
-type Watch = { id: string; studentId: string; issue: string; steps: string; notes: Note[]; done: boolean };
-type Book = { year: string; goals: string; months: Record<string, string>; weeks: Record<string, string>; events: Ev[]; watch: Watch[] };
-
-const MONTHS = ['9', '10', '11', '12', '1', '2', '3', '4', '5'];
-// Gợi ý theo nhịp năm học tiểu học — giáo viên sửa lại cho lớp mình
-const HINT: Record<string, string> = {
-  '9': 'Ổn định nề nếp, bầu ban cán sự lớp\nHọp phụ huynh đầu năm, lập danh bạ\nNắm hoàn cảnh từng em',
-  '10': 'Rèn chữ viết, tư thế ngồi học\nTheo dõi em tiếp thu chậm, kèm thêm',
-  '11': 'Thi đua chào mừng 20/11\nKiểm tra nề nếp, vở sạch chữ đẹp',
-  '12': 'Ôn tập, kiểm tra cuối học kỳ I\nTrao đổi phụ huynh em cần hỗ trợ',
-  '1': 'Họp phụ huynh cuối học kỳ I\nNhận xét học kỳ I, khen thưởng',
-  '2': 'Ổn định sau Tết, nhắc nề nếp\nAn toàn giao thông, vệ sinh',
-  '3': 'Thi đua chào mừng 8/3, 26/3\nĐọc sách, sinh hoạt tập thể',
-  '4': 'Ôn tập cuối năm\nTheo dõi sát em chưa hoàn thành',
-  '5': 'Kiểm tra cuối năm, nhận xét học bạ\nHọp phụ huynh cuối năm, dặn dò hè',
-};
 const today = () => new Date().toISOString().slice(0, 10);
 const fmt = (d: string) => d.split('-').reverse().join('/');
-const norm = (raw: Partial<Book> | null): Book => ({
-  year: raw?.year || schoolYear(),
-  goals: raw?.goals ?? '',
-  months: raw?.months && typeof raw.months === 'object' ? raw.months : {},
-  weeks: raw?.weeks && typeof raw.weeks === 'object' ? raw.weeks : {},
-  // sổ cũ chưa có mốc → gieo mốc gợi ý (dự kiến) của năm học
-  events: Array.isArray(raw?.events) ? raw.events.filter((e) => e && typeof e.date === 'string' && typeof e.title === 'string') : presetEvents(startYear(raw?.year || schoolYear())),
-  watch: Array.isArray(raw?.watch) ? raw.watch.map((w: Partial<Watch>) => ({ id: w.id || uid(), studentId: w.studentId ?? '', issue: w.issue ?? '', steps: w.steps ?? '', done: !!w.done, notes: Array.isArray(w.notes) ? w.notes : [] })) : [],
-});
+const EMPTY = normBook(null);
 
-/** extra: phần máy chủ dựng sẵn (Bạn điểm cao nhất, Tiến độ theo bài) — đặt sau Kế hoạch / Sắp tới. */
+/** extra: phần máy chủ dựng sẵn (Bạn điểm cao nhất, Tiến độ theo bài) — mục "Tổng kết – Báo cáo". */
 export default function HomeroomBook({ classId, className, grade, students, extra }: { classId: string; className: string; grade: number; students: { id: string; name: string }[]; extra?: ReactNode }) {
-  const { data: b, update, loaded, missing, save } = useClassTool<Book>(classId, 'chu-nhiem', norm(null), norm);
+  const { data: b, update, loaded, missing, save } = useClassTool<Book>(classId, 'chu-nhiem', EMPTY, normBook);
   const [month, setMonth] = useState(() => String(new Date().getMonth() + 1));
   const [pick, setPick] = useState('');
   const [draft, setDraft] = useState<Record<string, string>>({});
@@ -62,6 +39,17 @@ export default function HomeroomBook({ classId, className, grade, students, extr
   const y0 = startYear(b.year);
   const thisMonth = String(new Date().getMonth() + 1);
 
+  /** Đánh dấu xong / chưa một nhiệm vụ (tìm ở mọi tháng nếu không biết tháng). */
+  const toggle = (id: string, mk?: string) => update((x) => {
+    const key = mk ?? MONTHS.find((k) => x.tasks[k]?.some((t) => t.id === id));
+    if (!key) return x;
+    return { ...x, tasks: { ...x.tasks, [key]: (x.tasks[key] ?? []).map((t) => (t.id === id ? { ...t, done: !t.done } : t)) } };
+  });
+  // chỉ điền tháng hiện tại và các tháng sau (tháng đã qua mà điền sẽ thành "quá hạn" giả); hè thì điền cả năm
+  const fillHints = () => update((x) => {
+    const cur = MONTHS.indexOf(thisMonth);
+    return { ...x, tasks: Object.fromEntries(MONTHS.map((k, i) => [k, x.tasks[k]?.length || (cur >= 0 && i < cur) ? (x.tasks[k] ?? []) : hintTasks(k, startYear(x.year))])) };
+  });
   const addWatch = () => {
     if (!pick) return;
     update((x) => ({ ...x, watch: [{ id: uid(), studentId: pick, issue: '', steps: '', notes: [], done: false }, ...x.watch] }));
@@ -77,11 +65,13 @@ export default function HomeroomBook({ classId, className, grade, students, extr
 
   return (
     <div className="ct hop scn">
-      <div className="ct-head">
+      <div className="scn-top">
+        <span className="scn-top-ic" aria-hidden="true"><BookOpen /></span>
         <div>
-          <p className="ct-sub">Lớp {className} · {students.length} em</p>
-          <h1>Sổ chủ nhiệm</h1>
+          <h1>Sổ chủ nhiệm – Lớp {className}</h1>
+          <p className="ct-sub">Quản lý công tác chủ nhiệm, kế hoạch, theo dõi học sinh và đánh giá kết quả.</p>
         </div>
+        <label className="scn-year">Năm học<input value={b.year} maxLength={20} onChange={(e) => update((x) => ({ ...x, year: e.target.value }))} /></label>
         <button type="button" className="btn btn-outline btn-sm" onClick={print} disabled={!loaded}><Printer aria-hidden="true" /> In / lưu PDF</button>
         <span className={`ct-save is-${save}`} aria-live="polite">{saveLabel(save)}</span>
       </div>
@@ -89,38 +79,47 @@ export default function HomeroomBook({ classId, className, grade, students, extr
 
       {!loaded ? <p className="dash-muted">Đang tải…</p> : (
         <>
-          <section className="dash-card scn-sec">
-            <div className="scn-row">
-              <h2>Mục tiêu năm học</h2>
-              <label className="scn-year">Năm học<input value={b.year} maxLength={20} onChange={(e) => update((x) => ({ ...x, year: e.target.value }))} /></label>
-            </div>
+          <HomeroomDash b={b} className={className} students={students} onToggle={(mk, id) => toggle(id, mk)} onFill={fillHints} />
+
+          <h2 className="scn-part">Chi tiết sổ</h2>
+          <section id="muc-tieu" className="dash-card scn-sec">
+            <h2 className="scn-h">Mục tiêu năm học</h2>
             <textarea rows={4} value={b.goals} maxLength={4000} aria-label="Mục tiêu năm học"
               placeholder={'Vd: 100% em đọc thông viết thạo cuối năm\nLớp đạt danh hiệu Lớp tiên tiến\nKhông em nào bỏ học'}
               onChange={(e) => update((x) => ({ ...x, goals: e.target.value }))} />
+            <p className="scn-hint">3 dòng đầu hiện trên banner đầu sổ.</p>
           </section>
 
-          <section className="dash-card scn-sec">
+          <section id="ke-hoach" className="dash-card scn-sec">
             <div className="scn-row">
               <h2>Kế hoạch từng tháng</h2>
-              <button type="button" className="mini-btn" onClick={() => update((x) => ({ ...x, months: Object.fromEntries(MONTHS.map((k) => [k, x.months[k]?.trim() ? x.months[k] : HINT[k]])) }))}>Điền gợi ý cho tháng còn trống</button>
+              <button type="button" className="mini-btn" onClick={fillHints}>Điền gợi ý cho tháng còn trống</button>
             </div>
             <div className="scn-months" role="tablist" aria-label="Chọn tháng">
-              {MONTHS.map((k) => (
-                <button key={k} type="button" role="tab" aria-selected={k === m} className={`${k === m ? 'is-on' : ''} ${b.months[k]?.trim() ? 'has' : ''} ${k === thisMonth ? 'is-cur' : ''}`} onClick={() => setMonth(k)} title={k === thisMonth ? 'Tháng này' : undefined}>T{k}</button>
-              ))}
+              {MONTHS.map((k) => {
+                const l = b.tasks[k] ?? [];
+                return (
+                  <button key={k} type="button" role="tab" aria-selected={k === m} title={k === thisMonth ? 'Tháng này' : undefined}
+                    className={`${k === m ? 'is-on' : ''} ${l.length ? 'has' : ''} ${k === thisMonth ? 'is-cur' : ''}`} onClick={() => setMonth(k)}>
+                    T{k}{l.length > 0 && <small>{l.filter((t) => t.done).length}/{l.length}</small>}
+                  </button>
+                );
+              })}
             </div>
-            <textarea rows={6} value={b.months[m] ?? ''} maxLength={4000} aria-label={`Kế hoạch tháng ${m}`} placeholder={HINT[m]}
+            <TaskEditor key={m} m={Number(m)} y={yearOfMonth(Number(m), y0)} tasks={b.tasks[m] ?? []}
+              onChange={(next) => update((x) => ({ ...x, tasks: { ...x.tasks, [m]: next } }))} />
+            <textarea rows={3} value={b.months[m] ?? ''} maxLength={4000} aria-label={`Ghi chú tháng ${m}`} placeholder={`Ghi chú tháng ${m}…`}
               onChange={(e) => update((x) => ({ ...x, months: { ...x.months, [m]: e.target.value } }))} />
             <h3 className="scn-h3">Theo tuần{m === thisMonth ? ' — tháng này' : ` — tháng ${m}`}</h3>
-            <WeekPlans m={Number(m)} y0={y0} weeks={b.weeks} events={b.events}
-              onChange={(key, text) => update((x) => ({ ...x, weeks: { ...x.weeks, [key]: text } }))} />
+            <WeekPlans m={Number(m)} y0={y0} weeks={b.weeks} events={b.events} tasks={b.tasks[m] ?? []}
+              onChange={(key, text) => update((x) => ({ ...x, weeks: { ...x.weeks, [key]: text } }))} onToggle={(id) => toggle(id, m)} />
           </section>
 
           <UpcomingEvents classId={classId} grade={grade} y0={y0} events={b.events} onChange={(events) => update((x) => ({ ...x, events }))} />
 
           {extra && <div id="tien-do" className="scn-extra no-print">{extra}</div>}
 
-          <section className="dash-card scn-sec">
+          <section id="quan-tam" className="dash-card scn-sec">
             <div className="scn-row">
               <h2><UserRoundSearch aria-hidden="true" /> Em cần quan tâm ({open.length})</h2>
               <button type="button" className="mini-btn" onClick={() => setShowDone((v) => !v)}>{showDone ? 'Xem em đang theo dõi' : `Đã ổn (${b.watch.length - open.length})`}</button>
@@ -168,7 +167,9 @@ export default function HomeroomBook({ classId, className, grade, students, extr
           <p><b>II. Kế hoạch từng tháng</b></p>
           {MONTHS.map((k) => (
             <div key={k} className="scn-pw">
-              <p className="hop-pre"><b>Tháng {k}:</b> {b.months[k]?.trim() || '……………………'}</p>
+              <p><b>Tháng {k}:</b>{!(b.tasks[k] ?? []).length && !b.months[k]?.trim() ? ' ……………………' : ''}</p>
+              {(b.tasks[k] ?? []).map((t) => <p key={t.id}>{t.done ? '☑' : '☐'} {t.date ? `${fmtDm(t.date)}: ` : ''}{t.text}</p>)}
+              {b.months[k]?.trim() && <p className="hop-pre">Ghi chú: {b.months[k]}</p>}
               {weeksOfMonth(Number(k), yearOfMonth(Number(k), y0)).filter((w) => b.weeks[w.key]?.trim()).map((w) => (
                 <p key={w.key} className="hop-pre">– Tuần {w.n} ({w.from.getDate()}/{w.from.getMonth() + 1}–{w.to.getDate()}/{w.to.getMonth() + 1}): {b.weeks[w.key]}</p>
               ))}
@@ -186,6 +187,7 @@ export default function HomeroomBook({ classId, className, grade, students, extr
               {w.notes.map((n) => <p key={n.id}>• {fmt(n.date)}: {n.text}</p>)}
             </div>
           )) : <p>Không có.</p>}
+          <p className="hop-c">Tổng số nhiệm vụ cả năm: {allTasks(b).length} · đã hoàn thành {allTasks(b).filter((t) => t.done).length}</p>
         </article>, document.body,
       )}
     </div>
