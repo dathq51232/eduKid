@@ -122,24 +122,272 @@ export const LABEL_STYLES: { id: LabelStyle; label: string; color: string }[] = 
   { id: 'den', label: 'Đen trắng (tiết kiệm mực)', color: '#000000' },
 ];
 
+export type LabelThemeId =
+  | 'milo-mon'
+  | 'hoc-tap-xanh'
+  | 'nang-huong-duong'
+  | 'hoa-anh-dao'
+  | 'khu-rung-xanh'
+  | 'vu-tru'
+  | 'dai-duong'
+  | 'khoa-hoc'
+  | 'milo-sang-tao'
+  | 'cau-vong'
+  | 'so-lo-xo'
+  | 'ruy-bang-xanh-vang'
+  | 'song-xanh-cam'
+  | 'den';
+
+export const LABEL_THEMES: { id: LabelThemeId; label: string; hint: string; color: string }[] = [
+  { id: 'milo-mon', label: 'Milo theo môn', hint: 'Tự đổi Milo & màu theo môn', color: '#e8590c' },
+  { id: 'hoc-tap-xanh', label: 'Học tập Xanh', hint: 'Bút chì, thước ê-ke, mũ cử nhân', color: '#2563eb' },
+  { id: 'nang-huong-duong', label: 'Nắng & Hướng dương', hint: 'Ông mặt trời & hoa hướng dương', color: '#eab308' },
+  { id: 'hoa-anh-dao', label: 'Hoa anh đào', hint: 'Viền sóng hồng & hoa anh đào', color: '#ec4899' },
+  { id: 'khu-rung-xanh', label: 'Khu rừng xanh', hint: 'Tán cây xanh & Milo đọc sách', color: '#16a34a' },
+  { id: 'vu-tru', label: 'Vũ trụ & Tên lửa', hint: 'Hành tinh, sao & tên lửa', color: '#3730a3' },
+  { id: 'dai-duong', label: 'Đại dương xanh', hint: 'Sóng biển, cá voi & bọt nước', color: '#0284c7' },
+  { id: 'khoa-hoc', label: 'Khoa học', hint: 'Nguyên tử & bình thí nghiệm', color: '#0ea5e9' },
+  { id: 'milo-sang-tao', label: 'Milo Sáng tạo', hint: 'Bóng đèn ý tưởng & chồng sách', color: '#f59e0b' },
+  { id: 'cau-vong', label: 'Cầu vồng & Mây', hint: 'Cầu vồng pastel & mây bông', color: '#38bdf8' },
+  { id: 'so-lo-xo', label: 'Sổ lò xo & Ba lô', hint: 'Gáy lò xo, kẹp giấy & hộp bút', color: '#3b82f6' },
+  { id: 'ruy-bang-xanh-vang', label: 'Ruy băng Xanh Vàng', hint: 'Trang trọng, viền xanh navy – vàng kim', color: '#1e3a8a' },
+  { id: 'song-xanh-cam', label: 'Sóng Xanh Cam', hint: 'Hiện đại, chấm bi & dải sóng', color: '#1d4ed8' },
+  { id: 'den', label: 'Đen trắng', hint: 'Tiết kiệm mực máy laser', color: '#111827' },
+];
+
+type LabelPalette = {
+  border: string;
+  bg: string;
+  headBg: string;
+  headInk: string;
+  ink: string;
+  line: string;
+  img: string;
+  svgBg?: string;
+  grid?: string;
+  badgeBg: string;
+  badgeInk: string;
+};
+
+const foldSubject = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase();
+
+function svgDataUrl(body: string) {
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 196" preserveAspectRatio="none">${body}</svg>`)}`;
+}
+
+function themePalette(theme: LabelThemeId, subject: string, idx: number): LabelPalette {
+  if (theme === 'den') {
+    return {
+      border: '#111827', bg: '#ffffff', headBg: '#111827', headInk: '#ffffff',
+      ink: '#111827', line: '#555555', img: '/brand/logo-mark-print.png',
+      badgeBg: '#f3f4f6', badgeInk: '#111827',
+    };
+  }
+  if (theme === 'milo-mon') {
+    const f = foldSubject(subject);
+    if (/toan|hinh|tinh/.test(f)) {
+      return {
+        border: '#2457c5', bg: '#f4f8ff', headBg: '#2457c5', headInk: '#ffffff',
+        ink: '#1e3a8a', line: '#93c5fd', img: '/brand/milo-professor-sm.webp',
+        grid: 'rgba(36,87,197,.07)', badgeBg: '#dbeafe', badgeInk: '#1e40af',
+      };
+    }
+    if (/viet|van|doc|chinh ta|tap viet/.test(f)) {
+      return {
+        border: '#e8590c', bg: '#fff7f2', headBg: '#e8590c', headInk: '#ffffff',
+        ink: '#9a3412', line: '#fdba74', img: '/brand/milo-artist-sm.webp',
+        grid: 'rgba(232,89,12,.06)', badgeBg: '#ffedd5', badgeInk: '#9a3412',
+      };
+    }
+    if (/anh|english/.test(f)) {
+      return {
+        border: '#16a34a', bg: '#f2fbf5', headBg: '#16a34a', headInk: '#ffffff',
+        ink: '#14532d', line: '#86efac', img: '/brand/milo-astronaut-sm.webp',
+        grid: 'rgba(22,163,74,.06)', badgeBg: '#dcfce7', badgeInk: '#166534',
+      };
+    }
+    return {
+      border: '#7c3aed', bg: '#f7f4ff', headBg: '#7c3aed', headInk: '#ffffff',
+      ink: '#4c1d95', line: '#c4b5fd', img: '/brand/milo-sm.webp',
+      grid: 'rgba(124,58,237,.06)', badgeBg: '#ede9fe', badgeInk: '#5b21b6',
+    };
+  }
+  if (theme === 'hoc-tap-xanh') {
+    return {
+      border: '#2563eb', bg: '#ffffff', headBg: 'linear-gradient(90deg,#2563eb,#3b82f6)', headInk: '#ffffff',
+      ink: '#1e40af', line: '#93c5fd', img: '/brand/milo-professor-sm.webp',
+      badgeBg: '#fef3c7', badgeInk: '#92400e',
+      svgBg: svgDataUrl(`<path d="M0 0 H340 V28 Q260 44 170 22 Q80 6 0 34Z" fill="#dbeafe"/>
+        <path d="M0 196 V164 Q90 150 180 174 Q260 190 340 162 V196Z" fill="#bfdbfe"/>
+        <rect x="10" y="10" width="320" height="176" rx="14" fill="none" stroke="#60a5fa" stroke-width="1.5" stroke-dasharray="6 4"/>
+        <polygon points="28,176 58,176 28,146" fill="none" stroke="#f59e0b" stroke-width="3"/>`),
+    };
+  }
+  if (theme === 'nang-huong-duong') {
+    return {
+      border: '#eab308', bg: '#fffef7', headBg: 'linear-gradient(90deg,#f59e0b,#eab308)', headInk: '#ffffff',
+      ink: '#854d0e', line: '#fde047', img: idx % 2 === 0 ? '/stickers/sun.webp' : '/stickers/sunflower.webp',
+      badgeBg: '#fef08a', badgeInk: '#713f12',
+      svgBg: svgDataUrl(`<path d="M0 0 H340 V28 Q240 10 140 28 Q60 42 0 24Z" fill="#fef08a"/>
+        <path d="M0 196 V164 Q100 146 210 168 Q280 182 340 156 V196Z" fill="#bbf7d0"/>`),
+    };
+  }
+  if (theme === 'hoa-anh-dao') {
+    return {
+      border: '#ec4899', bg: '#fff9fc', headBg: 'linear-gradient(90deg,#ec4899,#f472b6)', headInk: '#ffffff',
+      ink: '#9d174d', line: '#f9a8d4', img: idx % 2 === 0 ? '/stickers/butterfly.webp' : '/stickers/rainbow.webp',
+      badgeBg: '#fce7f3', badgeInk: '#9d174d',
+      svgBg: svgDataUrl(`<path d="M0 0 H150 Q110 26 50 30 Q20 34 0 56Z" fill="#fbcfe8"/>
+        <path d="M340 196 H190 Q240 172 290 166 Q320 162 340 140Z" fill="#fbcfe8"/>
+        <circle cx="32" cy="24" r="6" fill="#f472b6"/><circle cx="48" cy="18" r="5" fill="#f9a8d4"/>`),
+    };
+  }
+  if (theme === 'khu-rung-xanh') {
+    return {
+      border: '#16a34a', bg: '#f7fdf7', headBg: 'linear-gradient(90deg,#16a34a,#22c55e)', headInk: '#ffffff',
+      ink: '#14532d', line: '#86efac', img: idx % 2 === 0 ? '/stickers/tree.webp' : '/brand/milo-sm.webp',
+      badgeBg: '#dcfce7', badgeInk: '#166534',
+      svgBg: svgDataUrl(`<path d="M0 0 H340 V22 Q250 38 170 20 Q80 6 0 28Z" fill="#bbf7d0"/>
+        <path d="M0 196 V170 Q110 154 220 174 Q290 186 340 166 V196Z" fill="#86efac"/>
+        <rect x="10" y="10" width="320" height="176" rx="14" fill="none" stroke="#4ade80" stroke-width="1.5" stroke-dasharray="5 4"/>`),
+    };
+  }
+  if (theme === 'vu-tru') {
+    return {
+      border: '#3730a3', bg: '#f5f6ff', headBg: 'linear-gradient(90deg,#312e81,#4f46e5)', headInk: '#ffffff',
+      ink: '#1e1b4b', line: '#a5b4fc', img: idx % 2 === 0 ? '/stickers/rocket.webp' : '/stickers/planet.webp',
+      badgeBg: '#e0e7ff', badgeInk: '#312e81',
+      svgBg: svgDataUrl(`<path d="M0 0 H340 V24 Q240 12 130 28 Q50 38 0 20Z" fill="#c7d2fe"/>
+        <path d="M0 196 V168 Q90 184 200 164 Q280 152 340 174 V196Z" fill="#c7d2fe"/>
+        <circle cx="30" cy="36" r="3" fill="#eab308"/><circle cx="310" cy="32" r="3.5" fill="#eab308"/>`),
+    };
+  }
+  if (theme === 'dai-duong') {
+    return {
+      border: '#0284c7', bg: '#f4fbff', headBg: 'linear-gradient(90deg,#0284c7,#38bdf8)', headInk: '#ffffff',
+      ink: '#0c4a6e', line: '#7dd3fc', img: idx % 2 === 0 ? '/stickers/whale.webp' : '/stickers/goldfish.webp',
+      badgeBg: '#e0f2fe', badgeInk: '#0369a1',
+      svgBg: svgDataUrl(`<path d="M0 196 V162 Q60 148 120 164 T240 164 T340 158 V196Z" fill="#bae6fd"/>
+        <circle cx="36" cy="40" r="6" fill="none" stroke="#38bdf8" stroke-width="1.5"/><circle cx="48" cy="28" r="4" fill="none" stroke="#38bdf8" stroke-width="1.5"/>`),
+    };
+  }
+  if (theme === 'khoa-hoc') {
+    return {
+      border: '#0ea5e9', bg: '#f8fcff', headBg: 'linear-gradient(90deg,#0369a1,#0ea5e9)', headInk: '#ffffff',
+      ink: '#0c4a6e', line: '#7dd3fc', img: '/brand/milo-professor-sm.webp',
+      grid: 'rgba(14,165,233,.06)', badgeBg: '#e0f2fe', badgeInk: '#075985',
+      svgBg: svgDataUrl(`<path d="M0 196 V172 Q120 154 230 176 Q290 186 340 168 V196Z" fill="#bae6fd"/>`),
+    };
+  }
+  if (theme === 'milo-sang-tao') {
+    return {
+      border: '#f59e0b', bg: '#fffdf5', headBg: 'linear-gradient(90deg,#d97706,#f59e0b)', headInk: '#ffffff',
+      ink: '#78350f', line: '#fcd34d', img: '/brand/milo-artist-sm.webp',
+      badgeBg: '#fef3c7', badgeInk: '#92400e',
+      svgBg: svgDataUrl(`<path d="M0 196 V168 Q100 184 210 166 Q290 154 340 172 V196Z" fill="#fde68a"/>`),
+    };
+  }
+  if (theme === 'cau-vong') {
+    return {
+      border: '#38bdf8', bg: '#f7fcff', headBg: 'linear-gradient(90deg,#0ea5e9,#ec4899)', headInk: '#ffffff',
+      ink: '#0369a1', line: '#bae6fd', img: idx % 2 === 0 ? '/stickers/rainbow.webp' : '/stickers/cloud.webp',
+      badgeBg: '#e0f2fe', badgeInk: '#0369a1',
+      svgBg: svgDataUrl(`<path d="M0 196 V164 Q55 144 110 164 Q170 142 230 166 Q290 146 340 164 V196Z" fill="#e0f2fe"/>`),
+    };
+  }
+  if (theme === 'so-lo-xo') {
+    return {
+      border: '#3b82f6', bg: '#ffffff', headBg: 'linear-gradient(90deg,#2563eb,#60a5fa)', headInk: '#ffffff',
+      ink: '#1e3a8a', line: '#93c5fd', img: idx % 2 === 0 ? '/stickers/apple.webp' : '/brand/milo-sm.webp',
+      grid: 'rgba(59,130,246,.07)', badgeBg: '#dbeafe', badgeInk: '#1e40af',
+      svgBg: svgDataUrl(`<g fill="#93c5fd">${Array.from({ length: 14 }, (_, k) => `<circle cx="${22 + k * 23}" cy="8" r="3.5"/>`).join('')}</g>`),
+    };
+  }
+  if (theme === 'ruy-bang-xanh-vang') {
+    return {
+      border: '#1e3a8a', bg: '#ffffff', headBg: 'linear-gradient(90deg,#1e3a8a,#2563eb)', headInk: '#fef3c7',
+      ink: '#1e3a8a', line: '#cbd5e1', img: '/brand/logo-mark-print.png',
+      badgeBg: '#fef3c7', badgeInk: '#92400e',
+      svgBg: svgDataUrl(`<polygon points="0,0 82,0 0,56" fill="#1e3a8a"/>
+        <polygon points="0,56 82,0 92,0 0,63" fill="#eab308"/>
+        <polygon points="340,196 248,196 340,144" fill="#1e3a8a"/>
+        <polygon points="340,144 248,196 238,196 340,137" fill="#eab308"/>
+        <rect x="8" y="8" width="324" height="180" rx="10" fill="none" stroke="#93c5fd" stroke-width="1"/>`),
+    };
+  }
+  // song-xanh-cam
+  return {
+    border: '#1d4ed8', bg: '#ffffff', headBg: 'linear-gradient(90deg,#1d4ed8,#f59e0b)', headInk: '#ffffff',
+    ink: '#1e3a8a', line: '#93c5fd', img: '/brand/milo-astronaut-sm.webp',
+    badgeBg: '#fef3c7', badgeInk: '#92400e',
+    svgBg: svgDataUrl(`<path d="M0 196 V136 Q90 176 220 196Z" fill="#1d4ed8"/>
+      <path d="M0 156 Q80 182 175 196 H150 Q70 184 0 166Z" fill="#f59e0b"/>
+      <path d="M340 0 V58 Q265 20 155 0Z" fill="#f59e0b" opacity=".88"/>`),
+  };
+}
+
 /** Mỗi trang A4 dọc 10 nhãn (2 cột × 5 hàng, 90 × 52 mm) — in lên giấy decal A4 rồi cắt */
-export function labelsHtml(o: { students: Pupil[]; subjects: string[]; copies: number; style: LabelStyle; ctx: Ctx }): Printable {
-  const color = LABEL_STYLES.find((s) => s.id === o.style)?.color ?? '#2457c5';
+export function labelsHtml(o: {
+  students: Pupil[];
+  subjects: string[];
+  copies: number;
+  theme?: LabelThemeId;
+  style?: LabelStyle;
+  schoolYearText?: string;
+  showBrand?: boolean;
+  ctx: Ctx;
+}): Printable {
+  const theme: LabelThemeId = o.theme ?? (o.style === 'den' ? 'den' : o.style === 'hong' ? 'hoa-anh-dao' : o.style === 'vang' ? 'nang-huong-duong' : 'hoc-tap-xanh');
+  const showBrand = o.showBrand !== false;
+  const yearText = (o.schoolYearText ?? '').trim();
   const items: { name: string; subject: string }[] = [];
   for (const p of o.students) {
     if (o.subjects.length) for (const s of o.subjects) items.push({ name: p.name, subject: s });
     else for (let i = 0; i < Math.max(1, o.copies); i++) items.push({ name: p.name, subject: '' });
   }
-  const line = (k: string, v: string) => `<div style="display:flex;gap:2mm;align-items:baseline;margin-top:2.2mm"><span style="flex:none;color:${color};font-weight:bold">${k}</span><span style="flex:1;border-bottom:1px dotted #777;min-height:5mm;font-weight:bold">${esc(v)}</span></div>`;
-  const label = (it: { name: string; subject: string }) => `<div style="box-sizing:border-box;height:52mm;padding:4mm 5mm;border:2px solid ${color};border-radius:5mm;break-inside:avoid;page-break-inside:avoid;font-family:'Times New Roman',serif;font-size:13pt;-webkit-print-color-adjust:exact;print-color-adjust:exact">
-<div style="text-align:center;font-weight:bold;font-size:15pt;color:${color};letter-spacing:.5pt">${it.subject ? `VỞ ${esc(it.subject.toUpperCase())}` : 'NHÃN VỞ'}</div>
-${line('Họ và tên:', it.name)}${line('Lớp:', o.ctx.className)}${line('Trường:', o.ctx.unit.replace(/^TRƯỜNG\s+/i, ''))}${it.subject ? '' : line('Vở:', '')}
-</div>`;
+
+  const label = (it: { name: string; subject: string }, idx: number) => {
+    const pal = themePalette(theme, it.subject, idx);
+    const bgLayers = [
+      pal.svgBg ? `url("${pal.svgBg}") center/100% 100% no-repeat` : '',
+      pal.grid ? `linear-gradient(${pal.grid} 1px,transparent 1px),linear-gradient(90deg,${pal.grid} 1px,transparent 1px)` : '',
+    ].filter(Boolean).join(',');
+    const bgStyle = bgLayers ? `background-image:${bgLayers};${pal.grid && !pal.svgBg ? 'background-size:4mm 4mm;' : ''}` : '';
+    const line = (k: string, v: string, bold = false) =>
+      `<div style="display:flex;gap:1.5mm;align-items:baseline;margin-top:1.7mm;line-height:1.15">` +
+      `<span style="flex:none;color:${pal.ink};font-weight:700;font-size:9.5pt">${k}</span>` +
+      `<span style="flex:1;border-bottom:1px dotted ${pal.line};min-height:4.2mm;padding-left:1mm;font-weight:${bold ? 800 : 700};font-size:${bold ? '10.5pt' : '9.5pt'};color:#111827;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(v)}</span>` +
+      `</div>`;
+    const title = it.subject ? `VỞ ${esc(it.subject.toUpperCase())}` : 'NHÃN VỞ';
+    const school = o.ctx.unit.replace(/^TRƯỜNG\s+/i, '').trim();
+    return `<div style="position:relative;box-sizing:border-box;width:90mm;height:52mm;padding:2.5mm 3.5mm;border:1.8pt solid ${pal.border};border-radius:4.5mm;background-color:${pal.bg};${bgStyle}break-inside:avoid;page-break-inside:avoid;font-family:'EduLabelBaloo','Quicksand','Segoe UI',sans-serif;overflow:hidden;-webkit-print-color-adjust:exact;print-color-adjust:exact">` +
+      `<div style="position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:2mm;padding:1.2mm 3mm;border-radius:2.8mm;background:${pal.headBg};color:${pal.headInk}">` +
+      `<span style="font-weight:800;font-size:11.5pt;letter-spacing:.3pt;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${title}</span>` +
+      (showBrand ? `<span style="flex:none;padding:0.4mm 2mm;border-radius:99px;background:${pal.badgeBg};color:${pal.badgeInk};font-size:7pt;font-weight:800;letter-spacing:.2pt">EduChain Kids</span>` : '') +
+      `</div>` +
+      `<div style="position:relative;z-index:1;display:flex;align-items:flex-end;gap:2mm;margin-top:1.5mm;height:36mm">` +
+      `<div style="flex:1;min-width:0;align-self:stretch;display:flex;flex-direction:column;justify-content:center">` +
+      line('Họ tên:', it.name, true) +
+      line('Lớp:', o.ctx.className, true) +
+      line('Trường:', school) +
+      (it.subject
+        ? (yearText ? line('Năm học:', yearText) : '')
+        : line('Vở:', '')) +
+      `</div>` +
+      `<div style="flex:none;width:16.5mm;height:21mm;display:flex;align-items:center;justify-content:center">` +
+      `<img src="${pal.img}" alt="" style="max-width:16.5mm;max-height:20mm;object-fit:contain;display:block" />` +
+      `</div>` +
+      `</div>` +
+      `</div>`;
+  };
+
   const pages: string[] = [];
   for (let i = 0; i < items.length; i += 10) {
-    pages.push(`<div style="display:grid;grid-template-columns:90mm 90mm;grid-auto-rows:52mm;gap:3mm 6mm;justify-content:center">${items.slice(i, i + 10).map(label).join('')}</div>`);
+    pages.push(`<div style="display:grid;grid-template-columns:90mm 90mm;grid-auto-rows:52mm;gap:3mm 6mm;justify-content:center">${items.slice(i, i + 10).map((it, k) => label(it, i + k)).join('')}</div>`);
   }
-  return { html: pages.join(BREAK), landscape: false, css: '@page { size: A4 portrait; margin: 10mm 8mm; }' };
+  const fontCss = `@font-face{font-family:'EduLabelBaloo';src:url('/fonts/praise/baloo-2-vietnamese-700-normal.woff2') format('woff2');font-weight:700;font-style:normal;}` +
+    `@font-face{font-family:'EduLabelBaloo';src:url('/fonts/praise/baloo-2-vietnamese-800-normal.woff2') format('woff2');font-weight:800;font-style:normal;}`;
+  return { html: pages.join(BREAK), landscape: false, css: `${fontCss}\n@page { size: A4 portrait; margin: 10mm 8mm; }` };
 }
 
 // ------------------------------------------------------------------ thẻ tên để bàn

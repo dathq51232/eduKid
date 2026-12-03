@@ -8,7 +8,8 @@ export const LETTER_H = 1000;
 
 export type PraiseTemplateId = 'ong-vang' | 'bau-troi' | 'vuon-hoa' | 'huy-chuong' | 'do-vang' | 'pastel' | 'vien-vang' | 'bong-bay' | 'song-xanh'
   | 'ong-mat' | 'giai-nhat' | 'cu-meo' | 'tot-nghiep' | 'cong-chua' | 'mu-xanh' | 'sac-mau' | 'ban-be' | 'bang-go'
-  | 'vinh-danh' | 'hong-do' | 'ngoc-bich' | 'tim-oai' | 'la-xanh';
+  | 'vinh-danh' | 'hong-do' | 'ngoc-bich' | 'tim-oai' | 'la-xanh'
+  | 'milo-mat-xich' | 'cay-tri-thuc' | 'cu-vang-educhain' | 'vinh-danh-xanh-vang';
 
 /** Chữ trang trí cố định trên ảnh nền (thay cho chữ tiếng nước ngoài trong mẫu gốc); \n để xuống dòng */
 export type PraiseLabel = { text: string; x: number; y: number; size: number; color: string; rot?: number; font?: 'baloo' | 'oswald' | 'script'; stroke?: string };
@@ -37,7 +38,7 @@ export type PraiseTemplate = {
   /** nền trắng mờ dưới khối chữ cho ảnh nền nhiều màu */
   panel?: { x: number; y: number; w: number; h: number; alpha: number };
   labels?: PraiseLabel[];
-  stickers: { id: StickerId; x: number; y: number; w: number; rot?: number }[];
+  stickers: { id?: StickerId; src?: string; x: number; y: number; w: number; rot?: number }[];
   ink: string;
   title: { fill: string; ring: string; size: number };
   name: { fill: string; ring: string };
@@ -630,6 +631,98 @@ export const PRAISE_TEMPLATES: PraiseTemplate[] = [
     art: () => cardArt({ bg: ['#fffef6', '#f4f8e6', '#e2eccb'], deep: ['#2f7d4f', '#17432a'], ink: '#1f4d33', cx: 750, photo: { x: 1236, y: 540 }, laurel: true, ribbon: true, frame: false, petal: '#ffd24a', books: ['#2f7d4f', '#f5b82e', '#c2410c'] }),
     stickers: [],
   },
+  // ------------------------------------------------------------------ bộ mẫu bản sắc EduChain Kids
+  {
+    id: 'milo-mat-xich', style: 'Vui nhộn', label: 'Milo & Mắt xích', grades: [1, 2, 3, 4, 5], tag: 'Lớp 1 – 5', isNew: true,
+    ink: '#1e3a8a', title: { fill: '#2457c5', ring: '#ffffff', size: 142 }, name: { fill: '#e8590c', ring: '#fff3d1' }, wish: '#1e3a8a',
+    top: 108, side: 130, layout: 'fun', accent: '#2457c5', school: true, signX: 880,
+    labels: [{ text: 'EduChain Kids', x: 707, y: 954, size: 22, color: '#2457c5', font: 'baloo' }],
+    art: () => svg(`<defs>
+        <pattern id="ec-grid" width="36" height="36" patternUnits="userSpaceOnUse">
+          <path d="M36 0H0V36" fill="none" stroke="#dbeafe" stroke-width="1.4"/>
+        </pattern>
+      </defs>
+      <rect width="1414" height="1000" fill="#f4f8ff"/>
+      <rect width="1414" height="1000" fill="url(#ec-grid)"/>
+      <line x1="92" y1="0" x2="92" y2="1000" stroke="#fda4af" stroke-width="3" opacity=".7"/>
+      <rect x="28" y="28" width="1358" height="944" rx="34" fill="none" stroke="#2457c5" stroke-width="6"/>
+      <rect x="44" y="44" width="1326" height="912" rx="26" fill="none" stroke="#f59e0b" stroke-width="2.5" stroke-dasharray="14 10"/>
+      <path d="M0 0 H1414 V64 Q1060 92 707 72 Q354 52 0 76Z" fill="#2457c5" opacity=".1"/>
+      <g fill="none" stroke="#2457c5" stroke-width="5" opacity=".32">
+        <rect x="120" y="64" width="44" height="22" rx="11"/><rect x="152" y="64" width="44" height="22" rx="11"/><rect x="184" y="64" width="44" height="22" rx="11"/>
+        <rect x="1186" y="64" width="44" height="22" rx="11"/><rect x="1218" y="64" width="44" height="22" rx="11"/><rect x="1250" y="64" width="44" height="22" rx="11"/>
+      </g>
+      ${star(140, 180, 18, '#f59e0b', 12)}${star(1270, 180, 18, '#f59e0b', -12)}${star(1240, 390, 12, '#60a5fa', 20)}`),
+    stickers: [
+      { src: '/brand/milo.webp', x: 140, y: 745, w: 220, rot: -4 },
+      { id: 'lucky', x: 1210, y: 245, w: 115, rot: 10 },
+      { src: '/brand/logo-mark-print.png', x: 1205, y: 780, w: 120 },
+    ],
+  },
+  {
+    id: 'cay-tri-thuc', style: 'Vui nhộn', label: 'Cây tri thức', grades: [1, 2, 3, 4, 5], tag: 'Lớp 1 – 5', isNew: true,
+    ink: '#14532d', title: { fill: '#15803d', ring: '#fef3c7', size: 142 }, name: { fill: '#c2410c', ring: '#ffedd5' }, wish: '#166534',
+    top: 105, side: 130, layout: 'fun', accent: '#16a34a', school: true, signX: 870,
+    labels: [{ text: 'Mỗi ngày một mắt xích', x: 707, y: 954, size: 22, color: '#15803d', font: 'baloo' }],
+    art: () => svg(`<rect width="1414" height="1000" fill="#f7fcf7"/>
+      <path d="M0 1000 V830 Q350 780 707 840 Q1064 900 1414 820 V1000Z" fill="#dcfce7"/>
+      <path d="M0 0 H310 C250 90 160 140 0 180Z" fill="#bbf7d0"/>
+      <path d="M1414 0 H1104 C1164 90 1254 140 1414 180Z" fill="#fef08a"/>
+      <rect x="30" y="30" width="1354" height="940" rx="34" fill="none" stroke="#16a34a" stroke-width="5"/>
+      <rect x="46" y="46" width="1322" height="908" rx="26" fill="none" stroke="#eab308" stroke-width="2.5"/>
+      ${flower(120, 120, 34, '#fde047', '#f59e0b', 15)}${flower(1294, 120, 34, '#86efac', '#16a34a', -15)}
+      ${star(220, 250, 14, '#f59e0b')}${star(1190, 260, 14, '#22c55e')}`),
+    stickers: [
+      { id: 'tree', x: 145, y: 745, w: 200 },
+      { src: '/brand/milo-artist.webp', x: 1185, y: 730, w: 185, rot: 4 },
+      { id: 'sunflower', x: 1205, y: 210, w: 125, rot: 8 },
+    ],
+  },
+  {
+    id: 'cu-vang-educhain', style: 'Trang trọng', label: 'Vinh danh Cú Vàng', grades: [1, 2, 3, 4, 5], tag: 'Lớp 1 – 5', isNew: true,
+    heading: 'Vinh danh', sub: { text: 'HUY HIỆU CÚ VÀNG · EDUCHAIN KIDS', color: '#fef3c7' },
+    slot: { on: true, empty: 'frame', x: 178, y: 540, size: 250, border: '#d4a72c', bw: 10 },
+    ink: '#1e3a8a', title: { fill: '#b07b16', ring: '', size: 150 }, name: { fill: '#2457c5', ring: '' }, wish: '#1e3a8a',
+    top: 0, side: 0, layout: 'card', accent: '#c9a23a', school: true, signX: 0,
+    card: cardSpec(800, '#1e3a8a', '#2457c5', { gold: true, headingFont: 'ball', subColor: '#fef3c7', ribbon: true, frame: false, signX: 1150 }),
+    art: () => cardArt({ bg: ['#ffffff', '#f4f8ff', '#dbeafe'], deep: ['#2457c5', '#1e3a8a'], ink: '#1e3a8a', cx: 800, photo: { x: 178, y: 540 }, laurel: true, ribbon: true, frame: false, petal: '#fde047', books: ['#2457c5', '#f59e0b', '#16a34a'] }),
+    stickers: [
+      { src: '/brand/milo-professor.webp', x: 1235, y: 140, w: 130 },
+    ],
+  },
+  {
+    id: 'vinh-danh-xanh-vang', style: 'Trang trọng', label: 'Vinh danh Xanh Vàng', grades: [1, 2, 3, 4, 5], tag: 'Lớp 1 – 5', isNew: true,
+    heading: 'VINH DANH', sub: { text: 'HỌC SINH TIÊU BIỂU THÁNG', color: '#1e293b' },
+    slot: { on: true, empty: 'frame', x: 1200, y: 540, size: 245, border: '#d4a72c', bw: 10 },
+    ink: '#0f2a6e', title: { fill: '#0f2a6e', ring: '', size: 120 }, name: { fill: '#0f2a6e', ring: '' }, wish: '#1e293b',
+    top: 0, side: 0, layout: 'card', accent: '#d4a72c', school: true, signX: 0,
+    card: cardSpec(685, '#0f2a6e', '#0f2a6e', { gold: false, headingFont: 'serif', subColor: '#1e293b', ribbon: true, frame: false, signX: 980 }),
+    art: () => svg(`<defs>
+        ${GOLD_DEFS}
+        <linearGradient id="vd-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#f8fafc"/><stop offset="1" stop-color="#e2e8f0"/></linearGradient>
+        <linearGradient id="vd-nv" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1e40af"/><stop offset="1" stop-color="#0f235c"/></linearGradient>
+        <linearGradient id="vd-gl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f3d678"/><stop offset=".5" stop-color="#fff2b0"/><stop offset="1" stop-color="#c99a28"/></linearGradient>
+      </defs>
+      <rect width="1414" height="1000" fill="url(#vd-bg)"/>
+      <path d="M0 0 H340 Q210 56 0 118Z" fill="url(#vd-nv)"/>
+      <path d="M0 118 Q210 56 340 0 H376 Q220 74 0 140Z" fill="url(#vd-gl)"/>
+      <path d="M1200 0 H1380 V230 L1290 192 L1200 230Z" fill="url(#vd-nv)" stroke="url(#vd-gl)" stroke-width="5"/>
+      <circle cx="1290" cy="112" r="56" fill="url(#gold)" stroke="#9a7214" stroke-width="4"/>
+      ${star(1290, 112, 30, '#fef08a')}
+      ${crown(685, 118, 0.82)}
+      <path d="M390 318 Q685 304 980 318 V402 Q685 388 390 402Z" fill="url(#vd-gl)" stroke="#b07b16" stroke-width="3"/>
+      ${star(364, 360, 14, '#0f2a6e')}${star(1006, 360, 14, '#0f2a6e')}
+      ${ruleHeart(685, 486, 120, '#0f2a6e')}
+      ${flourish(685, 632, '#c9a23a')}
+      ${wreath(1200, 540, 165)}
+      ${bow(1200, 706, '#1e40af')}
+      ${books(28, 760, ['#1d4ed8', '#f59e0b', '#0f766e'])}
+      <path d="M0 1000 V920 Q480 960 920 920 Q1200 895 1414 810 V1000Z" fill="url(#vd-nv)"/>
+      <path d="M0 920 Q480 960 920 920 Q1200 895 1414 810 V838 Q1200 925 920 948 Q480 988 0 948Z" fill="url(#vd-gl)"/>`),
+    stickers: [
+      { src: '/brand/milo.webp', x: 54, y: 455, w: 235 },
+    ],
+  },
   // ------------------------------------------------------------------ mẫu tranh vẽ (ảnh nền)
   ...[
     pic('ong-mat', 'Ong mật', [1, 2], { area: [480, 1050], top: 150, bottom: 680, footY: 718, signX: 575, signW: 280, ink: '#6b3d12', title: ['#6b3d12', '#fde68a', 100], name: ['#d9480f', '#fff3c4'],
@@ -663,6 +756,8 @@ export const PRAISE_REASONS = [
   'Đã có nhiều cố gắng và tiến bộ trong học tập {ky}',
   'Là tấm gương chăm ngoan, học tốt {ky}',
   'Đã tích cực tham gia các hoạt động của lớp {ky}',
+  'Đã hoàn thành xuất sắc chặng Mùa Mắt Xích {ky}',
+  'Đã chăm chỉ rèn luyện và tiến bộ rõ rệt từng kỹ năng {ky}',
 ] as const;
 
 export const fillReason = (text: string, ky: string) => text.replace('{ky}', ky.trim()).replace(/\s+/g, ' ').trim();

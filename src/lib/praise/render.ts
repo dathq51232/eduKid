@@ -98,7 +98,7 @@ const loadBest = (src: string, hd: boolean) => {
 
 /** Tải sẵn hình nền + sticker của một mẫu, và ảnh trong thiết kế tuỳ chỉnh (nếu có). hd = true khi xuất file / in */
 export async function loadTemplateAssets(t: PraiseTemplate, design?: PraiseDesign | null, hd = false): Promise<LetterAssets> {
-  const [art, ...stickers] = await Promise.all([t.bg ? loadBest(t.bg, hd) : loadImage(artSrc(t)), ...t.stickers.map((s) => loadBest(`/stickers/${s.id}.webp`, hd))]);
+  const [art, ...stickers] = await Promise.all([t.bg ? loadBest(t.bg, hd) : loadImage(artSrc(t)), ...t.stickers.map((s) => loadBest(s.src ?? `/stickers/${s.id}.webp`, hd))]);
   return { art, stickers, items: await loadItemImages(design, hd) };
 }
 export async function loadItemImages(design?: PraiseDesign | null, hd = false) {
