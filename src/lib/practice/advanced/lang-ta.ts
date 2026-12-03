@@ -3,7 +3,7 @@
 // Tiếng Anh 1–5 trong src/lib/content/ta*-vocab.ts); câu để sắp xếp lấy từ khung mẫu câu của từng unit.
 
 import type { Level } from '../../content/types';
-import { gs1Learned } from '../../content/ta1-hk1';
+import { gs1Learned } from '../../content/ta1-vocab';
 import { GS2_UNITS, gs2Learned } from '../../content/ta2-vocab';
 import { GS3_UNITS, gs3Learned } from '../../content/ta3-vocab';
 import { GS4_UNITS, gs4Learned } from '../../content/ta4-vocab';

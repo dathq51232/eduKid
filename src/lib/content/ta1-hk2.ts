@@ -2,7 +2,7 @@
 // Câu hỏi do nhóm soạn mới theo từ vựng và mẫu câu của từng unit; không chép bài tập trong sách.
 // QUY TẮC: từ tiếng Anh chỉ dùng từ của các unit ĐÃ HỌC (kiểm tra tự động bằng gs1Learned).
 
-import { GS1_VOCAB } from './ta1-hk1';
+import { GS1_VOCAB } from './ta1-vocab';
 import { fb, mc, mt, ord, sc, tf, type ContentLesson } from './types';
 
 const BOOK = 'Global Success';

@@ -13,6 +13,7 @@
     "check:content": "tsx scripts/check-content.ts",
     "check:knowledge": "tsx scripts/check-knowledge.ts",
     "check:noi-dung": "node scripts/check-noi-dung.mjs",
+    "check:bundle": "node scripts/check-bundle.mjs",
     "check:deck-layout": "tsx scripts/check-deck-layout.ts",
     "check:deck-all": "tsx scripts/check-deck-all.ts",
     "gen:sql": "tsx scripts/gen-curriculum-sql.ts > supabase/seed/curriculum_grade1.sql && tsx scripts/gen-content-sql.ts > supabase/seed/content_grade1_hk1.sql",

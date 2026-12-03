@@ -1,7 +1,7 @@
 // Quy tắc "không vượt trước": một câu có nằm trong phạm vi kiến thức của bài không.
 // Dùng chung cho: kiểm tra nội dung (scripts/check-content.ts) và bộ chọn câu khi "Đổi bộ câu hỏi" (src/lib/sets.ts).
 
-import { gs1Learned } from './ta1-hk1';
+import { gs1Learned } from './ta1-vocab';
 import { gs2Learned } from './ta2-vocab';
 import { gs3Learned, VI_TOKENS3 } from './ta3-vocab';
 import { gs4Learned, VI_TOKENS4 } from './ta4-vocab';

@@ -6,7 +6,7 @@
 import { useEffect, useState } from 'react';
 import MiloMascot from '@/components/mascot/MiloMascot';
 import { SUBJECT_MASCOT } from '@/lib/mascots';
-import { createClient } from '@/lib/supabase/client';
+import { hasSessionCookie } from '@/lib/supabase/session-hint';
 import { rankFor } from '@/lib/levels';
 import { readTotalPoints } from '@/lib/progress';
 import '@/styles/qz.css';
@@ -144,16 +144,16 @@ export function StudentPill() {
   const [lv, setLv] = useState<{ n: number; name: string } | null>(null);
   useEffect(() => {
     try { const r = rankFor(readTotalPoints()); setLv({ n: r.index + 1, name: r.name }); } catch { /* bỏ qua */ }
-    if (!process.env.NEXT_PUBLIC_SUPABASE_URL) return;
+    // Chưa đăng nhập thì thôi; có phiên mới tải thư viện Supabase (~65 KB) — không gói sẵn vào trang Làm bài
+    if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !hasSessionCookie()) return;
     let live = true;
-    const sb = createClient();
-    void sb.auth.getSession().then(async ({ data }) => {
+    void import('@/lib/supabase/client').then(({ createClient }) => createClient()).then((sb) => sb.auth.getSession().then(async ({ data }) => {
       const uid = data.session?.user.id;
       if (!uid) return;
       const { data: p } = await sb.from('profiles').select('display_name').eq('id', uid).maybeSingle();
       const n = (p as { display_name?: string } | null)?.display_name?.trim();
       if (live && n) setName(n);
-    });
+    }));
     return () => { live = false; };
   }, []);
   return (

@@ -1,7 +1,7 @@
 // "Bản đồ kiến thức" — Tiếng Anh (Global Success) lớp 1–5, dựng tự động từ khung Unit đã có (src/lib/content/ta*.ts).
 // Mỗi Unit là một trạm; 4 đảo = 4 nhóm Unit liên tiếp. Bài Review / Fun time tính cho mọi Unit trong khoảng ôn.
 // CHỈ DÙNG Ở MÁY CHỦ (nhập dữ liệu bài học) — trình duyệt chỉ nhận MapDef đã dựng.
-import { GS1_VOCAB } from '@/lib/content/ta1-hk1';
+import { GS1_VOCAB } from '@/lib/content/ta1-vocab';
 import { TA1_HK1 } from '@/lib/content/ta1-hk1';
 import { TA1_HK2 } from '@/lib/content/ta1-hk2';
 import { TA2_HK1, TA2_HK2 } from '@/lib/content/ta2';
