@@ -3,6 +3,7 @@ import ShareApp from '@/components/ShareApp';
 import Link from 'next/link';
 import { KIND_ICON, KIND_LABEL, senderLabel, type Inbox } from '@/lib/classroom/messages';
 import TeacherBell from '@/components/classroom/TeacherBell';
+import HomeroomGlance from '@/components/classroom/HomeroomGlance';
 import { redirect } from 'next/navigation';
 import Image from 'next/image';
 import { BookCheck, CalendarDays, Check, ChevronRight, Library, Moon, NotebookPen, School, Send, ShieldCheck } from 'lucide-react';
@@ -351,6 +352,9 @@ export default async function TeacherHome() {
               </nav>
             </section>
           </div>
+
+          {/* Sổ chủ nhiệm: tiến độ tháng / tuần / hôm nay + mốc quan trọng sắp tới */}
+          <HomeroomGlance classId={active.id} base={base} />
 
           {/* ④ Công cụ giảng dạy | Không gian cá nhân */}
           <div className="tdy-bottom">

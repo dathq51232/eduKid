@@ -6,6 +6,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { CalendarClock, EyeOff, Eye, Pencil, Plus, RotateCcw, Sparkles, Trash2, Trophy } from 'lucide-react';
 import { uid } from '@/lib/classroom/use-class-tool';
+import { TASK_LABEL, taskState, type Task } from '@/lib/classroom/homeroom-book';
 import {
   KIND_LABEL, ROUTE, daysBetween, fmtDm, iso, parseIso, presetEvents, routeWeek, toolsFor, weekHint, weeksOfMonth, yearOfMonth,
   type Ev, type EvKind,
@@ -15,8 +16,9 @@ import '@/styles/scn.css';
 const dm = (d: Date) => `${d.getDate()}/${d.getMonth() + 1}`;
 
 /** Kế hoạch từng tuần của tháng m (năm học bắt đầu y0). */
-export function WeekPlans({ m, y0, weeks, events, onChange }: {
-  m: number; y0: number; weeks: Record<string, string>; events: Ev[]; onChange: (key: string, text: string) => void;
+export function WeekPlans({ m, y0, weeks, events, tasks, onChange, onToggle }: {
+  m: number; y0: number; weeks: Record<string, string>; events: Ev[]; tasks: Task[];
+  onChange: (key: string, text: string) => void; onToggle: (id: string) => void;
 }) {
   const now = new Date();
   const list = weeksOfMonth(m, yearOfMonth(m, y0));
@@ -26,6 +28,7 @@ export function WeekPlans({ m, y0, weeks, events, onChange }: {
       {list.map((w) => {
         const isNow = w === cur;
         const inWeek = events.filter((e) => !e.hidden && parseIso(e.date) >= w.from && parseIso(e.date) <= w.to);
+        const wt = tasks.filter((t) => t.date && parseIso(t.date) >= w.from && parseIso(t.date) <= w.to);
         const text = weeks[w.key] ?? '';
         const hint = weekHint(w, events);
         return (
@@ -38,6 +41,13 @@ export function WeekPlans({ m, y0, weeks, events, onChange }: {
             {inWeek.length > 0 && (
               <ul className="scn-wev">{inWeek.map((e) => <li key={e.id} className={`scn-k-${e.kind}`}>{fmtDm(e.date)} · {e.title}</li>)}</ul>
             )}
+            {wt.length > 0 && (
+              <ul className="scn-wtask">
+                {wt.map((t) => (
+                  <li key={t.id}><label><input type="checkbox" checked={t.done} onChange={() => onToggle(t.id)} /> <span className={t.done ? 'is-done' : ''}>{fmtDm(t.date)} · {t.text}</span></label></li>
+                ))}
+              </ul>
+            )}
             <textarea rows={isNow ? 4 : 3} value={text} maxLength={2000} aria-label={`Kế hoạch tuần ${w.n} tháng ${m}`}
               placeholder={hint || 'Việc chính của tuần…'} onChange={(e) => onChange(w.key, e.target.value)} />
             {!text.trim() && hint && (
@@ -46,6 +56,46 @@ export function WeekPlans({ m, y0, weeks, events, onChange }: {
           </article>
         );
       })}
+    </div>
+  );
+}
+
+/** Danh sách nhiệm vụ của tháng: đánh dấu xong, sửa tên / ngày, xoá, thêm mới. */
+export function TaskEditor({ m, y, tasks, onChange }: { m: number; y: number; tasks: Task[]; onChange: (next: Task[]) => void }) {
+  const [text, setText] = useState('');
+  const [date, setDate] = useState('');
+  const now = new Date();
+  const min = iso(new Date(y, m - 1, 1));
+  const max = iso(new Date(y, m, 0));
+  const set = (id: string, patch: Partial<Task>) => onChange(tasks.map((t) => (t.id === id ? { ...t, ...patch } : t)));
+  const add = () => {
+    if (!text.trim()) return;
+    onChange([...tasks, { id: uid(), text: text.trim(), date, done: false }].sort((a, b) => (a.date || '9').localeCompare(b.date || '9')));
+    setText(''); setDate('');
+  };
+  return (
+    <div className="scn-tasks">
+      {!tasks.length && <p className="dash-muted">Chưa có nhiệm vụ cho tháng {m}. Thêm từng việc (có ngày để tính tiến độ tuần / ngày) hoặc bấm “Điền gợi ý”.</p>}
+      <ul>
+        {tasks.map((t) => {
+          const st = taskState(t, now);
+          return (
+            <li key={t.id} className={t.done ? 'is-done' : ''}>
+              <input type="checkbox" checked={t.done} aria-label={`Đánh dấu xong: ${t.text}`} onChange={() => set(t.id, { done: !t.done })} />
+              <input className="scn-tt" value={t.text} maxLength={200} aria-label="Nhiệm vụ" onChange={(e) => set(t.id, { text: e.target.value })} />
+              <input type="date" value={t.date} min={min} max={max} aria-label="Ngày" onChange={(e) => set(t.id, { date: e.target.value })} />
+              <span className={`scn-st is-${st}`}>{TASK_LABEL[st]}</span>
+              <button type="button" className="mini-btn is-danger" aria-label={`Xoá ${t.text}`} onClick={() => onChange(tasks.filter((x) => x.id !== t.id))}><Trash2 aria-hidden="true" /></button>
+            </li>
+          );
+        })}
+      </ul>
+      <div className="scn-task-add">
+        <input value={text} maxLength={200} placeholder="Thêm nhiệm vụ, vd: Sinh hoạt chủ điểm…" aria-label="Nhiệm vụ mới"
+          onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') add(); }} />
+        <input type="date" value={date} min={min} max={max} aria-label="Ngày của nhiệm vụ mới" onChange={(e) => setDate(e.target.value)} />
+        <button type="button" className="btn btn-primary btn-sm" disabled={!text.trim()} onClick={add}><Plus aria-hidden="true" /> Thêm</button>
+      </div>
     </div>
   );
 }
@@ -80,7 +130,7 @@ export function UpcomingEvents({ classId, grade, y0, events, onChange }: {
   };
 
   return (
-    <section className="dash-card scn-sec" aria-labelledby="scn-up-title">
+    <section id="sap-toi" className="dash-card scn-sec" aria-labelledby="scn-up-title">
       <div className="scn-row">
         <h2 id="scn-up-title"><CalendarClock aria-hidden="true" /> {all ? 'Các mốc cả năm học' : 'Sắp tới (2 tháng)'}</h2>
         <div className="scn-acts">
