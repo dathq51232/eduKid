@@ -184,7 +184,7 @@ async function loadWork(file: File, normalize: boolean): Promise<Work> {
   return { id: ++seq, kind: 'doc', name: file.name, file: baseName(file.name), html, images, fixed, orig: normalize ? orig : null, legacy: full.legacyRuns };
 }
 
-export default function DocStudio({ teacher, className, classId, grade, students }: { teacher: string; className: string; classId: string; grade?: number; students: Pupil[] }) {
+export default function DocStudio({ teacher, className, classId, grade, school, students }: { teacher: string; className: string; classId: string; grade?: number; school?: string; students: Pupil[] }) {
   const [tab, setTab] = useState<Tab>('mau');
   const [org, setOrg] = useState<Org>({ parent: '', name: '', abbr: '', place: '', role: 'Giáo viên chủ nhiệm', onBehalf: '', signer: teacher });
   const fitRef = useFitZoom<HTMLElement>();
@@ -457,7 +457,7 @@ export default function DocStudio({ teacher, className, classId, grade, students
 
       {tab === 'lop' && (
         <section className="no-print">
-          <ClassPrint classId={classId} grade={grade} students={students} ctx={ctx} onPrint={printClass} onWord={wordClass} onEdit={editClass} />
+          <ClassPrint classId={classId} grade={grade} schoolHint={school} students={students} ctx={ctx} onPrint={printClass} onWord={wordClass} onEdit={editClass} />
         </section>
       )}
 

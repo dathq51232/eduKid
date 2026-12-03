@@ -141,27 +141,29 @@ export type LabelThemeId =
   | 'khung-do' | 'khung-nguyet-que' | 'khung-hong' | 'khung-navy' | 'khung-san-ho' | 'khung-xanh'
   | 'den';
 
-export const LABEL_THEMES: { id: LabelThemeId; label: string; hint: string; color: string }[] = [
-  { id: 'milo-mon', label: 'Milo theo môn', hint: 'Tự đổi Milo & màu theo môn', color: '#e8590c' },
-  { id: 'hoc-tap-xanh', label: 'Học tập Xanh', hint: 'Bút chì, thước ê-ke, mũ cử nhân', color: '#2563eb' },
-  { id: 'nang-huong-duong', label: 'Nắng & Hướng dương', hint: 'Ông mặt trời & hoa hướng dương', color: '#eab308' },
-  { id: 'hoa-anh-dao', label: 'Hoa anh đào', hint: 'Viền sóng hồng & hoa anh đào', color: '#ec4899' },
-  { id: 'khu-rung-xanh', label: 'Khu rừng xanh', hint: 'Tán cây xanh & Milo đọc sách', color: '#16a34a' },
-  { id: 'vu-tru', label: 'Vũ trụ & Tên lửa', hint: 'Hành tinh, sao & tên lửa', color: '#3730a3' },
-  { id: 'dai-duong', label: 'Đại dương xanh', hint: 'Sóng biển, cá voi & bọt nước', color: '#0284c7' },
-  { id: 'khoa-hoc', label: 'Khoa học', hint: 'Nguyên tử & bình thí nghiệm', color: '#0ea5e9' },
-  { id: 'milo-sang-tao', label: 'Milo Sáng tạo', hint: 'Bóng đèn ý tưởng & chồng sách', color: '#f59e0b' },
-  { id: 'cau-vong', label: 'Cầu vồng & Mây', hint: 'Cầu vồng pastel & mây bông', color: '#38bdf8' },
-  { id: 'so-lo-xo', label: 'Sổ lò xo & Ba lô', hint: 'Gáy lò xo, kẹp giấy & hộp bút', color: '#3b82f6' },
-  { id: 'ruy-bang-xanh-vang', label: 'Ruy băng Xanh Vàng', hint: 'Trang trọng, viền xanh navy – vàng kim', color: '#1e3a8a' },
-  { id: 'song-xanh-cam', label: 'Sóng Xanh Cam', hint: 'Hiện đại, chấm bi & dải sóng', color: '#1d4ed8' },
-  { id: 'khung-do', label: 'Khung đỏ truyền thống', hint: 'Viền đỏ – vàng kim, huy chương đỏ', color: '#c81d25' },
-  { id: 'khung-nguyet-que', label: 'Nguyệt quế đỏ vàng', hint: 'Góc cong vàng kim, dấu nguyệt quế', color: '#9e1b24' },
-  { id: 'khung-hong', label: 'Khung hồng pastel', hint: 'Viền hồng, sao vàng, huy chương hồng', color: '#ec407a' },
-  { id: 'khung-navy', label: 'Khung navy vàng', hint: 'Viền xanh navy, góc vàng kim', color: '#14284b' },
-  { id: 'khung-san-ho', label: 'Khung san hô', hint: 'Viền san hô ấm, tim nhỏ, vòng vàng', color: '#e07a5f' },
-  { id: 'khung-xanh', label: 'Khung xanh hiện đại', hint: 'Viền xanh dương, khiên học đường', color: '#1d4ed8' },
-  { id: 'den', label: 'Đen trắng', hint: 'Tiết kiệm mực máy laser', color: '#111827' },
+export type LabelThemeGroup = 'Milo & học tập' | 'Thiên nhiên & vui nhộn' | 'Khung viền & con dấu' | 'Tiết kiệm mực';
+export const LABEL_THEME_GROUPS: LabelThemeGroup[] = ['Milo & học tập', 'Thiên nhiên & vui nhộn', 'Khung viền & con dấu', 'Tiết kiệm mực'];
+export const LABEL_THEMES: { id: LabelThemeId; label: string; hint: string; color: string; group: LabelThemeGroup }[] = [
+  { id: 'milo-mon', label: 'Milo theo môn', hint: 'Tự đổi Milo & màu theo môn', color: '#e8590c', group: 'Milo & học tập' },
+  { id: 'hoc-tap-xanh', label: 'Học tập Xanh', hint: 'Bút chì, thước ê-ke, mũ cử nhân', color: '#2563eb', group: 'Milo & học tập' },
+  { id: 'nang-huong-duong', label: 'Nắng & Hướng dương', hint: 'Ông mặt trời & hoa hướng dương', color: '#eab308', group: 'Thiên nhiên & vui nhộn' },
+  { id: 'hoa-anh-dao', label: 'Hoa anh đào', hint: 'Viền sóng hồng & hoa anh đào', color: '#ec4899', group: 'Thiên nhiên & vui nhộn' },
+  { id: 'khu-rung-xanh', label: 'Khu rừng xanh', hint: 'Tán cây xanh & Milo đọc sách', color: '#16a34a', group: 'Thiên nhiên & vui nhộn' },
+  { id: 'vu-tru', label: 'Vũ trụ & Tên lửa', hint: 'Hành tinh, sao & tên lửa', color: '#3730a3', group: 'Thiên nhiên & vui nhộn' },
+  { id: 'dai-duong', label: 'Đại dương xanh', hint: 'Sóng biển, cá voi & bọt nước', color: '#0284c7', group: 'Thiên nhiên & vui nhộn' },
+  { id: 'khoa-hoc', label: 'Khoa học', hint: 'Nguyên tử & bình thí nghiệm', color: '#0ea5e9', group: 'Milo & học tập' },
+  { id: 'milo-sang-tao', label: 'Milo Sáng tạo', hint: 'Bóng đèn ý tưởng & chồng sách', color: '#f59e0b', group: 'Milo & học tập' },
+  { id: 'cau-vong', label: 'Cầu vồng & Mây', hint: 'Cầu vồng pastel & mây bông', color: '#38bdf8', group: 'Thiên nhiên & vui nhộn' },
+  { id: 'so-lo-xo', label: 'Sổ lò xo & Ba lô', hint: 'Gáy lò xo, kẹp giấy & hộp bút', color: '#3b82f6', group: 'Milo & học tập' },
+  { id: 'ruy-bang-xanh-vang', label: 'Ruy băng Xanh Vàng', hint: 'Trang trọng, viền xanh navy – vàng kim', color: '#1e3a8a', group: 'Khung viền & con dấu' },
+  { id: 'song-xanh-cam', label: 'Sóng Xanh Cam', hint: 'Hiện đại, chấm bi & dải sóng', color: '#1d4ed8', group: 'Thiên nhiên & vui nhộn' },
+  { id: 'khung-do', label: 'Khung đỏ truyền thống', hint: 'Viền đỏ – vàng kim, huy chương đỏ', color: '#c81d25', group: 'Khung viền & con dấu' },
+  { id: 'khung-nguyet-que', label: 'Nguyệt quế đỏ vàng', hint: 'Góc cong vàng kim, dấu nguyệt quế', color: '#9e1b24', group: 'Khung viền & con dấu' },
+  { id: 'khung-hong', label: 'Khung hồng pastel', hint: 'Viền hồng, sao vàng, huy chương hồng', color: '#ec407a', group: 'Khung viền & con dấu' },
+  { id: 'khung-navy', label: 'Khung navy vàng', hint: 'Viền xanh navy, góc vàng kim', color: '#14284b', group: 'Khung viền & con dấu' },
+  { id: 'khung-san-ho', label: 'Khung san hô', hint: 'Viền san hô ấm, tim nhỏ, vòng vàng', color: '#e07a5f', group: 'Khung viền & con dấu' },
+  { id: 'khung-xanh', label: 'Khung xanh hiện đại', hint: 'Viền xanh dương, khiên học đường', color: '#1d4ed8', group: 'Khung viền & con dấu' },
+  { id: 'den', label: 'Đen trắng', hint: 'Tiết kiệm mực máy laser', color: '#111827', group: 'Tiết kiệm mực' },
 ];
 
 type LabelPalette = {
@@ -368,6 +370,8 @@ export function labelsHtml(o: {
   showBrand?: boolean;
   /** nhân vật của Xưởng mẫu thay cho hình theo chủ đề (bỏ trống = theo chủ đề) */
   characterId?: string | null;
+  /** tên trường in trên tem (bỏ trống = theo Tên đơn vị) */
+  school?: string;
   ctx: Ctx;
 }): Printable {
   const theme: LabelThemeId = o.theme ?? (o.style === 'den' ? 'den' : o.style === 'hong' ? 'hoa-anh-dao' : o.style === 'vang' ? 'nang-huong-duong' : 'hoc-tap-xanh');
@@ -379,6 +383,11 @@ export function labelsHtml(o: {
     else for (let i = 0; i < Math.max(1, o.copies); i++) items.push({ name: p.name, subject: '' });
   }
 
+  // logo + chữ EduChain Kids (ảnh bản in, đúng màu thương hiệu) trên nền trắng, góc phải dòng tên vở; tem đen trắng in xám
+  const brand = `<span style="flex:none;display:inline-flex;align-items:center;gap:0.7mm;padding:0.5mm 1.6mm 0.5mm 0.7mm;border-radius:99px;background:#ffffff;box-shadow:0 0 0 0.25mm rgba(0,0,0,.08)${theme === 'den' ? ';filter:grayscale(1)' : ''}">` +
+    `<img src="/brand/logo-mark-print.png" alt="" style="height:4.2mm;width:auto;display:block" />` +
+    `<img src="/brand/logo-word-print.png" alt="EduChain Kids" style="height:2.3mm;width:auto;display:block" />` +
+    `</span>`;
   const label = (it: { name: string; subject: string }, idx: number) => {
     const pal = themePalette(theme, it.subject, idx);
     const img = characterSrc(o.characterId, null, true) ?? pal.img;
@@ -396,13 +405,13 @@ export function labelsHtml(o: {
       `<span style="flex:1;border-bottom:1px dotted ${pal.line};min-height:4.2mm;padding-left:1mm;font-weight:${bold ? 800 : 700};font-size:${bold ? '10.5pt' : '9.5pt'};color:#111827;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(v)}</span>` +
       `</div>`;
     const title = it.subject ? `VỞ ${esc(it.subject.toUpperCase())}` : 'NHÃN VỞ';
-    const school = o.ctx.unit.replace(/^TRƯỜNG\s+/i, '').trim();
+    const school = (o.school ?? o.ctx.unit).replace(/^TRƯỜNG\s+/i, '').trim();
     // tem có khung SVG: bỏ viền kẻ, chừa lề cho khung, thu khối chữ cho vừa
     const fr = !!pal.frame;
     return `<div style="position:relative;box-sizing:border-box;width:90mm;height:52mm;padding:${fr ? '4.6mm 6.4mm' : '2.5mm 3.5mm'};border:${fr ? '0' : `1.8pt solid ${pal.border}`};border-radius:${fr ? '0' : '4.5mm'};${bgStyle}break-inside:avoid;page-break-inside:avoid;font-family:'EduLabelBaloo','Quicksand','Segoe UI',sans-serif;overflow:hidden;-webkit-print-color-adjust:exact;print-color-adjust:exact">` +
       `<div style="position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:2mm;padding:1.2mm 3mm;border-radius:2.8mm;background:${pal.headBg};color:${pal.headInk}">` +
       `<span style="font-weight:800;font-size:11.5pt;letter-spacing:.3pt;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${title}</span>` +
-      (showBrand ? `<span style="flex:none;padding:0.4mm 2mm;border-radius:99px;background:${pal.badgeBg};color:${pal.badgeInk};font-size:7pt;font-weight:800;letter-spacing:.2pt">EduChain Kids</span>` : '') +
+      (showBrand ? brand : '') +
       `</div>` +
       `<div style="position:relative;z-index:1;display:flex;align-items:flex-end;gap:2mm;margin-top:${fr ? '1mm' : '1.5mm'};height:${fr ? '31.5mm' : '36mm'}">` +
       `<div style="flex:1;min-width:0;align-self:stretch;display:flex;flex-direction:column;justify-content:center">` +

@@ -10,7 +10,7 @@ import { RbBtn, RbGroup } from '@/components/classroom/PageEditor';
 import { useFitZoom } from '@/components/classroom/useFitZoom';
 import { TOOLS, toolHref, type ToolKey } from '@/lib/classroom/teacher-nav';
 import {
-  LABEL_STYLES, LABEL_THEMES, MERGE_FIELDS, MERGE_PRESETS, ROSTER_FIELDS, ROSTER_KINDS, labelsHtml, mergeHtml, rosterHtml, schoolYear, splitCols, tentHtml,
+  LABEL_STYLES, LABEL_THEMES, LABEL_THEME_GROUPS, MERGE_FIELDS, MERGE_PRESETS, ROSTER_FIELDS, ROSTER_KINDS, labelsHtml, mergeHtml, rosterHtml, schoolYear, splitCols, tentHtml,
   type Ctx, type LabelStyle, type LabelThemeId, type Printable, type Pupil, type RosterKind,
 } from '@/lib/vanban/class-print';
 import { CHARACTERS } from '@/lib/creative/characters';
@@ -37,8 +37,10 @@ const MODES: { id: Mode; label: string; hint: string; Icon: typeof ListChecks }[
 const list = (s: string) => s.split(/[,;\n]/).map((x) => x.trim()).filter(Boolean).slice(0, 12);
 const ELSEWHERE: ToolKey[] = ['phieu-bai-tap', 'phieu-chinh-ta', 'de-kiem-tra', 'ke-hoach', 'luyen-chu', 'nhan-xet', 'phieu-tien-bo', 'hop-ph'];
 
-export default function ClassPrint({ classId, grade, students, ctx, onPrint, onWord, onEdit }: {
+export default function ClassPrint({ classId, grade, schoolHint = '', students, ctx, onPrint, onWord, onEdit }: {
   classId: string;
+  /** tên trường trong hồ sơ giáo viên — tự điền ô Trường của nhãn vở khi chưa đặt Tên đơn vị */
+  schoolHint?: string;
   /** khối lớp (gợi ý mẫu thư khen hợp khối) */
   grade?: number;
   students: Pupil[];
@@ -80,6 +82,10 @@ export default function ClassPrint({ classId, grade, students, ctx, onPrint, onW
   const [yearText, setYearText] = useState(() => schoolYear(ctx.date || new Date().toISOString().slice(0, 10)));
   const [showBrand, setShowBrand] = useState(true);
   const [labelChar, setLabelChar] = useState('');
+  // Trường trên tem: tự điền (Tên đơn vị → trường trong hồ sơ) cho tới khi thầy cô gõ tên khác
+  const [schoolEdit, setSchoolEdit] = useState<string | null>(null);
+  const autoSchool = ctx.unit.trim() || schoolHint.trim();
+  const labelSchool = schoolEdit ?? autoSchool;
   const [style, setStyle] = useState<LabelStyle>('xanh');
   // trộn thư
   const [preset, setPreset] = useState(MERGE_PRESETS[0].id);
@@ -99,18 +105,18 @@ export default function ClassPrint({ classId, grade, students, ctx, onPrint, onW
 
   const out: Printable = useMemo(() => {
     if (mode === 'ds') return rosterHtml({ kind: rKind, title: rTitle, cols: splitCols(rCols), month, year, weekends, students: chosen, ctx });
-    if (mode === 'nhan') return labelsHtml({ students: chosen, subjects: list(subjects), copies, theme: labelTheme, schoolYearText: yearText, showBrand, characterId: labelChar || null, ctx });
+    if (mode === 'nhan') return labelsHtml({ students: chosen, subjects: list(subjects), copies, theme: labelTheme, schoolYearText: yearText, showBrand, characterId: labelChar || null, school: labelSchool, ctx });
     if (mode === 'the') return tentHtml({ students: chosen, ctx, style });
     return mergeHtml({ title: mTitle, body: mBody, students: chosen, ctx, perPage });
-  }, [mode, rKind, rTitle, rCols, month, year, weekends, chosen, ctx, subjects, copies, labelTheme, yearText, showBrand, labelChar, style, mTitle, mBody, perPage]);
+  }, [mode, rKind, rTitle, rCols, month, year, weekends, chosen, ctx, subjects, copies, labelTheme, yearText, showBrand, labelChar, labelSchool, style, mTitle, mBody, perPage]);
   // preview chỉ vẽ vài em đầu cho nhẹ (danh sách lớp thì vẽ đủ)
   const preview = useMemo(() => {
     if (mode === 'ds') return out;
     const few = chosen.slice(0, mode === 'nhan' ? 3 : 2);
-    if (mode === 'nhan') return labelsHtml({ students: few, subjects: list(subjects), copies, theme: labelTheme, schoolYearText: yearText, showBrand, characterId: labelChar || null, ctx });
+    if (mode === 'nhan') return labelsHtml({ students: few, subjects: list(subjects), copies, theme: labelTheme, schoolYearText: yearText, showBrand, characterId: labelChar || null, school: labelSchool, ctx });
     if (mode === 'the') return tentHtml({ students: few.slice(0, 1), ctx, style });
     return mergeHtml({ title: mTitle, body: mBody, students: few, ctx, perPage });
-  }, [mode, out, chosen, subjects, copies, labelTheme, yearText, showBrand, labelChar, style, ctx, mTitle, mBody, perPage]);
+  }, [mode, out, chosen, subjects, copies, labelTheme, yearText, showBrand, labelChar, labelSchool, style, ctx, mTitle, mBody, perPage]);
 
   /** Danh sách lớp → Excel có sẵn công thức (đếm vắng P/K, tổng tiền) để thầy cô điền và tính ngay */
   const excel = () => downloadXlsx(asciiFilename(`danh-sach-${rKind}-lop-${ctx.className}.xlsx`),
@@ -196,13 +202,24 @@ export default function ClassPrint({ classId, grade, students, ctx, onPrint, onW
 
           {mode === 'nhan' && (
             <div className="vb-fields">
-              <div className="cpr-colors vb-wide" role="radiogroup" aria-label="Mẫu tem nhãn vở EduChain Kids">
-                {LABEL_THEMES.map((t) => (
-                  <button key={t.id} type="button" role="radio" aria-checked={labelTheme === t.id} className={labelTheme === t.id ? 'is-on' : ''} title={t.hint} onClick={() => setLabelTheme(t.id)}>
-                    <i style={{ background: t.color }} aria-hidden="true" /> {t.label}
-                  </button>
-                ))}
-              </div>
+              {(() => {
+                const cur = LABEL_THEMES.find((t) => t.id === labelTheme) ?? LABEL_THEMES[0];
+                return (
+                  <label className="vb-wide">Mẫu tem
+                    <span className="cpr-pick">
+                      <i style={{ background: cur.color }} aria-hidden="true" />
+                      <select value={labelTheme} onChange={(e) => setLabelTheme(e.target.value as LabelThemeId)}>
+                        {LABEL_THEME_GROUPS.map((g) => (
+                          <optgroup key={g} label={g}>
+                            {LABEL_THEMES.filter((t) => t.group === g).map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
+                          </optgroup>
+                        ))}
+                      </select>
+                    </span>
+                    <small>{cur.hint}</small>
+                  </label>
+                );
+              })()}
               <label className="vb-wide">Môn (mỗi môn một nhãn cho mỗi em) <small>(để trống = nhãn chung có dòng “Vở: …”)</small><input value={subjects} maxLength={200} onChange={(e) => setSubjects(e.target.value)} /></label>
               <p className="cpr-fields vb-wide">
                 Gợi ý nhanh:
@@ -217,8 +234,14 @@ export default function ClassPrint({ classId, grade, students, ctx, onPrint, onW
                   {CHARACTERS.filter((c) => c.compat.includes('notebook_label')).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </select>
               </label>
+              <label className="vb-wide">Trường <small>{schoolEdit === null ? (ctx.unit.trim() ? '(tự điền theo Tên đơn vị)' : schoolHint.trim() ? '(tự điền theo trường trong hồ sơ của thầy cô)' : '(chưa có — gõ tên trường)') : '(đã sửa tay)'}</small>
+                <span className="cpr-pick">
+                  <input value={labelSchool} maxLength={120} placeholder="Tiểu học …" onChange={(e) => setSchoolEdit(e.target.value)} />
+                  {schoolEdit !== null && autoSchool && <button type="button" className="cpr-auto" onClick={() => setSchoolEdit(null)}>Tự điền lại</button>}
+                </span>
+              </label>
               <label>Năm học <small>(bỏ trống nếu không in)</small><input value={yearText} maxLength={20} placeholder="2026 – 2027" onChange={(e) => setYearText(e.target.value)} /></label>
-              <label className="cpr-check vb-wide"><input type="checkbox" checked={showBrand} onChange={(e) => setShowBrand(e.target.checked)} /> Hiện huy hiệu EduChain Kids trên tem</label>
+              <label className="cpr-check vb-wide"><input type="checkbox" checked={showBrand} onChange={(e) => setShowBrand(e.target.checked)} /> Logo EduChain Kids ở góc phải tên vở</label>
             </div>
           )}
 
