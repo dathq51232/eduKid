@@ -47,7 +47,7 @@ export type FontRegistryEntry = {
 const categoryOf = (f: TapFont): FontCategory =>
   f.group.startsWith('HP001') ? 'primary' :
   f.group === 'Chữ sáng tạo' ? 'creative' :
-  f.group === 'Chữ tô' ? 'tracing' : 'print';
+  f.group === 'Chữ tô' ? 'tracing' : f.id === 'in-n' ? 'math' : 'print';
 
 export const FONT_REGISTRY: FontRegistryEntry[] = TAP_FONTS.map((f) => ({
   id: f.id,
