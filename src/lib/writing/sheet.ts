@@ -76,7 +76,8 @@ export const fallbackScale = (font: string) => (2 * fontOf(font).emPerLi) / 0.52
 export function textSegments(t: string, font: FontId): { t: string; safe: boolean }[] {
   const miss = MISSING[font] ?? '';
   const out: { t: string; safe: boolean }[] = [];
-  // Chuẩn hoá NFC để dấu Unicode tổ hợp được ghép thành glyph tiếng Việt dựng sẵn khi có thể.\n  for (const ch of t.normalize('NFC')) {
+  // Chuẩn hoá NFC để dấu Unicode tổ hợp được ghép thành glyph tiếng Việt dựng sẵn khi có thể.
+  for (const ch of t.normalize('NFC')) {
     const ok = SAFE.has(ch) && !miss.includes(ch);
     const last = out[out.length - 1];
     if (last && last.safe === ok) last.t += ch; else out.push({ t: ch, safe: ok });
