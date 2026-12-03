@@ -95,7 +95,7 @@ export function loadTapFont(id: string): Promise<void> {
   let p = loaded.get(f.id);
   if (!p) {
     p = (async () => {
-      const face = new FontFace(fontFamily(f.id), `url(/fonts/tap-viet/${f.id}.woff2) format('woff2')`, { style: 'normal', weight: '400' });
+      const face = new FontFace(fontFamily(f.id), `url(/fonts/tap-viet/${f.id}.woff2) format('woff2')`, { style: 'normal', weight: String(fontRegistryOf(f.id).weight) });
       await face.load();
       document.fonts.add(face);
     })();
