@@ -32,6 +32,50 @@ export const ROSTER_KINDS: { id: RosterKind; label: string; hint: string; title:
   { id: 'tuy-chon', label: 'Cột tuỳ chọn', hint: 'Tự đặt tên cột', title: 'DANH SÁCH HỌC SINH', cols: 'Ghi chú' },
 ];
 
+/** Cột danh sách có thể kèm giá trị điền hàng loạt: "Tên cột {giá trị}" → ô của mọi em điền sẵn giá trị.
+ *  Trong {} gõ chữ thường (vd {Sách Toán 3}, {150000}) hoặc ô tự điền: {ngay} {stt} {ten} {lop} {gvcn} {truong} (gõ có dấu cũng được). */
+export type RosterCol = { name: string; fill: string };
+export const ROSTER_FIELDS: { key: string; label: string }[] = [
+  { key: 'ngay', label: 'Ngày in (dd/mm/yyyy)' },
+  { key: 'stt', label: 'Số thứ tự' },
+  { key: 'ten', label: 'Họ tên học sinh' },
+  { key: 'lop', label: 'Lớp' },
+  { key: 'gvcn', label: 'Giáo viên chủ nhiệm' },
+];
+
+/** Tách danh sách cột theo dấu phẩy / chấm phẩy / xuống dòng — dấu phẩy nằm trong {} không tính (vd "Nội dung nhận {Sách, vở}") */
+export function splitCols(s: string, max = 12): string[] {
+  const out: string[] = [];
+  let cur = '';
+  let depth = 0;
+  for (const ch of s) {
+    if (ch === '{') depth++;
+    else if (ch === '}') depth = Math.max(0, depth - 1);
+    if (depth === 0 && /[,;\n]/.test(ch)) { out.push(cur); cur = ''; continue; }
+    cur += ch;
+  }
+  out.push(cur);
+  return out.map((x) => x.trim()).filter(Boolean).slice(0, max);
+}
+
+export function parseCol(spec: string): RosterCol {
+  const m = spec.match(/^(.*?)\s*\{([^{}]*)\}\s*$/);
+  return m && m[1].trim() ? { name: m[1].trim(), fill: m[2].trim() } : { name: spec.trim(), fill: '' };
+}
+
+const fold = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/\s+/g, '');
+const ddmmyyyy = (iso: string) => { const [y, m, d] = iso.split('-'); return d && m && y ? `${d}/${m}/${y}` : ''; };
+
+/** Giá trị ô của một em theo phần {…} của cột: ô tự điền → giá trị riêng từng em; còn lại giữ nguyên chữ */
+export function colValue(fill: string, p: Pupil, i: number, ctx: Ctx): string {
+  if (!fill) return '';
+  const v: Record<string, string> = {
+    ngay: ddmmyyyy(ctx.date), homnay: ddmmyyyy(ctx.date), stt: String(i + 1), ten: p.name, hoten: p.name,
+    lop: ctx.className, gvcn: ctx.teacher, truong: ctx.unit,
+  };
+  return v[fold(fill)] ?? fill;
+}
+
 export const daysInMonth = (month: number, year: number) => new Date(year, month, 0).getDate();
 const WD = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 
@@ -50,8 +94,9 @@ export function rosterHtml(o: {
     head = ['STT', 'Họ và tên', ...days.map((d) => `${d}<br/><small>${WD[new Date(o.year, o.month - 1, d).getDay()]}</small>`), 'P', 'K'];
     row = (i, p) => `<td style="${cell};text-align:center">${i + 1}</td><td style="${cell};white-space:nowrap">${esc(p.name)}</td>${days.map(() => `<td style="${cell}"></td>`).join('')}<td style="${cell}"></td><td style="${cell}"></td>`;
   } else {
-    head = ['STT', 'Họ và tên', ...o.cols.map(esc)];
-    row = (i, p) => `<td style="${cell};text-align:center">${i + 1}</td><td style="${cell};white-space:nowrap">${esc(p.name)}</td>${o.cols.map(() => `<td style="${cell}"></td>`).join('')}`;
+    const cols = o.cols.map(parseCol);
+    head = ['STT', 'Họ và tên', ...cols.map((c) => esc(c.name))];
+    row = (i, p) => `<td style="${cell};text-align:center">${i + 1}</td><td style="${cell};white-space:nowrap">${esc(p.name)}</td>${cols.map((c) => `<td style="${cell}">${esc(colValue(c.fill, p, i, ctx))}</td>`).join('')}`;
   }
   const size = kind === 'diem-danh' ? '10pt' : '13pt';
   const pad = kind === 'diem-danh' ? '2px' : '7px';

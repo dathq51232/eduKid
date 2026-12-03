@@ -8,7 +8,7 @@ import { ArrowRight, FileSpreadsheet, FileText, IdCard, ListChecks, Mails, PenLi
 import { RbBtn, RbGroup } from '@/components/classroom/PageEditor';
 import { TOOLS, toolHref, type ToolKey } from '@/lib/classroom/teacher-nav';
 import {
-  LABEL_STYLES, MERGE_FIELDS, MERGE_PRESETS, ROSTER_KINDS, labelsHtml, mergeHtml, rosterHtml, tentHtml,
+  LABEL_STYLES, MERGE_FIELDS, MERGE_PRESETS, ROSTER_FIELDS, ROSTER_KINDS, labelsHtml, mergeHtml, rosterHtml, splitCols, tentHtml,
   type Ctx, type LabelStyle, type Printable, type Pupil, type RosterKind,
 } from '@/lib/vanban/class-print';
 import { rosterXlsx } from '@/lib/vanban/class-xlsx';
@@ -71,7 +71,7 @@ export default function ClassPrint({ classId, students, ctx, onPrint, onWord, on
   };
 
   const out: Printable = useMemo(() => {
-    if (mode === 'ds') return rosterHtml({ kind: rKind, title: rTitle, cols: list(rCols), month, year, weekends, students: chosen, ctx });
+    if (mode === 'ds') return rosterHtml({ kind: rKind, title: rTitle, cols: splitCols(rCols), month, year, weekends, students: chosen, ctx });
     if (mode === 'nhan') return labelsHtml({ students: chosen, subjects: list(subjects), copies, style, ctx });
     if (mode === 'the') return tentHtml({ students: chosen, ctx, style });
     return mergeHtml({ title: mTitle, body: mBody, students: chosen, ctx, perPage });
@@ -87,7 +87,7 @@ export default function ClassPrint({ classId, students, ctx, onPrint, onWord, on
 
   /** Danh sách lớp → Excel có sẵn công thức (đếm vắng P/K, tổng tiền) để thầy cô điền và tính ngay */
   const excel = () => downloadXlsx(asciiFilename(`danh-sach-${rKind}-lop-${ctx.className}.xlsx`),
-    [rosterXlsx({ kind: rKind, title: rTitle, cols: list(rCols), month, year, weekends, students: chosen, ctx })]);
+    [rosterXlsx({ kind: rKind, title: rTitle, cols: splitCols(rCols), month, year, weekends, students: chosen, ctx })]);
   /** Bản dạng Word (danh sách, trộn thư) — dùng cho Tải Word và Sửa trên trang */
   const wordOut = (): [Printable, string, string] | null => {
     if (mode === 'ds') return [out, `danh-sach-${rKind}-lop-${ctx.className}`, rTitle];
@@ -151,7 +151,13 @@ export default function ClassPrint({ classId, students, ctx, onPrint, onWord, on
                     <label className="cpr-check vb-wide"><input type="checkbox" checked={weekends} onChange={(e) => setWeekends(e.target.checked)} /> Có cả thứ Bảy, Chủ nhật</label>
                   </>
                 ) : (
-                  <label className="vb-wide">Các cột sau “Họ và tên” <small>(cách nhau dấu phẩy, tối đa 12)</small><input value={rCols} maxLength={300} onChange={(e) => setRCols(e.target.value)} /></label>
+                  <>
+                    <label className="vb-wide">Các cột sau “Họ và tên” <small>(cách nhau dấu phẩy, tối đa 12)</small><input value={rCols} maxLength={300} onChange={(e) => setRCols(e.target.value)} /></label>
+                    <p className="dash-muted vb-wide">Điền sẵn cho cả lớp: viết giá trị trong <b>{'{ }'}</b> ngay sau tên cột, vd <i>Nội dung nhận {'{Sách Toán 3}'}</i>, <i>Ngày nhận {'{ngay}'}</i>, <i>Số tiền {'{150000}'}</i>.</p>
+                    <p className="cpr-fields vb-wide">Ô tự điền: {ROSTER_FIELDS.map((f) => (
+                      <button key={f.key} type="button" title={f.label} onClick={() => setRCols((c) => `${c.trimEnd()} {${f.key}}`)}>{`{${f.key}}`}</button>
+                    ))}</p>
+                  </>
                 )}
               </div>
             </>
