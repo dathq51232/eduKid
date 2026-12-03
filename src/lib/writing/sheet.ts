@@ -26,7 +26,7 @@ export const TAP_FONTS: TapFont[] = [
 
 // Registry thống nhất cho giao diện quản lý và kiểm định font.
 // "unverified" nghĩa là chưa phân tích trực tiếp bảng cmap của file nhị phân; không được hiểu là đã đạt chuẩn.
-export type FontCategory = 'primary' | 'creative' | 'tracing' | 'print' | 'math' | 'brand';
+export type FontCategory = 'primary' | 'creative' | 'tracing' | 'print' | 'math';
 export type FontVariant = 'upright' | 'italic' | 'outline' | 'print';
 export type FontStatus = 'active' | 'deprecated';
 export type VietnameseSupport = 'unverified' | 'partial' | 'verified';
