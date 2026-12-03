@@ -151,7 +151,8 @@ function DecoPick({ value, onChange, color, mine }: { value: string; onChange: (
 export default function WritingSheetBuilder({ classId, className, grade }: { classId: string | null; className?: string; grade: number }) {
   const [s, setS] = useState<SheetSettings>(() => ({ ...DEFAULT_SHEET, size: grade >= 3 ? 'nho' : 'vua' }));
   const [ready, setReady] = useState(false);
-  const [fontQuery, setFontQuery] = useState('');\n  const [fontCategory, setFontCategory] = useState('all');
+  const [fontQuery, setFontQuery] = useState('');
+  const [fontCategory, setFontCategory] = useState('all');
   const [measureV, setMeasureV] = useState(0);
   const [group, setGroup] = useState(VERSE_GROUPS[0].id);
   const [corner, setCorner] = useState<Corner>('tl');
@@ -248,8 +249,10 @@ export default function WritingSheetBuilder({ classId, className, grade }: { cla
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [printing]);
 
-  const addVerse = (v: string) => setS((o) => ({ ...o, text: o.text.trim() ? `${o.text.trim()}\n${v}` : v, layout: group === 'chu-cai' ? 'lap' : o.layout }));
-  const lineCount = s.text.split(/\r?\n/).filter((l) => l.trim()).length;
+  const addVerse = (v: string) => setS((o) => ({ ...o, text: o.text.trim() ? `${o.text.trim()}
+${v}` : v, layout: group === 'chu-cai' ? 'lap' : o.layout }));
+  const lineCount = s.text.split(/\r?
+/).filter((l) => l.trim()).length;
   const pages = layout?.pages ?? [];
 
   const save = async (asNew: boolean) => {
@@ -280,7 +283,8 @@ export default function WritingSheetBuilder({ classId, className, grade }: { cla
           <summary>1. Nội dung luyện viết</summary>
           <label className="wsb-f"><span>Tiêu đề trang</span><input value={s.title} maxLength={120} onChange={(e) => set('title', e.target.value)} placeholder="VD: Luyện viết ca dao tuần 8" /></label>
           <label className="wsb-f"><span>Câu thơ, ca dao… <small>(mỗi dòng một câu · {lineCount} dòng)</small></span>
-            <textarea rows={6} value={s.text} maxLength={4000} onChange={(e) => set('text', e.target.value)} placeholder={'Công cha như núi Thái Sơn\nNghĩa mẹ như nước trong nguồn chảy ra'} />
+            <textarea rows={6} value={s.text} maxLength={4000} onChange={(e) => set('text', e.target.value)} placeholder={'Công cha như núi Thái Sơn
+Nghĩa mẹ như nước trong nguồn chảy ra'} />
           </label>
           <div className="wsb-bank">
             <div className="wsb-bank-h"><BookOpenText aria-hidden="true" /> Kho câu mẫu
@@ -288,7 +292,8 @@ export default function WritingSheetBuilder({ classId, className, grade }: { cla
             </div>
             <div className="wsb-bank-list">
               {(VERSE_GROUPS.find((g) => g.id === group)?.items ?? []).map((v) => (
-                <button key={v} type="button" onClick={() => addVerse(v)} title="Thêm vào nội dung">{v.split('\n').join(' / ')}</button>
+                <button key={v} type="button" onClick={() => addVerse(v)} title="Thêm vào nội dung">{v.split('
+').join(' / ')}</button>
               ))}
             </div>
             <button type="button" className="mini-btn" onClick={() => set('text', '')}><RotateCcw aria-hidden="true" /> Xoá hết nội dung</button>
@@ -457,7 +462,8 @@ export default function WritingSheetBuilder({ classId, className, grade }: { cla
               <ul className="wsb-tasks">
                 {tasks.map((t) => (
                   <li key={t.id} className={t.id === taskId ? 'is-on' : ''}>
-                    <button type="button" className="wsb-task-open" onClick={() => { setS({ ...t.sheet, title: t.title, text: t.lines.join('\n') }); setTaskId(t.id); setMsg(null); }}>
+                    <button type="button" className="wsb-task-open" onClick={() => { setS({ ...t.sheet, title: t.title, text: t.lines.join('
+') }); setTaskId(t.id); setMsg(null); }}>
                       <b>{t.title || 'Bài không tên'}</b><small>{t.lines.length} dòng · {new Date(t.updated_at).toLocaleDateString('vi-VN')}</small>
                     </button>
                     <button type="button" className={`mini-btn${t.active ? ' is-active' : ''}`} title={t.active ? 'Đang mở cho học sinh — bấm để đóng' : 'Đang đóng — bấm để mở cho học sinh'}
