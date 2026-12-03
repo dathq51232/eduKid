@@ -3,6 +3,7 @@
 import { downloadHtmlAsDocx } from '@/lib/doc-download';
 import EmojiText from '@/components/EmojiText';
 import { useEffect, useMemo, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { FileDown, FilePenLine, Library, RefreshCw, Shuffle } from 'lucide-react';
 import MyBankPanel from './MyBankPanel';
 import { useMyBank } from './useMyBank';
@@ -28,18 +29,29 @@ const MIX = {
 };
 type Mix = keyof typeof MIX;
 const SCHOOL_KEY = 'edukid:exam-school';
+/** loại phiếu khi chọn Tiếng Việt: phiếu bài tập thường, phiếu chính tả, hoặc cả hai */
+export type SheetKind = 'bai-tap' | 'chinh-ta' | 'ca-hai';
+const KINDS: { k: SheetKind; label: string }[] = [{ k: 'bai-tap', label: 'Phiếu bài tập' }, { k: 'chinh-ta', label: 'Phiếu chính tả' }, { k: 'ca-hai', label: 'Cả hai' }];
+// phần chính tả chỉ tải khi thầy cô bật (giữ trang Phiếu bài tập nhẹ)
+const SpellingPart = dynamic(() => import('./SpellingPart'), { ssr: false, loading: () => <p className="dash-muted" role="status">Đang mở phiếu chính tả…</p> });
 const newSeed = () => Math.floor(Math.random() * 2 ** 31);
 
 /** Phiếu bài tập in (lớp thiếu máy) theo đúng bài đang học: câu từ ngân hàng tự soạn, đáp án trang riêng; hoặc giao làm trên app. */
-export default function WorksheetBuilder({ classId, className, grade, presetLesson }: { classId: string; className: string; grade: number; presetLesson?: string }) {
+export default function WorksheetBuilder({ classId, className, grade, presetLesson, presetSubject, presetKind, teacher = '' }: {
+  classId: string; className: string; grade: number; presetLesson?: string; presetSubject?: SubjectCode; presetKind?: SheetKind; teacher?: string;
+}) {
   const subjects = (['toan', 'tieng-viet', 'tieng-anh'] as SubjectCode[]).filter((s) => bookLessons(s, grade).length > 0);
   const initial = useMemo(() => {
     for (const s of subjects) { const l = bookLessons(s, grade).find((x) => x.id === presetLesson); if (l) return { s, id: l.id }; }
-    const s = subjects[0] ?? 'toan';
+    const s = presetSubject && subjects.includes(presetSubject) ? presetSubject : subjects[0] ?? 'toan';
     return { s, id: bookLessons(s, grade)[0]?.id ?? '' };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const [subject, setSubject] = useState<SubjectCode>(initial.s);
+  const [kind, setKind] = useState<SheetKind>(presetKind ?? 'bai-tap');
+  const tv = subject === 'tieng-viet';
+  const withSpelling = tv && kind !== 'bai-tap';
+  const withPaper = !tv || kind !== 'chinh-ta';
   const lessons = useMemo(() => bookLessons(subject, grade), [subject, grade]);
   const [range, setRange] = useState<[string, string]>([initial.id, initial.id]);
   const [total, setTotal] = useState(10);
@@ -102,7 +114,7 @@ export default function WorksheetBuilder({ classId, className, grade, presetLess
         <div>
           <p className="dash-kicker">Lớp {className} · Khối {grade}</p>
           <h1><ToolIcon k="phieu-bai-tap" /> Phiếu bài tập</h1>
-          <p className="dash-muted">Chọn bài đang học, số câu và độ khó — máy chọn câu từ ngân hàng câu hỏi tự soạn của EduChain Kids, đáp án in ở trang riêng. Dùng cho giờ luyện tập trên lớp hoặc lớp chưa đủ máy; cũng có thể giao làm trên app.</p>
+          <p className="dash-muted">Chọn bài đang học, số câu và độ khó — máy chọn câu từ ngân hàng câu hỏi tự soạn của EduChain Kids, đáp án in ở trang riêng. Dùng cho giờ luyện tập trên lớp hoặc lớp chưa đủ máy; cũng có thể giao làm trên app. Môn Tiếng Việt có thêm <b>Phiếu chính tả</b> (chọn ở ô Loại phiếu).</p>
         </div>
       </header>
 
@@ -126,6 +138,13 @@ export default function WorksheetBuilder({ classId, className, grade, presetLess
               {subjects.map((s) => <option key={s} value={s}>{SUBJECT_NAME[s]}</option>)}
             </select>
           </label>
+          {tv && (
+            <label className="adm-field"><span>Loại phiếu</span>
+              <select value={kind} onChange={(e) => setKind(e.target.value as SheetKind)}>
+                {KINDS.map((x) => <option key={x.k} value={x.k}>{x.label}</option>)}
+              </select>
+            </label>
+          )}
           <label className="adm-field"><span>Từ bài</span>
             <select value={range[0]} onChange={(e) => setRange([e.target.value, range[1]])}>
               {lessons.map((l) => <option key={l.id} value={l.id}>HK{l.semester} · {l.title}</option>)}
@@ -136,6 +155,7 @@ export default function WorksheetBuilder({ classId, className, grade, presetLess
               {lessons.map((l) => <option key={l.id} value={l.id}>HK{l.semester} · {l.title}</option>)}
             </select>
           </label>
+          {withPaper && <>
           <label className="adm-field"><span>Số câu</span>
             <input type="number" min={4} max={20} value={total} onChange={(e) => setTotal(Math.max(4, Math.min(20, Number(e.target.value) || 10)))} />
           </label>
@@ -149,18 +169,21 @@ export default function WorksheetBuilder({ classId, className, grade, presetLess
               <option value={1}>1 phiếu</option><option value={2}>2 phiếu (A, B — ngồi cạnh không trùng)</option>
             </select>
           </label>
+          </>}
           <label className="adm-field"><span>Tên trường (in trên phiếu)</span>
             <input maxLength={120} placeholder="TRƯỜNG TIỂU HỌC …" value={school} onChange={(e) => setSchool(e.target.value)} />
           </label>
         </div>
         <p className="dash-muted">Phạm vi: {chosen.length} bài{topic ? ` — ${topic}` : ''}.</p>
-        <div className="comments-actions">
+        {withPaper && <div className="comments-actions">
           <button type="button" className="btn btn-primary btn-sm" onClick={make}><Shuffle aria-hidden="true" /> {papers.length ? 'Tạo lại phiếu' : 'Tạo phiếu'}</button>
-        </div>
+        </div>}
         {note && <p className="adm-alert is-info" role="status">{note}</p>}
       </section>
 
-      {papers.length > 0 && matrix && (
+      {withSpelling && <SpellingPart grade={grade} lessonIds={chosen.map((l) => l.id)} className={className} school={school} defaultTeacher={teacher} />}
+
+      {withPaper && papers.length > 0 && matrix && (
         <section className="dash-section" aria-label="Phiếu đã tạo">
           <div className="dash-card-head">
             <h2>Phiếu đã tạo</h2>

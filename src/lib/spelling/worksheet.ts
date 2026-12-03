@@ -19,8 +19,10 @@ export type SheetOptions = {
   /** dòng ghi phạm vi in trên phiếu, vd "Tuần 7 · Bài 31–35" */
   scope?: string;
 };
-export type Item = { pic?: string; w: string; parts: { text: string; ans?: string }[]; ans: string[]; full: string };
-export type Section = { kind: 'pics' | 'words' | 'copy'; pair?: PairId; heading: string; items: Item[]; sentences?: string[] };
+export type Item = { pic?: string; w: string; parts: { text: string; ans?: string }[]; ans: string[]; full: string;
+  /** bài "khoanh từ viết đúng": cách viết sai đặt cạnh từ đúng; altFirst = in cách viết sai trước */
+  alt?: string; altFirst?: boolean };
+export type Section = { kind: 'pics' | 'words' | 'choose' | 'copy'; pair?: PairId; heading: string; items: Item[]; sentences?: string[] };
 export type Sheet = { title: string; subtitle: string; rules: string[]; sections: Section[]; seed: number; scope?: string;
   /** nhắc giáo viên: cặp chưa học, hoặc tuần này chưa đủ từ cho số câu đã chọn */
   notes: string[] };
@@ -194,6 +196,12 @@ function wordHtml(it: Item, answers: boolean, blankWide = false) {
     : esc(p.text))).join('');
 }
 
+function chooseHtml(it: Item, answers: boolean) {
+  const ok = answers ? `<b style="color:#d32f2f;border:1.5px solid #d32f2f;border-radius:12px;padding:0 4pt">${esc(it.full)}</b>` : esc(it.full);
+  const bad = esc(it.alt ?? '');
+  return `${it.altFirst ? bad : ok} <span style="color:#9e9e9e">/</span> ${it.altFirst ? ok : bad}`;
+}
+
 /** Toàn bộ văn bản HTML (đề + trang đáp án nếu withKey). Dùng được cho xem trước, in, xuất .docx */
 export function sheetHtml(sheet: Sheet, opts: { withKey?: boolean; school?: string; className?: string; teacher?: string; look?: Partial<SheetLook> } = {}): string {
   const look: SheetLook = { ...DEFAULT_LOOK, ...opts.look };
@@ -245,6 +253,17 @@ export function sheetHtml(sheet: Sheet, opts: { withKey?: boolean; school?: stri
       }
       return h + `<table width="100%" cellspacing="0" cellpadding="3" style="width:100%;border:1.5px dashed ${BADGE[i % BADGE.length]};border-radius:10px">${rows.join('')}</table>`;
     }
+    if (s.kind === 'choose') {
+      // khoanh từ viết đúng: "vẽ tranh / vẻ tranh"; trang đáp án khoanh sẵn từ đúng
+      const cols = 3;
+      const rows: string[] = [];
+      for (let k = 0; k < s.items.length; k += cols) {
+        const cells = s.items.slice(k, k + cols).map((it) => `<td width="33%" style="padding:${big ? 4 : 1}pt 6pt;font-size:${FS}pt">${chooseHtml(it, answers)}</td>`);
+        while (cells.length < cols) cells.push('<td width="33%"></td>');
+        rows.push(`<tr>${cells.join('')}</tr>`);
+      }
+      return h + `<table width="100%" cellspacing="0" cellpadding="3" style="width:100%;border:1.5px dashed ${BADGE[i % BADGE.length]};border-radius:10px">${rows.join('')}</table>`;
+    }
     // tập chép: câu mẫu + dòng kẻ ô li
     const lines = (s.sentences ?? []).map((t) => `<p class="ws-hand" style="margin:0;font-size:${Math.round((big ? 18 : 16) * hand.k)}pt;color:#1a237e">${esc(t)}</p>`).join('');
     const ruled = answers || look.copyRows <= 0 ? '' : oliRows(look.paper, Math.min(10, look.copyRows));
@@ -268,7 +287,7 @@ export function sheetHtml(sheet: Sheet, opts: { withKey?: boolean; school?: stri
     sheet.sections.filter((s) => s.kind !== 'copy').forEach((s, i) => {
       n++;
       body.push(`<p style="margin:8pt 0 2pt;font-size:13pt"><b>Bài ${n}.</b> ${esc(s.heading)}</p>`);
-      body.push(`<p style="margin:0 0 4pt;font-size:13pt">${s.items.map((it, k) => `${k + 1}) ${wordHtml(it, true)}`).join('&emsp; ')}</p>`);
+      body.push(`<p style="margin:0 0 4pt;font-size:13pt">${s.items.map((it, k) => `${k + 1}) ${s.kind === 'choose' ? `<b style="color:#d32f2f">${esc(it.full)}</b>` : wordHtml(it, true)}`).join('&emsp; ')}</p>`);
       void i;
     });
     body.push('</div>');

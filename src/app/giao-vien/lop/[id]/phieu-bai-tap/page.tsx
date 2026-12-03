@@ -13,8 +13,8 @@ import '@/styles/dash.css';
 export const metadata: Metadata = { title: 'Phiếu bài tập · EduChain Kids' };
 export const dynamic = 'force-dynamic';
 
-// Phiếu bài tập in / giao làm trên app. Quyền: giáo viên (ở đây) + teaches_class (trong database khi giao bài).
-export default async function WorksheetPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ lesson?: string }> }) {
+// Phiếu bài tập in / giao làm trên app; môn Tiếng Việt có thêm Phiếu chính tả (?mon=tieng-viet&loai=chinh-ta). Quyền: giáo viên (ở đây) + teaches_class (trong database khi giao bài).
+export default async function WorksheetPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ lesson?: string; mon?: string; loai?: string }> }) {
   const { id } = await params;
   warmClass(id);
   const sp = await searchParams;
@@ -33,7 +33,10 @@ export default async function WorksheetPage({ params, searchParams }: { params: 
       <LearnHeader />
       <main className="dash wrap">
         <Link href={`/giao-vien/lop/${id}`} className="dash-back no-print"><ArrowLeft aria-hidden="true" /> Lớp {c.name}</Link>
-        <GradeReady grade={c.grade}><WorksheetBuilder classId={c.id} className={c.name} grade={c.grade} presetLesson={sp.lesson?.slice(0, 120)} /></GradeReady>
+        <GradeReady grade={c.grade}><WorksheetBuilder classId={c.id} className={c.name} grade={c.grade} presetLesson={sp.lesson?.slice(0, 120)}
+          presetSubject={sp.mon === 'tieng-viet' || sp.loai === 'chinh-ta' ? 'tieng-viet' : undefined}
+          presetKind={sp.loai === 'chinh-ta' ? 'chinh-ta' : sp.loai === 'ca-hai' ? 'ca-hai' : undefined}
+          teacher={viewer.displayName === 'Bạn' ? '' : viewer.displayName} /></GradeReady>
       </main>
     </>
   );
