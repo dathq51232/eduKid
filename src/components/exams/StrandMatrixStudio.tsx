@@ -2,7 +2,7 @@
 
 // Trình soạn "Ma trận theo mạch" (mẫu nhà trường): giáo viên sửa MỘT bảng gốc — bài kiểm tra, mạch, dòng, ô [mức × hình thức];
 // ma trận câu hỏi, dòng tổng, tỉ lệ, soát lỗi tự tính. Tải Word / Excel đủ 3 bảng; lưu vào đề của lớp (exam_papers).
-import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { AlertTriangle, ArrowDown, ArrowUp, BookOpenCheck, CheckCircle2, FileDown, FileSpreadsheet, FolderOpen, Link2, Plus, RotateCcw, Save, Trash2, X } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { schoolYearOf } from '@/lib/classroom/comments';
@@ -176,10 +176,12 @@ export default function StrandMatrixStudio({ classId, grade }: { classId: string
               <span className="mx-grow" />
               {m.papers.length > 1 && <button type="button" className="mx-icon" aria-label="Xoá bài" onClick={() => window.confirm(`Xoá bài “${p.name}”?`) && edit((d) => { d.papers.splice(pi, 1); })}><Trash2 aria-hidden="true" /></button>}
             </div>
-            <div className="table-scroll">
+            {/* Bảng co theo khung (không thanh cuộn ngang): cột ô chia đều phần còn lại; máy hẹp → mỗi dòng thành thẻ, ô xếp lưới */}
+            <div className="mx-fit">
               <table className="mx-table">
+                <colgroup><col className="mx-c-wide" />{L.flatMap((l) => F.map((f) => <col key={l.id + f.id} />))}<col className="mx-c-sum" /></colgroup>
                 <thead>
-                  <tr><th rowSpan={2} className="mx-wide">Mạch · Nội dung · Yêu cầu cần đạt</th>{L.map((l) => <th key={l.id} colSpan={F.length}>{l.name}</th>)}<th rowSpan={2}>Tổng</th><th rowSpan={2} aria-label="Thao tác" /></tr>
+                  <tr><th rowSpan={2} className="mx-wide">Mạch · Nội dung · Yêu cầu cần đạt</th>{L.map((l) => <th key={l.id} colSpan={F.length}>{l.name}</th>)}<th rowSpan={2}>Tổng</th></tr>
                   <tr>{L.flatMap((l) => F.map((f) => <th key={l.id + f.id} className="mx-form">{f.name}</th>))}</tr>
                 </thead>
                 {p.strands.map((s, si) => {
@@ -188,14 +190,15 @@ export default function StrandMatrixStudio({ classId, grade }: { classId: string
                     <tbody key={s.id}>
                       <tr className="mx-strand">
                         <td colSpan={L.length * F.length + 2}>
-                          <input value={s.name} placeholder="Tên mạch kiến thức, kĩ năng" aria-label="Tên mạch" onChange={(e) => edit((d) => { d.papers[pi].strands[si].name = e.target.value; })} />
-                          <label className="mx-chk"><input type="checkbox" checked={!!s.oral} onChange={(e) => edit((d) => { d.papers[pi].strands[si].oral = e.target.checked || undefined; })} /> Kiểm tra miệng</label>
-                          <span className="mx-muted">{st.n} câu · {fmtNum(st.p)} điểm</span>
-                        </td>
-                        <td className="mx-act">
-                          <button type="button" className="mx-icon" aria-label="Lên" onClick={() => edit((d) => move(d.papers[pi].strands, si, -1))}><ArrowUp aria-hidden="true" /></button>
-                          <button type="button" className="mx-icon" aria-label="Xuống" onClick={() => edit((d) => move(d.papers[pi].strands, si, 1))}><ArrowDown aria-hidden="true" /></button>
-                          <button type="button" className="mx-icon" aria-label="Xoá mạch" onClick={() => window.confirm(`Xoá mạch “${s.name}”?`) && edit((d) => { d.papers[pi].strands.splice(si, 1); })}><Trash2 aria-hidden="true" /></button>
+                          <div className="mx-line">
+                            <input value={s.name} placeholder="Tên mạch kiến thức, kĩ năng" aria-label="Tên mạch" onChange={(e) => edit((d) => { d.papers[pi].strands[si].name = e.target.value; })} />
+                            <label className="mx-chk"><input type="checkbox" checked={!!s.oral} onChange={(e) => edit((d) => { d.papers[pi].strands[si].oral = e.target.checked || undefined; })} /> Kiểm tra miệng</label>
+                            <span className="mx-muted">{st.n} câu · {fmtNum(st.p)} điểm</span>
+                            <span className="mx-grow" />
+                            <button type="button" className="mx-icon" aria-label="Chuyển mạch lên" onClick={() => edit((d) => move(d.papers[pi].strands, si, -1))}><ArrowUp aria-hidden="true" /></button>
+                            <button type="button" className="mx-icon" aria-label="Chuyển mạch xuống" onClick={() => edit((d) => move(d.papers[pi].strands, si, 1))}><ArrowDown aria-hidden="true" /></button>
+                            <button type="button" className="mx-icon" aria-label="Xoá mạch" onClick={() => window.confirm(`Xoá mạch “${s.name}”?`) && edit((d) => { d.papers[pi].strands.splice(si, 1); })}><Trash2 aria-hidden="true" /></button>
+                          </div>
                         </td>
                       </tr>
                       {s.rows.map((r, ri) => {
@@ -203,36 +206,38 @@ export default function StrandMatrixStudio({ classId, grade }: { classId: string
                         const at = (d: StrandMatrix) => d.papers[pi].strands[si].rows[ri];
                         return (
                           <Fragment key={r.id}>
-                          <tr>
+                          <tr className="mx-row">
                             <td className="mx-wide">
-                              <input value={r.content} placeholder="Nội dung" aria-label="Nội dung" onChange={(e) => edit((d) => { at(d).content = e.target.value; })} />
+                              <div className="mx-line is-tight">
+                                <input value={r.content} placeholder="Nội dung" aria-label="Nội dung" onChange={(e) => edit((d) => { at(d).content = e.target.value; })} />
+                                <button type="button" className="mx-icon" aria-label="Chuyển dòng lên" onClick={() => edit((d) => move(d.papers[pi].strands[si].rows, ri, -1))}><ArrowUp aria-hidden="true" /></button>
+                                <button type="button" className="mx-icon" aria-label="Chuyển dòng xuống" onClick={() => edit((d) => move(d.papers[pi].strands[si].rows, ri, 1))}><ArrowDown aria-hidden="true" /></button>
+                                <button type="button" className="mx-icon" aria-label="Xoá dòng" onClick={() => edit((d) => { d.papers[pi].strands[si].rows.splice(ri, 1); })}><Trash2 aria-hidden="true" /></button>
+                              </div>
                               <textarea value={r.yccd} rows={2} placeholder="Yêu cầu cần đạt" aria-label="Yêu cầu cần đạt" onChange={(e) => edit((d) => { at(d).yccd = e.target.value; })} />
-                              {topics.length > 0 && (
-                                <button type="button" className={`mx-link${r.codes?.length ? ' is-on' : ''}`} aria-expanded={pick === r.id} onClick={() => setPick(pick === r.id ? null : r.id)}>
-                                  <BookOpenCheck aria-hidden="true" /> {r.codes?.length ? `${r.codes.length} YCCĐ chương trình` : 'Chọn YCCĐ chương trình'}
-                                </button>
-                              )}
-                              <label className="mx-chk"><input type="checkbox" checked={!!r.group} onChange={(e) => edit((d) => { at(d).group = e.target.checked || undefined; })} /> Một câu có ý a, b, c</label>
+                              <div className="mx-line">
+                                {topics.length > 0 && (
+                                  <button type="button" className={`mx-link${r.codes?.length ? ' is-on' : ''}`} aria-expanded={pick === r.id} onClick={() => setPick(pick === r.id ? null : r.id)}>
+                                    <BookOpenCheck aria-hidden="true" /> {r.codes?.length ? `${r.codes.length} YCCĐ chương trình` : 'Chọn YCCĐ chương trình'}
+                                  </button>
+                                )}
+                                <label className="mx-chk"><input type="checkbox" checked={!!r.group} onChange={(e) => edit((d) => { at(d).group = e.target.checked || undefined; })} /> Một câu có ý a, b, c</label>
+                              </div>
                             </td>
                             {L.flatMap((l) => F.map((f) => {
                               const c = cellOf(r, l.id, f.id), k = cellKey(l.id, f.id);
                               const set = (field: 'n' | 'p', v: number) => edit((d) => { const row = at(d); row.cells[k] = { ...cellOf(row, l.id, f.id), [field]: field === 'n' ? Math.round(v) : v }; });
                               return (
-                                <td key={k} className={`mx-cell${c.n || c.p ? ' is-on' : ''}`}>
-                                  <Num v={c.n} step={1} label={`${l.name} ${f.name} số câu`} onChange={(v) => set('n', v)} /><small>câu</small>
-                                  <Num v={c.p} step={0.25} label={`${l.name} ${f.name} số điểm`} onChange={(v) => set('p', v)} /><small>điểm</small>
+                                <td key={k} className={`mx-cell${c.n || c.p ? ' is-on' : ''}`} data-h={`${l.name} · ${f.name}`}>
+                                  <span className="mx-in"><Num v={c.n} step={1} label={`${l.name} ${f.name} số câu`} onChange={(v) => set('n', v)} /><small>câu</small></span>
+                                  <span className="mx-in"><Num v={c.p} step={0.25} label={`${l.name} ${f.name} số điểm`} onChange={(v) => set('p', v)} /><small>đ</small></span>
                                 </td>
                               );
                             }))}
-                            <td className="mx-sum">{rt.n}<small> câu</small><br />{fmtNum(rt.p)}<small> đ</small></td>
-                            <td className="mx-act">
-                              <button type="button" className="mx-icon" aria-label="Lên" onClick={() => edit((d) => move(d.papers[pi].strands[si].rows, ri, -1))}><ArrowUp aria-hidden="true" /></button>
-                              <button type="button" className="mx-icon" aria-label="Xuống" onClick={() => edit((d) => move(d.papers[pi].strands[si].rows, ri, 1))}><ArrowDown aria-hidden="true" /></button>
-                              <button type="button" className="mx-icon" aria-label="Xoá dòng" onClick={() => edit((d) => { d.papers[pi].strands[si].rows.splice(ri, 1); })}><Trash2 aria-hidden="true" /></button>
-                            </td>
+                            <td className="mx-sum" data-h="Tổng">{rt.n}<small> câu</small><br />{fmtNum(rt.p)}<small> đ</small></td>
                           </tr>
                           {pick === r.id && (
-                            <tr className="mx-pickrow"><td colSpan={L.length * F.length + 3}><div className="mx-pick">
+                            <tr className="mx-pickrow"><td colSpan={L.length * F.length + 2}><div className="mx-pick">
                                   {topics.map((t) => (
                                     <fieldset key={t.code}><legend>{t.title}</legend>
                                       {t.outcomes.map((o) => (
@@ -252,23 +257,26 @@ export default function StrandMatrixStudio({ classId, grade }: { classId: string
                           </Fragment>
                         );
                       })}
-                      <tr><td colSpan={L.length * F.length + 3}>
+                      <tr className="mx-addrow"><td colSpan={L.length * F.length + 2}>
                         <button type="button" className="btn btn-outline btn-sm" onClick={() => edit((d) => { d.papers[pi].strands[si].rows.push({ id: smId('r'), content: '', yccd: '', cells: {} }); })}><Plus aria-hidden="true" /> Thêm dòng</button>
                       </td></tr>
                     </tbody>
                   );
                 })}
                 <tfoot>
-                  <tr><th>Tổng số câu · số điểm</th>{L.flatMap((l) => F.map((f) => { const g = grid[cellKey(l.id, f.id)]; return <td key={l.id + f.id} className="mx-sum">{g?.n || ''}{g?.n ? <><br />{fmtNum(g.p)}</> : ''}</td>; }))}<td className="mx-sum">{tot.n}<br />{fmtNum(tot.p)}</td><td /></tr>
-                  <tr>
-                    <th>Tỉ lệ{p.strands.some((s) => s.oral) && p.strands.some((s) => !s.oral) ? ' (không tính phần miệng)' : ''}</th>
+                  <tr className="mx-row"><th className="mx-wide">Tổng số câu · số điểm</th>{L.flatMap((l) => F.map((f) => { const g = grid[cellKey(l.id, f.id)]; return <td key={l.id + f.id} className="mx-sum" data-h={`${l.name} · ${f.name}`}>{g?.n || ''}{g?.n ? <><br />{fmtNum(g.p)}</> : ''}</td>; }))}<td className="mx-sum" data-h="Tổng">{tot.n}<br />{fmtNum(tot.p)}</td></tr>
+                  <tr className="mx-row">
+                    <th className="mx-wide">
+                      Tỉ lệ{p.strands.some((s) => s.oral) && p.strands.some((s) => !s.oral) ? ' (không tính phần miệng)' : ''}
+                      <label className="mx-chk"><input type="checkbox" checked={!!p.target} onChange={(e) => edit((d) => { d.papers[pi].target = e.target.checked ? d.levels.map((_, i) => ratio[i] ?? 0) : undefined; })} /> Soát tỉ lệ</label>
+                    </th>
                     {L.map((l, li) => (
-                      <td key={l.id} colSpan={F.length} className="mx-sum">
+                      <td key={l.id} colSpan={F.length} className="mx-sum mx-ratio" data-h={l.name} style={{ '--mx-span': F.length } as CSSProperties}>
                         {fmtNum(ratio[li])}%
                         {p.target && <span className="mx-target">mục tiêu <Num v={p.target[li] ?? 0} step={5} label={`Mục tiêu ${l.name}`} onChange={(v) => edit((d) => { d.papers[pi].target![li] = v; })} />%</span>}
                       </td>
                     ))}
-                    <td colSpan={2}><label className="mx-chk"><input type="checkbox" checked={!!p.target} onChange={(e) => edit((d) => { d.papers[pi].target = e.target.checked ? d.levels.map((_, i) => ratio[i] ?? 0) : undefined; })} /> Soát tỉ lệ</label></td>
+                    <td className="mx-sum mx-hide-sm" />
                   </tr>
                 </tfoot>
               </table>
