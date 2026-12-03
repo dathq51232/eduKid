@@ -1,6 +1,8 @@
 // Vẽ thư khen lên canvas ngay trên trình duyệt (không gửi dữ liệu đi đâu, không dùng thư viện ngoài).
 // Cùng một hàm vẽ cho: ảnh xem trước, ảnh PNG, trang PDF và bản in.
-import { LETTER_H, LETTER_W, type PraiseTemplate } from './templates';
+import { LETTER_H, LETTER_W, isMascotSticker, type PraiseTemplate } from './templates';
+import { characterById, characterSrc } from '@/lib/creative/characters';
+import { CHAR_BASE_W, type CharacterPlacement } from '@/lib/creative/types';
 import { drawPhoto, slotBox, type LetterPhoto } from './photos';
 import { EMOJIS, adjOf, fillVars, type BlockAdj, type BlockKey, type DesignItem, type PraiseDesign } from './design';
 
@@ -103,7 +105,8 @@ export async function loadTemplateAssets(t: PraiseTemplate, design?: PraiseDesig
 }
 export async function loadItemImages(design?: PraiseDesign | null, hd = false) {
   const items = new Map<string, HTMLImageElement>();
-  const srcs = [...new Set((design?.items ?? []).filter((i) => i.kind === 'image').map((i) => (i as { src: string }).src))];
+  const ch = characterSrc(design?.character?.id, design?.character?.expression);
+  const srcs = [...new Set([...(design?.items ?? []).filter((i) => i.kind === 'image').map((i) => (i as { src: string }).src), ...(ch ? [ch] : [])])];
   await Promise.all(srcs.map(async (src) => { try { items.set(src, await loadBest(src, hd)); } catch { /* ảnh lỗi: bỏ qua */ } }));
   return items;
 }
@@ -653,6 +656,29 @@ export function drawItem(ctx: Ctx, it: DesignItem, d: LetterData, assets?: Lette
   ctx.restore();
 }
 
+/** Khung nhân vật theo px của thư (1414 × 1000) */
+export function charBox(c: CharacterPlacement, assets?: LetterAssets | null): Box {
+  const src = characterSrc(c.id, c.expression);
+  const im = src ? assets?.items?.get(src) : undefined;
+  const aspect = im ? im.naturalHeight / im.naturalWidth : characterById(c.id)?.aspect ?? 1.38;
+  const w = LETTER_W * CHAR_BASE_W * c.position.scale;
+  return { x: c.position.x * LETTER_W, y: c.position.y * LETTER_H, w, h: w * aspect };
+}
+function drawCharacter(ctx: Ctx, c: CharacterPlacement, assets: LetterAssets) {
+  const src = characterSrc(c.id, c.expression);
+  const im = src ? assets.items?.get(src) : undefined;
+  if (!im) return;
+  const b = charBox(c, assets);
+  ctx.save();
+  ctx.translate(b.x + b.w / 2, b.y + b.h / 2);
+  if (c.flip) ctx.scale(-1, 1);
+  ctx.shadowColor = 'rgba(0,0,0,.14)';
+  ctx.shadowBlur = 14;
+  ctx.shadowOffsetY = 7;
+  ctx.drawImage(im, -b.w / 2, -b.h / 2, b.w, b.h);
+  ctx.restore();
+}
+
 /** Vẽ trọn một thư lên ctx (hệ tọa độ 1414 × 1000; gọi ctx.scale trước nếu cần ảnh lớn hơn) */
 export function drawLetter(ctx: Ctx, t0: PraiseTemplate, assets: LetterAssets, d: LetterData, design?: PraiseDesign | null) {
   const t = withColors(t0, design);
@@ -661,7 +687,7 @@ export function drawLetter(ctx: Ctx, t0: PraiseTemplate, assets: LetterAssets, d
   ctx.drawImage(assets.art, 0, 0, LETTER_W, LETTER_H);
   if (!design?.hideStickers) t.stickers.forEach((st, i) => {
     const im = assets.stickers[i];
-    if (!im) return;
+    if (!im || (design?.character && isMascotSticker(st))) return;
     const h = (st.w * im.naturalHeight) / im.naturalWidth;
     ctx.save();
     ctx.translate(st.x + st.w / 2, st.y + h / 2);
@@ -672,6 +698,7 @@ export function drawLetter(ctx: Ctx, t0: PraiseTemplate, assets: LetterAssets, d
     ctx.drawImage(im, -st.w / 2, -h / 2, st.w, h);
     ctx.restore();
   });
+  if (design?.character) drawCharacter(ctx, design.character, assets);
   if (t.panel) {
     const p = t.panel;
     ctx.save();

@@ -2,6 +2,8 @@
 // (tiêu đề, nội dung, chữ ký), đổi màu chữ, thêm chữ, sticker, biểu tượng, hình, ảnh (logo trường…).
 // Lưu trên máy giáo viên theo từng mẫu; áp dụng cho mọi thư khi xuất PDF / ảnh / in.
 
+import type { CharacterPlacement } from '@/lib/creative/types';
+
 export type BlockKey = 'title' | 'body' | 'sign';
 export const BLOCK_LABEL: Record<BlockKey, string> = { title: 'Tiêu đề THƯ KHEN', body: 'Nội dung khen', sign: 'Khối ký tên' };
 
@@ -16,10 +18,11 @@ export type ShapeItem = Base & { kind: 'shape'; shape: ShapeKind; w: number; h: 
 export type DesignItem = TextItem | ImageItem | ShapeItem;
 
 export type DesignColors = { title?: string; titleRing?: string; name?: string; ink?: string; wish?: string };
-export type PraiseDesign = { v: 1; blocks: Partial<Record<BlockKey, BlockAdj>>; colors: DesignColors; items: DesignItem[]; hideStickers?: boolean };
+/** character: nhân vật của Xưởng mẫu (toạ độ chuẩn hoá 0–1), vẽ trên nền, dưới chữ */
+export type PraiseDesign = { v: 1; blocks: Partial<Record<BlockKey, BlockAdj>>; colors: DesignColors; items: DesignItem[]; hideStickers?: boolean; character?: CharacterPlacement };
 
 export const emptyDesign = (): PraiseDesign => ({ v: 1, blocks: {}, colors: {}, items: [] });
-export const isCustomized = (d?: PraiseDesign | null) => !!d && (d.items.length > 0 || Object.keys(d.blocks).length > 0 || Object.values(d.colors).some(Boolean) || !!d.hideStickers);
+export const isCustomized = (d?: PraiseDesign | null) => !!d && (d.items.length > 0 || Object.keys(d.blocks).length > 0 || Object.values(d.colors).some(Boolean) || !!d.hideStickers || !!d.character);
 export const adjOf = (d: PraiseDesign | null | undefined, k: BlockKey): BlockAdj => d?.blocks[k] ?? { dx: 0, dy: 0, k: 1 };
 export const uid = () => Math.random().toString(36).slice(2, 9);
 

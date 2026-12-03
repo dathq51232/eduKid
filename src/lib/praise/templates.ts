@@ -39,6 +39,8 @@ export type PraiseTemplate = {
   panel?: { x: number; y: number; w: number; h: number; alpha: number };
   labels?: PraiseLabel[];
   stickers: { id?: StickerId; src?: string; x: number; y: number; w: number; rot?: number }[];
+  /** chỗ gợi ý đặt nhân vật (toạ độ 0–1, góc trên trái; scale 1 = rộng 16% trang) — không có thì dùng góc dưới trái */
+  charSlot?: { x: number; y: number; scale: number };
   ink: string;
   title: { fill: string; ring: string; size: number };
   name: { fill: string; ring: string };
@@ -739,6 +741,21 @@ export const PRAISE_TEMPLATES: PraiseTemplate[] = [
     pic('bang-go', 'Bảng gỗ', [1, 2, 3, 4, 5], { area: [270, 1190], top: 288, bottom: 610, footY: 640, signX: 735, signW: 420, ink: '#5b3415', title: ['#7c2d12', '#fde68a', 100], name: ['#b91c1c', '#fff7ed'] }),
   ],
 ];
+
+/** Sticker Milo gắn sẵn trong mẫu — được thay bằng nhân vật thầy cô chọn */
+export const isMascotSticker = (st: PraiseTemplate['stickers'][number]) => !!st.src?.startsWith('/brand/milo');
+/** Chỗ gợi ý đặt nhân vật: charSlot của mẫu → chỗ của sticker Milo có sẵn → góc dưới trái */
+export function charSlotOf(t: PraiseTemplate): { x: number; y: number; scale: number } {
+  if (t.charSlot) return t.charSlot;
+  const m = t.stickers.find(isMascotSticker);
+  if (m) {
+    const scale = +(m.w / (LETTER_W * 0.16)).toFixed(2);
+    // giữ trọn nhân vật trong trang (ảnh Milo cao ≈ 1,38 lần rộng)
+    const maxY = 1 - (m.w * 1.38) / LETTER_H - 0.02;
+    return { x: +(m.x / LETTER_W).toFixed(3), y: +Math.min(m.y / LETTER_H, maxY).toFixed(3), scale };
+  }
+  return { x: 0.035, y: 0.56, scale: 1 };
+}
 
 export const templateById = (id: string): PraiseTemplate => PRAISE_TEMPLATES.find((t) => t.id === id) ?? PRAISE_TEMPLATES[0];
 

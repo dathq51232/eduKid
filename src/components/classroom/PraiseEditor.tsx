@@ -5,11 +5,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlignCenter, AlignLeft, AlignRight, ArrowDown, ArrowUp, Bold, Circle, Copy, Eye, EyeOff, Heart, ImagePlus, Minus, Redo2, RotateCcw,
-  Shapes, Smile, Square, Star, Sticker, Trash2, Type, Undo2, X,
+  FlipHorizontal2, Shapes, Smile, Square, Star, Sticker, Trash2, Type, Undo2, UserRound, X,
 } from 'lucide-react';
 import { STICKERS } from '@/lib/stickers';
-import { LETTER_H, LETTER_W, type PraiseTemplate } from '@/lib/praise/templates';
-import { blockBoxes, drawLetter, itemBox, loadItemImages, loadTemplateAssets, type LetterAssets, type LetterData } from '@/lib/praise/render';
+import { LETTER_H, LETTER_W, charSlotOf, type PraiseTemplate } from '@/lib/praise/templates';
+import { CHARACTERS, characterById, expressionOf } from '@/lib/creative/characters';
+import type { CharacterPlacement } from '@/lib/creative/types';
+import { blockBoxes, charBox, drawLetter, itemBox, loadItemImages, loadTemplateAssets, type LetterAssets, type LetterData } from '@/lib/praise/render';
 import {
   BLOCK_LABEL, EMOJIS, PALETTE, TEXT_PRESETS, VARS, adjOf, emptyDesign, shrinkImage, uid,
   type BlockAdj, type BlockKey, type DesignItem, type FontKey, type PraiseDesign, type ShapeItem, type ShapeKind, type TextItem,
@@ -18,9 +20,9 @@ import '@/styles/adm.css';
 import '@/styles/pe.css';
 import '@/styles/btn.css';
 
-type Sel = { kind: 'block'; key: BlockKey } | { kind: 'item'; id: string } | null;
-type Tab = 'text' | 'sticker' | 'emoji' | 'shape' | 'image';
-type Drag = { mode: 'move' | 'size' | 'rot'; sx: number; sy: number; cx: number; cy: number; before: PraiseDesign; orig: BlockAdj | DesignItem };
+type Sel = { kind: 'block'; key: BlockKey } | { kind: 'item'; id: string } | { kind: 'char' } | null;
+type Tab = 'char' | 'text' | 'sticker' | 'emoji' | 'shape' | 'image';
+type Drag = { mode: 'move' | 'size' | 'rot'; sx: number; sy: number; cx: number; cy: number; before: PraiseDesign; orig: BlockAdj | DesignItem | CharacterPlacement };
 
 const FONTS: { key: FontKey; label: string }[] = [
   { key: 'baloo', label: 'Tròn (Baloo)' }, { key: 'oswald', label: 'Đứng (Oswald)' }, { key: 'script', label: 'Viết tay' },
@@ -47,7 +49,7 @@ export default function PraiseEditor({ tpl, data, initial, onSave, onClose }: {
   const [past, setPast] = useState<PraiseDesign[]>([]);
   const [future, setFuture] = useState<PraiseDesign[]>([]);
   const [sel, setSel] = useState<Sel>(null);
-  const [tab, setTab] = useState<Tab>('text');
+  const [tab, setTab] = useState<Tab>('char');
   const [assets, setAssets] = useState<LetterAssets | null>(null);
   const [guides, setGuides] = useState<{ v: boolean; h: boolean }>({ v: false, h: false });
   const [note, setNote] = useState('');
@@ -68,7 +70,7 @@ export default function PraiseEditor({ tpl, data, initial, onSave, onClose }: {
   /* ------------------------------------------------ tải ảnh & vẽ */
   useEffect(() => { let live = true; void loadTemplateAssets(tpl, design).then((a) => { if (live) setAssets(a); }); return () => { live = false; }; // eslint-disable-next-line react-hooks/exhaustive-deps -- ảnh nền chỉ tải lại khi đổi mẫu
   }, [tpl]);
-  const srcKey = design.items.filter((i) => i.kind === 'image').map((i) => (i as { src: string }).src.slice(-40)).join('|');
+  const srcKey = design.items.filter((i) => i.kind === 'image').map((i) => (i as { src: string }).src.slice(-40)).join('|') + `|${design.character?.id ?? ''}:${design.character?.expression ?? ''}`;
   useEffect(() => {
     if (!assets) return;
     let live = true;
@@ -96,6 +98,19 @@ export default function PraiseEditor({ tpl, data, initial, onSave, onClose }: {
     w: shape === 'line' ? 420 : frame ? 1200 : 220, h: shape === 'line' ? 8 : frame ? 820 : shape === 'rect' ? 140 : 200,
     fill: frame ? 'transparent' : shape === 'line' ? '#f59e0b' : '#fde68a', stroke: frame ? '#c0161b' : shape === 'line' ? '#f59e0b' : '#f59e0b', sw: frame ? 10 : shape === 'line' ? 8 : 4, radius: frame ? 36 : 24,
   } as ShapeItem);
+  /* ------------------------------------------------ nhân vật */
+  const pickChar = (id: string) => {
+    const c = characterById(id); if (!c) return;
+    edit((d) => {
+      const prev = d.character;
+      d.character = { id, expression: expressionOf(c, prev?.expression).id, position: prev?.position ?? { ...charSlotOf(tpl) }, flip: prev?.flip };
+    });
+    setSel({ kind: 'char' });
+  };
+  const patchChar = (patch: Partial<CharacterPlacement>) => edit((d) => { if (d.character) d.character = { ...d.character, ...patch }; });
+  const charPos = (patch: Partial<CharacterPlacement['position']>) => edit((d) => { if (d.character) d.character = { ...d.character, position: { ...d.character.position, ...patch } }; });
+  const selChar = sel?.kind === 'char' && design.character ? design.character : null;
+
   const onUpload = async (f?: File) => {
     if (!f) return;
     if (!f.type.startsWith('image/') || f.size > 8_000_000) { setNote('Chọn ảnh PNG/JPG dưới 8 MB.'); return; }
@@ -109,6 +124,7 @@ export default function PraiseEditor({ tpl, data, initial, onSave, onClose }: {
     if (!sel) return;
     const n = clone(design);
     if (sel.kind === 'item') n.items = n.items.filter((i) => i.id !== sel.id);
+    else if (sel.kind === 'char') delete n.character;
     else n.blocks[sel.key] = { ...adjOf(n, sel.key), hide: true };
     commit(n); setSel(null);
   }, [sel, design, commit]);
@@ -124,8 +140,9 @@ export default function PraiseEditor({ tpl, data, initial, onSave, onClose }: {
     e.preventDefault(); e.stopPropagation();
     setSel(s);
     const p = toLetter(e);
-    let cx: number, cy: number, orig: BlockAdj | DesignItem;
+    let cx: number, cy: number, orig: Drag['orig'];
     if (s.kind === 'block') { const b = boxes![s.key]; cx = b.x + b.w / 2; cy = b.y + b.h / 2; orig = { ...adjOf(design, s.key) }; }
+    else if (s.kind === 'char') { const c = design.character!; const b = charBox(c, assets); cx = b.x + b.w / 2; cy = b.y + b.h / 2; orig = JSON.parse(JSON.stringify(c)) as CharacterPlacement; }
     else { const it = design.items.find((i) => i.id === s.id)!; cx = it.x; cy = it.y; orig = { ...it }; }
     drag.current = { mode, sx: p.x, sy: p.y, cx, cy, before: clone(design), orig };
     (e.target as Element).setPointerCapture?.(e.pointerId);
@@ -143,11 +160,13 @@ export default function PraiseEditor({ tpl, data, initial, onSave, onClose }: {
       if (h) dy = LETTER_H / 2 - g.cy;
       setGuides({ v, h });
       if (sel.kind === 'block') { const o = g.orig as BlockAdj; n.blocks[sel.key] = { ...o, dx: Math.round(o.dx + dx), dy: Math.round(o.dy + dy) }; }
+      else if (sel.kind === 'char') { const o = g.orig as CharacterPlacement; n.character = { ...o, position: { ...o.position, x: clamp(+(o.position.x + dx / LETTER_W).toFixed(4), -0.2, 1), y: clamp(+(o.position.y + dy / LETTER_H).toFixed(4), -0.2, 1) } }; }
       else { const i = n.items.findIndex((x) => x.id === sel.id); const o = g.orig as DesignItem; n.items[i] = { ...n.items[i], x: Math.round(o.x + dx), y: Math.round(o.y + dy) } as DesignItem; }
     } else if (g.mode === 'size') {
       const d0 = Math.hypot(g.sx - g.cx, g.sy - g.cy) || 1, d1 = Math.hypot(p.x - g.cx, p.y - g.cy);
       const f = clamp(d1 / d0, 0.15, 6);
       if (sel.kind === 'block') { const o = g.orig as BlockAdj; n.blocks[sel.key] = { ...o, k: clamp(Math.round(o.k * f * 100) / 100, 0.35, 2.5) }; }
+      else if (sel.kind === 'char') { const o = g.orig as CharacterPlacement; n.character = { ...o, position: { ...o.position, scale: clamp(Math.round(o.position.scale * f * 100) / 100, 0.3, 3) } }; }
       else {
         const i = n.items.findIndex((x) => x.id === sel.id); const o = g.orig as DesignItem;
         if (o.kind === 'text') n.items[i] = { ...o, size: clamp(Math.round(o.size * f), 12, 260) };
@@ -184,6 +203,7 @@ export default function PraiseEditor({ tpl, data, initial, onSave, onClose }: {
         const dx = e.key === 'ArrowLeft' ? -st : e.key === 'ArrowRight' ? st : 0, dy = e.key === 'ArrowUp' ? -st : e.key === 'ArrowDown' ? st : 0;
         const n = clone(design);
         if (sel.kind === 'block') { const a = adjOf(n, sel.key); n.blocks[sel.key] = { ...a, dx: a.dx + dx, dy: a.dy + dy }; }
+        else if (sel.kind === 'char') { if (n.character) n.character.position = { ...n.character.position, x: +(n.character.position.x + dx / LETTER_W).toFixed(4), y: +(n.character.position.y + dy / LETTER_H).toFixed(4) }; }
         else { const i = n.items.findIndex((x) => x.id === sel.id); if (i >= 0) n.items[i] = { ...n.items[i], x: n.items[i].x + dx, y: n.items[i].y + dy } as DesignItem; }
         commit(n);
       }
@@ -216,11 +236,29 @@ export default function PraiseEditor({ tpl, data, initial, onSave, onClose }: {
 
       <div className="pe-body">
         <nav className="pe-tools" aria-label="Thêm vào thư">
-          {([['text', Type, 'Chữ'], ['sticker', Sticker, 'Sticker'], ['emoji', Smile, 'Biểu tượng'], ['shape', Shapes, 'Hình'], ['image', ImagePlus, 'Ảnh']] as const).map(([k, Icon, label]) => (
+          {([['char', UserRound, 'Nhân vật'], ['text', Type, 'Chữ'], ['sticker', Sticker, 'Sticker'], ['emoji', Smile, 'Biểu tượng'], ['shape', Shapes, 'Hình'], ['image', ImagePlus, 'Ảnh']] as const).map(([k, Icon, label]) => (
             <button key={k} type="button" className={tab === k ? 'is-on' : ''} onClick={() => setTab(k)}><Icon aria-hidden="true" /><span>{label}</span></button>
           ))}
         </nav>
         <aside className="pe-lib">
+          {tab === 'char' && (
+            <div className="pe-lib-list">
+              <p className="pe-hint">Chọn bạn đồng hành đứng cạnh lời khen. Kéo trên thư để dời chỗ, chấm xanh để phóng to.</p>
+              <div className="pe-grid pe-chars">
+                {CHARACTERS.map((c) => {
+                  const on = design.character?.id === c.id;
+                  return (
+                    <button key={c.id} type="button" className={on ? 'is-on' : ''} title={c.hint} aria-pressed={on} onClick={() => pickChar(c.id)}>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={c.expressions[0].thumb} alt="" loading="lazy" />
+                      <span>{c.name}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              {design.character && <button type="button" className="btn btn-outline btn-sm" onClick={() => { edit((d) => { delete d.character; }); setSel(null); }}><Trash2 aria-hidden="true" /> Bỏ nhân vật</button>}
+            </div>
+          )}
           {tab === 'text' && (
             <div className="pe-lib-list">
               <p className="pe-hint">Bấm để thêm vào giữa thư, rồi kéo tới chỗ muốn đặt. Gõ <code>{'{ten}'}</code> để chèn tên từng em.</p>
@@ -282,6 +320,15 @@ export default function PraiseEditor({ tpl, data, initial, onSave, onClose }: {
                 </div>
               );
             })}
+            {assets && design.character && (() => {
+              const on = sel?.kind === 'char';
+              return (
+                <div className={`pe-box${on ? ' is-sel' : ''}`} style={pct(charBox(design.character, assets))} onPointerDown={(e) => startDrag(e, { kind: 'char' }, 'move')} title="Nhân vật">
+                  {on && <span className="pe-tag">Nhân vật</span>}
+                  {on && handles({ kind: 'char' }, false)}
+                </div>
+              );
+            })()}
             {assets && design.items.map((it) => {
               const b = itemBox(it, data, assets);
               const on = sel?.kind === 'item' && sel.id === it.id;
@@ -331,6 +378,42 @@ export default function PraiseEditor({ tpl, data, initial, onSave, onClose }: {
                   <button type="button" className="btn btn-outline btn-sm" onClick={removeSel}><EyeOff aria-hidden="true" /> Ẩn khối</button>
                 </div>
                 <p className="pe-hint">Nội dung chữ của khối này sửa ở mục 2 “Nội dung chung”. Màu chữ: bỏ chọn rồi đổi ở “Màu chữ của mẫu”.</p>
+              </>
+            );
+          })()}
+
+          {selChar && (() => {
+            const c = characterById(selChar.id);
+            if (!c) return null;
+            return (
+              <>
+                <h3>{c.name}</h3>
+                <p className="pe-hint">{c.hint}</p>
+                <div className="pe-field"><span>Biểu cảm</span>
+                  <div className="pe-row">
+                    {c.expressions.map((e) => (
+                      <button key={e.id} type="button" className={`btn btn-sm ${selChar.expression === e.id ? 'btn-primary' : 'btn-outline'}`} onClick={() => patchChar({ expression: e.id })}>{e.label}</button>
+                    ))}
+                  </div>
+                  {c.expressions.length < 2 && <small className="pe-hint">Nhân vật này mới có một biểu cảm.</small>}
+                </div>
+                <label className="pe-range"><span>Cỡ {Math.round(selChar.position.scale * 100)}%</span><input type="range" min={30} max={300} value={Math.round(selChar.position.scale * 100)} onChange={(e) => charPos({ scale: Number(e.target.value) / 100 })} /></label>
+                <label className="pe-range"><span>Ngang {Math.round(selChar.position.x * 100)}%</span><input type="range" min={-20} max={100} value={Math.round(selChar.position.x * 100)} onChange={(e) => charPos({ x: Number(e.target.value) / 100 })} /></label>
+                <label className="pe-range"><span>Dọc {Math.round(selChar.position.y * 100)}%</span><input type="range" min={-20} max={100} value={Math.round(selChar.position.y * 100)} onChange={(e) => charPos({ y: Number(e.target.value) / 100 })} /></label>
+                <div className="pe-row">
+                  <button type="button" className={`pe-icon${selChar.flip ? ' is-on' : ''}`} onClick={() => patchChar({ flip: !selChar.flip })} title="Lật ngang" aria-label="Lật ngang"><FlipHorizontal2 /></button>
+                  <button type="button" className="btn btn-outline btn-sm" onClick={() => charPos({ ...charSlotOf(tpl) })}><RotateCcw aria-hidden="true" /> Chỗ gợi ý</button>
+                  <button type="button" className="pe-icon is-danger" onClick={removeSel} title="Bỏ nhân vật (Delete)" aria-label="Bỏ nhân vật"><Trash2 /></button>
+                </div>
+                <h3>Đổi nhân vật</h3>
+                <div className="pe-grid pe-chars">
+                  {CHARACTERS.map((x) => (
+                    <button key={x.id} type="button" className={x.id === c.id ? 'is-on' : ''} title={x.name} aria-pressed={x.id === c.id} onClick={() => pickChar(x.id)}>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={x.expressions[0].thumb} alt={x.name} loading="lazy" />
+                    </button>
+                  ))}
+                </div>
               </>
             );
           })()}

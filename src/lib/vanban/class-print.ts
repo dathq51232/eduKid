@@ -1,6 +1,8 @@
 // In theo lớp: dựng HTML từ danh sách học sinh — danh sách lớp (điểm danh tháng, ký nhận, nộp tiền, tuỳ chọn),
 // nhãn vở, thẻ tên để bàn, trộn thư (một mẫu → mỗi em một trang). Thuần hàm, chạy trên trình duyệt; không gửi dữ liệu đi đâu.
 
+import { characterSrc } from '@/lib/creative/characters';
+
 export type Pupil = { id: string; name: string };
 export type Ctx = { unit: string; className: string; teacher: string; place: string; date: string };
 /** Kết quả: HTML phần thân + CSS @page riêng (khổ giấy, lề) */
@@ -335,6 +337,8 @@ export function labelsHtml(o: {
   style?: LabelStyle;
   schoolYearText?: string;
   showBrand?: boolean;
+  /** nhân vật của Xưởng mẫu thay cho hình theo chủ đề (bỏ trống = theo chủ đề) */
+  characterId?: string | null;
   ctx: Ctx;
 }): Printable {
   const theme: LabelThemeId = o.theme ?? (o.style === 'den' ? 'den' : o.style === 'hong' ? 'hoa-anh-dao' : o.style === 'vang' ? 'nang-huong-duong' : 'hoc-tap-xanh');
@@ -348,6 +352,7 @@ export function labelsHtml(o: {
 
   const label = (it: { name: string; subject: string }, idx: number) => {
     const pal = themePalette(theme, it.subject, idx);
+    const img = characterSrc(o.characterId, null, true) ?? pal.img;
     const bgLayers = [
       pal.svgBg ? `url("${pal.svgBg}") center/100% 100% no-repeat` : '',
       pal.grid ? `linear-gradient(${pal.grid} 1px,transparent 1px),linear-gradient(90deg,${pal.grid} 1px,transparent 1px)` : '',
@@ -375,7 +380,7 @@ export function labelsHtml(o: {
         : line('Vở:', '')) +
       `</div>` +
       `<div style="flex:none;width:16.5mm;height:21mm;display:flex;align-items:center;justify-content:center">` +
-      `<img src="${pal.img}" alt="" style="max-width:16.5mm;max-height:20mm;object-fit:contain;display:block" />` +
+      `<img src="${img}" alt="" style="max-width:16.5mm;max-height:20mm;object-fit:contain;display:block" />` +
       `</div>` +
       `</div>` +
       `</div>`;

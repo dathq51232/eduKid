@@ -1,6 +1,6 @@
 # Xưởng mẫu Thư khen & Nhãn vở — phân tích prompt "Creative Studio" + kế hoạch
 
-> Trạng thái: **kế hoạch, chưa làm** (03/12/2026). Đối chiếu prompt "EduChain Kids Creative Studio" với mã hiện có.
+> Trạng thái (03/12/2026): **GĐ0 + GĐ1 xong**; GĐ2–GĐ4 chưa làm. Đối chiếu prompt "EduChain Kids Creative Studio" với mã hiện có.
 
 ## 1. Hiện trạng (đã có trong app)
 

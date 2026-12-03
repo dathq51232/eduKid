@@ -12,6 +12,7 @@ import {
   LABEL_STYLES, LABEL_THEMES, MERGE_FIELDS, MERGE_PRESETS, ROSTER_FIELDS, ROSTER_KINDS, labelsHtml, mergeHtml, rosterHtml, schoolYear, splitCols, tentHtml,
   type Ctx, type LabelStyle, type LabelThemeId, type Printable, type Pupil, type RosterKind,
 } from '@/lib/vanban/class-print';
+import { CHARACTERS } from '@/lib/creative/characters';
 import { rosterXlsx } from '@/lib/vanban/class-xlsx';
 import { downloadXlsx } from '@/lib/xlsx';
 import { asciiFilename } from '@/lib/filename';
@@ -58,6 +59,7 @@ export default function ClassPrint({ classId, students, ctx, onPrint, onWord, on
   const [labelTheme, setLabelTheme] = useState<LabelThemeId>('milo-mon');
   const [yearText, setYearText] = useState(() => schoolYear(ctx.date || new Date().toISOString().slice(0, 10)));
   const [showBrand, setShowBrand] = useState(true);
+  const [labelChar, setLabelChar] = useState('');
   const [style, setStyle] = useState<LabelStyle>('xanh');
   // trộn thư
   const [preset, setPreset] = useState(MERGE_PRESETS[0].id);
@@ -77,18 +79,18 @@ export default function ClassPrint({ classId, students, ctx, onPrint, onWord, on
 
   const out: Printable = useMemo(() => {
     if (mode === 'ds') return rosterHtml({ kind: rKind, title: rTitle, cols: splitCols(rCols), month, year, weekends, students: chosen, ctx });
-    if (mode === 'nhan') return labelsHtml({ students: chosen, subjects: list(subjects), copies, theme: labelTheme, schoolYearText: yearText, showBrand, ctx });
+    if (mode === 'nhan') return labelsHtml({ students: chosen, subjects: list(subjects), copies, theme: labelTheme, schoolYearText: yearText, showBrand, characterId: labelChar || null, ctx });
     if (mode === 'the') return tentHtml({ students: chosen, ctx, style });
     return mergeHtml({ title: mTitle, body: mBody, students: chosen, ctx, perPage });
-  }, [mode, rKind, rTitle, rCols, month, year, weekends, chosen, ctx, subjects, copies, labelTheme, yearText, showBrand, style, mTitle, mBody, perPage]);
+  }, [mode, rKind, rTitle, rCols, month, year, weekends, chosen, ctx, subjects, copies, labelTheme, yearText, showBrand, labelChar, style, mTitle, mBody, perPage]);
   // preview chỉ vẽ vài em đầu cho nhẹ (danh sách lớp thì vẽ đủ)
   const preview = useMemo(() => {
     if (mode === 'ds') return out;
     const few = chosen.slice(0, mode === 'nhan' ? 3 : 2);
-    if (mode === 'nhan') return labelsHtml({ students: few, subjects: list(subjects), copies, theme: labelTheme, schoolYearText: yearText, showBrand, ctx });
+    if (mode === 'nhan') return labelsHtml({ students: few, subjects: list(subjects), copies, theme: labelTheme, schoolYearText: yearText, showBrand, characterId: labelChar || null, ctx });
     if (mode === 'the') return tentHtml({ students: few.slice(0, 1), ctx, style });
     return mergeHtml({ title: mTitle, body: mBody, students: few, ctx, perPage });
-  }, [mode, out, chosen, subjects, copies, labelTheme, yearText, showBrand, style, ctx, mTitle, mBody, perPage]);
+  }, [mode, out, chosen, subjects, copies, labelTheme, yearText, showBrand, labelChar, style, ctx, mTitle, mBody, perPage]);
 
   /** Danh sách lớp → Excel có sẵn công thức (đếm vắng P/K, tổng tiền) để thầy cô điền và tính ngay */
   const excel = () => downloadXlsx(asciiFilename(`danh-sach-${rKind}-lop-${ctx.className}.xlsx`),
@@ -185,6 +187,12 @@ export default function ClassPrint({ classId, students, ctx, onPrint, onWord, on
                 <button type="button" onClick={() => setSubjects('')}>Nhãn chung</button>
               </p>
               {!list(subjects).length && <label>Số nhãn mỗi em<input type="number" min={1} max={20} value={copies} onChange={(e) => setCopies(Math.min(20, Math.max(1, Number(e.target.value) || 1)))} /></label>}
+              <label>Nhân vật trên tem
+                <select value={labelChar} onChange={(e) => setLabelChar(e.target.value)}>
+                  <option value="">Theo mẫu tem</option>
+                  {CHARACTERS.filter((c) => c.compat.includes('notebook_label')).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                </select>
+              </label>
               <label>Năm học <small>(bỏ trống nếu không in)</small><input value={yearText} maxLength={20} placeholder="2026 – 2027" onChange={(e) => setYearText(e.target.value)} /></label>
               <label className="cpr-check vb-wide"><input type="checkbox" checked={showBrand} onChange={(e) => setShowBrand(e.target.checked)} /> Hiện huy hiệu EduChain Kids trên tem</label>
             </div>
