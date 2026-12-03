@@ -14,7 +14,7 @@ const meta = (l: Level, o: string, f: string, e: string, s: string, k: string): 
 // =========================================================================================
 // 1. CHÍNH TẢ: s/x, ch/tr, r/d/gi, l/n, dấu hỏi / dấu ngã (lớp 2–5)
 // =========================================================================================
-const HEADS_25: Head[] = [
+export const HEADS_25: Head[] = [
   ...H('r/d/gi', [['rộn ràng', 'rộn', 'r'], ['rực rỡ', 'rực', 'r'], ['rét buốt', 'rét', 'r'], ['dũng cảm', 'dũng', 'd'], ['dịu dàng', 'dịu', 'd'],
     ['dạy bảo', 'dạy', 'd'], ['giản dị', 'giản', 'gi'], ['giọt sương', 'giọt', 'gi'], ['giọng hát', 'giọng', 'gi']]),
   ...H('s/x', [['sáng sủa', 'sáng', 's'], ['sạch sẽ', 'sạch', 's'], ['siêng năng', 'siêng', 's'], ['xôn xao', 'xôn', 'x'], ['xúm xít', 'xúm', 'x'], ['xì xào', 'xì', 'x']]),

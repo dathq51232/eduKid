@@ -52,7 +52,8 @@ const OTHER_WORDS = ['ăn cơm', 'cái ghế', 'mặt trời', 'chạy nhảy', 
 
 // ------------------------------------------------------------------------------------------- CHÍNH TẢ
 // [đúng, sai] — sai chỉ khác đúng ở đúng cặp âm/vần/dấu cần phân biệt
-const SPELL: Record<string, [string, string][]> = {
+/** kho từ chính tả lớp 2–3: [viết đúng, viết sai] theo cặp cần phân biệt (dùng cả cho phiếu chính tả in) */
+export const SPELL: Record<string, [string, string][]> = {
   'c/k': [['cái kéo', 'cái céo'], ['kể chuyện', 'cể chuyện'], ['con kiến', 'con ciến'], ['cây cầu', 'cây kầu'], ['kì cọ', 'cì cọ']],
   'ch/tr': [['cây tre', 'cây che'], ['chăm chỉ', 'trăm chỉ'], ['trang sách', 'chang sách'], ['che chở', 'tre chở'], ['trống trường', 'chống trường']],
   'v/d': [['vui vẻ', 'dui dẻ'], ['quả dưa', 'quả vưa'], ['dòng sông', 'vòng sông'], ['về nhà', 'dề nhà']],

@@ -19,7 +19,8 @@ const ALL: Tool[] = [
   { key: 'bai-giang-3d', label: 'Bài giảng & 3D', desc: 'Thao giảng, trình chiếu, mô hình 3D, STEM', group: 'Soạn bài', tone: 'coral', path: 'bai-giang-3d', keywords: 'bai giang 3d mo hinh stem thao giang trinh chieu slide canva bai trinh chieu' },
   { key: 'kho-cau-hoi', label: 'Kho câu hỏi', desc: 'Nạp Word, Excel, PDF; máy kiểm, cô duyệt', group: 'Soạn bài', tone: 'blue', path: 'kho-cau-hoi', keywords: 'kho cau hoi ngan hang cua toi nap de word excel pdf tach cau sinh cau tuong tu ai may kiem duyet bai tap' },
   { key: 'phieu-bai-tap', label: 'Phiếu bài tập', desc: 'In kèm đáp án', group: 'Phiếu & đề', tone: 'yellow', path: 'phieu-bai-tap', keywords: 'phieu bai tap in dap an' },
-  { key: 'phieu-chinh-ta', label: 'Phiếu chính tả', desc: 'Tranh, tập chép, đáp án', group: 'Phiếu & đề', tone: 'blue', path: 'phieu-chinh-ta', keywords: 'chinh ta tap chep' },
+  // đã gộp vào Phiếu bài tập (môn Tiếng Việt › Loại phiếu): ẩn khỏi menu, vẫn tìm được bằng Ctrl+K
+  { key: 'phieu-chinh-ta', label: 'Phiếu chính tả', desc: 'Trong Phiếu bài tập · Tiếng Việt', group: 'Phiếu & đề', tone: 'blue', path: 'phieu-bai-tap?mon=tieng-viet&loai=chinh-ta', hidden: true, keywords: 'chinh ta tap chep nghe viet phan biet' },
   { key: 'luyen-chu', label: 'Luyện chữ', desc: 'Tô chữ mẫu ô li, chấm điểm', group: 'Phiếu & đề', tone: 'violet', path: 'luyen-chu', keywords: 'luyen chu viet chu dep o li to chu mau tap viet chu hoa' },
   { key: 'de-kiem-tra', label: 'Ma trận & đề kiểm tra', desc: 'Đề A/B, xuất Word', group: 'Phiếu & đề', tone: 'green', path: 'de-kiem-tra', keywords: 'ma tran de kiem tra dinh ky' },
   { key: 'bang-trang', label: 'Bảng trắng', desc: 'Bút, hình, thước, êke, compa', group: 'Trên lớp', tone: 'blue', path: 'bang-trang', keywords: 'bang trang bang den ve hinh but thuoc ke eke compa thuoc do goc hinh khoi chieu bang tuong tac' },

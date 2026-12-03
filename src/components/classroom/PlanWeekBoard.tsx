@@ -171,7 +171,7 @@ export default function PlanWeekBoard({ classId, week, setWeek, saved, details, 
             {tab === 'phieu' && (
               <div className="kb-pane kb-links">
                 <Link className="btn btn-outline btn-sm" href={`/giao-vien/lop/${classId}/phieu-bai-tap`}>📝 Phiếu bài tập</Link>
-                {cur.subject === 'tieng-viet' && <Link className="btn btn-outline btn-sm" href={`/giao-vien/lop/${classId}/phieu-chinh-ta`}>🔤 Phiếu chính tả</Link>}
+                {cur.subject === 'tieng-viet' && <Link className="btn btn-outline btn-sm" href={`/giao-vien/lop/${classId}/phieu-bai-tap?mon=tieng-viet&loai=chinh-ta`}>🔤 Phiếu chính tả</Link>}
                 <Link className="btn btn-outline btn-sm" href={`/giao-vien/lop/${classId}/giao-bai`}>🏠 Giao bài về nhà</Link>
                 {curPlan?.lessonId && (cur.subject === 'toan' || cur.subject === 'tieng-viet' || cur.subject === 'tieng-anh') && <Link className="btn btn-outline btn-sm" href={`/lam-bai?lessonId=${curPlan.lessonId}&subject=${cur.subject}&grade=${curPlan.grade}`}>▶ Bài luyện của HS trên app</Link>}
               </div>
