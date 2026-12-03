@@ -69,3 +69,41 @@
 .mx-pick { max-height: 320px; columns: 2 320px; column-gap: 18px; }
 .mx-pick fieldset { break-inside: avoid; }
 .mx-pick { position: sticky; left: 0; max-width: min(900px, calc(100vw - 72px)); }
+
+/* Bảng gốc vừa khung — không thanh cuộn ngang */
+.mx-fit { width: 100%; }
+.mx-table { table-layout: fixed; }
+.mx-c-wide { width: 34%; }
+.mx-c-sum { width: 60px; }
+.mx-wide, .mx-form { min-width: 0; }
+.mx-cell { white-space: normal; padding: 4px 3px; }
+.mx-in { display: flex; align-items: center; gap: 2px; }
+.mx-in + .mx-in { margin-top: 4px; }
+.mx-in .mx-num { flex: 1 1 auto; min-width: 0; width: auto; margin: 0; }
+.mx-cell .mx-in small { flex: none; display: inline; width: auto; min-width: 18px; text-align: left; }
+.mx-line { display: flex; align-items: center; gap: 4px 6px; flex-wrap: wrap; }
+.mx-line > input:first-child { flex: 1 1 140px; min-width: 0; width: auto; margin: 0; }
+.mx-strand .mx-line > input:first-child { max-width: 380px; }
+.mx-wide .mx-icon, .mx-strand .mx-icon { width: 26px; height: 26px; }
+.mx-sum { font-size: 13px; }
+.mx-wide .mx-chk { display: flex; margin: 4px 0 0; font-weight: 500; }
+.mx-target .mx-num { width: 42px; }
+
+@media (max-width: 720px) {
+  .mx-table, .mx-table tbody, .mx-table tfoot, .mx-table tr, .mx-table td, .mx-table th { display: block; }
+  .mx-table colgroup, .mx-table thead, .mx-hide-sm { display: none !important; }
+  .mx-table { border: 0; }
+  .mx-table tbody, .mx-table tfoot { margin-bottom: 10px; }
+  .mx-table th, .mx-table td { border: 0; }
+  .mx-table tr { border: 1px solid var(--line); border-top: 0; }
+  .mx-table tbody > tr:first-child, .mx-table tfoot > tr:first-child { border-top: 1px solid var(--line); border-radius: 10px 10px 0 0; }
+  .mx-table tr.mx-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 0; }
+  .mx-row > .mx-wide { grid-column: 1 / -1; border-bottom: 1px dashed var(--line); }
+  .mx-row > td { border-right: 1px solid var(--line); }
+  .mx-cell::before, .mx-row > .mx-sum::before { content: attr(data-h); display: block; margin-bottom: 3px; font-size: 11px; font-weight: 700; color: var(--muted); }
+  .mx-ratio { grid-column: span var(--mx-span, 2); }
+}
+.mx-line.is-tight { flex-wrap: nowrap; gap: 0; }
+.mx-line.is-tight > input:first-child { flex: 1 1 0; margin-right: 2px; }
+.mx-line.is-tight .mx-icon { width: 22px; height: 24px; flex: none; }
+.mx-line.is-tight .mx-icon svg { width: 14px; height: 14px; }
