@@ -150,7 +150,8 @@ function DecoPick({ value, onChange, color, mine }: { value: string; onChange: (
 
 export default function WritingSheetBuilder({ classId, className, grade }: { classId: string | null; className?: string; grade: number }) {
   const [s, setS] = useState<SheetSettings>(() => ({ ...DEFAULT_SHEET, size: grade >= 3 ? 'nho' : 'vua' }));
-  const [ready, setReady] = useState(false);\n  const [fontQuery, setFontQuery] = useState('');\n  const [fontCategory, setFontCategory] = useState('all');
+  const [ready, setReady] = useState(false);
+  const [fontQuery, setFontQuery] = useState('');\n  const [fontCategory, setFontCategory] = useState('all');
   const [measureV, setMeasureV] = useState(0);
   const [group, setGroup] = useState(VERSE_GROUPS[0].id);
   const [corner, setCorner] = useState<Corner>('tl');
