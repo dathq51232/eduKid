@@ -6,6 +6,13 @@ import { CHAR_BASE_W, type CharacterPlacement } from '@/lib/creative/types';
 import { drawPhoto, slotBox, type LetterPhoto } from './photos';
 import { EMOJIS, adjOf, fillVars, type BlockAdj, type BlockKey, type DesignItem, type PraiseDesign } from './design';
 
+export type BrandCorner = 'tl' | 'tr' | 'bl' | 'br';
+export const BRAND_CORNERS: { id: BrandCorner; label: string }[] = [
+  { id: 'bl', label: 'Dưới trái' }, { id: 'br', label: 'Dưới phải' }, { id: 'tl', label: 'Trên trái' }, { id: 'tr', label: 'Trên phải' },
+];
+const BRAND_MARK = '/brand/logo-mark-print.png';
+const BRAND_WORD = '/brand/logo-word-print.png';
+
 export type LetterData = {
   school: string;
   lead: string;
@@ -24,6 +31,8 @@ export type LetterData = {
   signature?: HTMLImageElement | null;
   /** ảnh học sinh trong khung (tùy chọn) — chỉ nằm trên máy giáo viên */
   photo?: LetterPhoto | null;
+  /** góc gắn logo + chữ EduChain Kids (bỏ trống = không gắn; mẫu có logo sẵn thì bỏ qua) */
+  brand?: BrandCorner | null;
 };
 
 const F = { baloo: 'PraiseBaloo', oswald: 'PraiseOswald', script: 'PraiseScript', serif: 'PraiseSerif', hand: 'PraiseHand', ball: 'PraiseBall' };
@@ -106,7 +115,8 @@ export async function loadTemplateAssets(t: PraiseTemplate, design?: PraiseDesig
 export async function loadItemImages(design?: PraiseDesign | null, hd = false) {
   const items = new Map<string, HTMLImageElement>();
   const ch = characterSrc(design?.character?.id, design?.character?.expression);
-  const srcs = [...new Set([...(design?.items ?? []).filter((i) => i.kind === 'image').map((i) => (i as { src: string }).src), ...(ch ? [ch] : [])])];
+  // logo EduChain Kids luôn tải sẵn (2 ảnh nhỏ, có cache) để gắn góc thư
+  const srcs = [...new Set([...(design?.items ?? []).filter((i) => i.kind === 'image').map((i) => (i as { src: string }).src), ...(ch ? [ch] : []), BRAND_MARK, BRAND_WORD])];
   await Promise.all(srcs.map(async (src) => { try { items.set(src, await loadBest(src, hd)); } catch { /* ảnh lỗi: bỏ qua */ } }));
   return items;
 }
@@ -656,6 +666,28 @@ export function drawItem(ctx: Ctx, it: DesignItem, d: LetterData, assets?: Lette
   ctx.restore();
 }
 
+/** Logo + chữ EduChain Kids trên nền trắng bo tròn, nhỏ (cao 34px ≈ 7 mm trên A4 ngang), sát góc trong lề trang */
+function drawBrand(ctx: Ctx, at: BrandCorner, assets: LetterAssets) {
+  const mark = assets.items?.get(BRAND_MARK), word = assets.items?.get(BRAND_WORD);
+  if (!mark || !word) return;
+  const h = 34, mh = 26, wh = 14;
+  const mw = (mh * mark.naturalWidth) / mark.naturalHeight, ww = (wh * word.naturalWidth) / word.naturalHeight;
+  const w = 8 + mw + 6 + ww + 12, inset = 30;
+  const x = at[1] === 'l' ? inset : LETTER_W - inset - w;
+  const y = at[0] === 't' ? inset : LETTER_H - inset - h;
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,.12)';
+  ctx.shadowBlur = 6;
+  ctx.shadowOffsetY = 2;
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, h / 2);
+  ctx.fill();
+  ctx.restore();
+  ctx.drawImage(mark, x + 8, y + (h - mh) / 2, mw, mh);
+  ctx.drawImage(word, x + 8 + mw + 6, y + (h - wh) / 2, ww, wh);
+}
+
 /** Khung nhân vật theo px của thư (1414 × 1000) */
 export function charBox(c: CharacterPlacement, assets?: LetterAssets | null): Box {
   const src = characterSrc(c.id, c.expression);
@@ -744,6 +776,7 @@ export function drawLetter(ctx: Ctx, t0: PraiseTemplate, assets: LetterAssets, d
   }
   if (d.photo) drawPhoto(ctx, d.photo);
   for (const it of design?.items ?? []) drawItem(ctx, it, d, assets);
+  if (d.brand && !t.ownBrand) drawBrand(ctx, d.brand, assets);
   ctx.restore();
 }
 

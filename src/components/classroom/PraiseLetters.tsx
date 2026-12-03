@@ -2,12 +2,12 @@
 /* eslint-disable @next/next/no-img-element -- ảnh học sinh là blob trên máy giáo viên, không qua next/image */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Award as AwardIcon, Camera, Check, ChevronLeft, ChevronRight, FileDown, ImageDown, ImagePlus, Move, Palette, Printer, RotateCcw, Upload, X } from 'lucide-react';
+import { Award as AwardIcon, Camera, ChevronLeft, ChevronRight, FileDown, ImageDown, ImagePlus, Move, Palette, Printer, RotateCcw, Upload, X } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { asciiFilename } from '@/lib/filename';
 import { zipStore } from '@/lib/xlsx';
 import { buildImagePdf, downloadBytes } from '@/lib/praise/pdf';
-import { canvasBlob, drawLetter, loadImage, loadPraiseFonts, loadTemplateAssets, renderLetterCanvas, type LetterData } from '@/lib/praise/render';
+import { BRAND_CORNERS, canvasBlob, drawLetter, loadImage, loadPraiseFonts, loadTemplateAssets, renderLetterCanvas, type BrandCorner, type LetterData } from '@/lib/praise/render';
 import { addItem, canvasToImage, galleryError } from '@/lib/gallery/client';
 import { createClient } from '@/lib/supabase/client';
 import { isCustomized, readDesigns, writeDesigns, type PraiseDesign } from '@/lib/praise/design';
@@ -27,14 +27,19 @@ type AwardRow = { student_id: string; title: string; awarded_on: string };
 type Row = { on: boolean; reason: number; extra: string };
 type Msg = { kind: 'ok' | 'error' | 'info'; text: string } | null;
 type Tab = 'mau' | 'noidung' | 'hocsinh' | 'anh';
-/** bộ lọc mẫu thư ở bước 1 */
-type TplFilter = 'fit' | 'all' | 'new' | PraiseTemplate['style'];
-const TPL_FILTERS: { id: TplFilter; label: string }[] = [
-  { id: 'fit', label: 'Hợp khối' }, { id: 'new', label: 'Mới' }, { id: 'Trang trọng', label: 'Trang trọng' },
-  { id: 'Vui nhộn', label: 'Vui nhộn' }, { id: 'Tranh vẽ', label: 'Tranh vẽ' }, { id: 'all', label: 'Tất cả' },
+/** nhóm mẫu thư trong danh sách chọn (bước 1) */
+const isKhung = (t: PraiseTemplate) => t.id.startsWith('khung-');
+const TPL_GROUPS: { label: string; test: (t: PraiseTemplate) => boolean }[] = [
+  { label: 'Khung viền & con dấu', test: isKhung },
+  { label: 'Trang trọng', test: (t) => t.style === 'Trang trọng' && !isKhung(t) },
+  { label: 'Vui nhộn', test: (t) => t.style === 'Vui nhộn' },
+  { label: 'Tranh vẽ', test: (t) => t.style === 'Tranh vẽ' },
 ];
-const tplMatch = (t: PraiseTemplate, f: TplFilter, grade: number) =>
-  f === 'all' ? true : f === 'fit' ? t.grades.includes(grade) : f === 'new' ? !!t.isNew : t.style === f;
+/** mẫu theo nhóm, trong nhóm mẫu hợp khối lên trước */
+const groupedTemplates = (grade: number) => TPL_GROUPS.map((g) => ({
+  label: g.label,
+  items: PRAISE_TEMPLATES.filter(g.test).sort((a, b) => Number(b.grades.includes(grade)) - Number(a.grades.includes(grade))),
+}));
 const DEMO = '__demo'; // ảnh thử (chỉ dùng để xem trước, không in vào thư thật)
 const FRAME_COLORS = ['#ffffff', '#f59e0b', '#ec4899', '#2457c5', '#16a34a', '#c0161b', '#7c3aed', '#111827'];
 
@@ -42,6 +47,8 @@ const FRAME_COLORS = ['#ffffff', '#f59e0b', '#ec4899', '#2457c5', '#16a34a', '#c
 type Settings = {
   tpl: PraiseTemplateId; lead: string; reason: number; customReason: string; ky: string;
   wish: string; place: string; role: string; teacher: string; school: string; closing: string;
+  /** gắn logo EduChain Kids ở góc thư */
+  brand: boolean; brandAt: BrandCorner;
 };
 const STORE_KEY = 'edukid:thu-khen';
 const CUSTOM = -2; // lời khen tự nhập
@@ -58,6 +65,7 @@ function readSettings(grade: number, teacherName: string, schoolName: string, fr
   const base: Settings = {
     tpl: defaultTemplateFor(grade), lead: 'Cô dành lời khen ngợi và chúc mừng em', reason: 0, customReason: '', ky: lastMonth(),
     wish: DEFAULT_WISH, place: '', role: 'GVCN', teacher: teacherName, school: schoolName, closing: 'Yêu thương và trân trọng',
+    brand: true, brandAt: 'bl',
   };
   try {
     const raw = fromStore ? localStorage.getItem(STORE_KEY) : null;
@@ -68,6 +76,7 @@ function readSettings(grade: number, teacherName: string, schoolName: string, fr
       if (typeof v[k] === typeof base[k]) (out as Record<string, unknown>)[k] = v[k];
     }
     out.tpl = templateById(out.tpl).id;
+    if (!BRAND_CORNERS.some((c) => c.id === out.brandAt)) out.brandAt = base.brandAt;
     out.ky = base.ky; // thời gian khen thay đổi mỗi lần, luôn gợi ý theo tháng trước
     return out;
   } catch {
@@ -140,8 +149,10 @@ export default function PraiseLetters({ classId, className, grade, students, awa
   // mẫu có khung ảnh gợi ý (vd Vinh danh: khung tròn viền vàng bên phải) → dùng làm mặc định
   const slot = useMemo(() => slots[tpl.id] ?? { ...DEFAULT_SLOT, ...tpl.slot }, [slots, tpl]);
   const setSlot = useCallback((patch: Partial<PhotoSlot>) => setSlots((all) => writeSlot(all, tpl.id, { ...(all[tpl.id] ?? { ...DEFAULT_SLOT, ...tpl.slot }), ...patch })), [tpl]);
-  // lọc mẫu ở bước 1
-  const [tplFilter, setTplFilter] = useState<TplFilter>('fit');
+  // danh sách mẫu theo nhóm (bước 1) + thứ tự để lật ‹ ›
+  const groups = useMemo(() => groupedTemplates(grade), [grade]);
+  const order = useMemo(() => groups.flatMap((g) => g.items), [groups]);
+  const flip = (dir: 1 | -1) => { const i = order.findIndex((t) => t.id === s.tpl); set('tpl', order[(i + dir + order.length) % order.length].id); };
   const [photos, setPhotos] = useState<Record<string, StudentPhoto>>({});
   useEffect(() => { let live = true; void loadPhotos(scope).then((p) => { if (live) setPhotos(p); }); return () => { live = false; }; }, [scope]);
   const demo = photos[DEMO] ?? null;
@@ -156,6 +167,7 @@ export default function PraiseLetters({ classId, className, grade, students, awa
       role: s.role, teacher: s.teacher, closing: s.closing, signature: useSignImage ? signature : null,
       // xem trước: em chưa có ảnh thì dùng ảnh thử (nếu có); thư xuất thật chỉ dùng ảnh của chính em
       photo: slot.on ? { slot, photo: photos[st.id] ?? (preview ? demo : null) } : null,
+      brand: s.brand ? s.brandAt : null,
     };
   }, [rows, commonReason, s, className, date, signature, useSignImage, slot, photos, demo]);
 
@@ -177,26 +189,6 @@ export default function PraiseLetters({ classId, className, grade, students, awa
     return () => { live = false; clearTimeout(id); };
   }, [tpl, letterFor, shown, design]);
 
-  // ------------------------------------------------ ảnh thu nhỏ các mẫu
-  const thumbs = useRef<(HTMLCanvasElement | null)[]>([]);
-  const sample = students[0]?.name ?? 'Học sinh mẫu';
-  useEffect(() => {
-    let live = true;
-    (async () => {
-      await loadPraiseFonts();
-      for (const [i, t] of PRAISE_TEMPLATES.entries()) {
-        const assets = await loadTemplateAssets(t).catch(() => null);
-        const ctx = thumbs.current[i]?.getContext('2d');
-        if (!live || !assets || !ctx) continue;
-        ctx.setTransform(0.2, 0, 0, 0.2, 0, 0);
-        drawLetter(ctx, t, assets, {
-          school: 'Trường tiểu học', lead: 'Cô dành lời khen ngợi và chúc mừng em', name: sample, className, extra: '',
-          reason: fillReason(PRAISE_REASONS[0], 'tháng 9'), wish: DEFAULT_WISH, placeDate: 'Ngày 30 tháng 9', role: 'GVCN', teacher: teacherName, closing: 'Yêu thương và trân trọng',
-        });
-      }
-    })();
-    return () => { live = false; };
-  }, [sample, className, teacherName]);
 
   // ------------------------------------------------ tạo hàng loạt
   const renderAll = async (scale: number, type: 'image/png' | 'image/jpeg', label: string) => {
@@ -438,31 +430,33 @@ export default function PraiseLetters({ classId, className, grade, students, awa
 
           {tab === 'mau' && (
           <section className="dash-section praise-card" role="tabpanel" id="pr-panel-mau" aria-labelledby="pr-tab-mau">
-            <h2 id="pr-step1">Chọn mẫu thư <small>· đang chọn: <b>{tpl.label}</b></small></h2>
-            <div className="praise-filter" role="group" aria-label="Lọc mẫu thư">
-              {TPL_FILTERS.map((f) => {
-                const n = PRAISE_TEMPLATES.filter((t) => tplMatch(t, f.id, grade)).length;
-                return (
-                  <button key={f.id} type="button" aria-pressed={tplFilter === f.id} className={`mini-btn${tplFilter === f.id ? ' is-on' : ''}`} onClick={() => setTplFilter(f.id)}>
-                    {f.id === 'fit' ? `Hợp khối ${grade}` : f.label} <span className="praise-count">{n}</span>
-                  </button>
-                );
-              })}
+            <h2 id="pr-step1">Chọn mẫu thư <small>· {order.length} mẫu, xem ngay ở khung bên phải</small></h2>
+            <div className="praise-pick">
+              <button type="button" className="mini-btn" onClick={() => flip(-1)} aria-label="Mẫu trước"><ChevronLeft aria-hidden="true" /></button>
+              <select value={s.tpl} onChange={(e) => set('tpl', e.target.value as PraiseTemplateId)} aria-label="Mẫu thư khen">
+                {groups.map((g) => (
+                  <optgroup key={g.label} label={g.label}>
+                    {g.items.map((t) => <option key={t.id} value={t.id}>{t.label}{t.isNew ? ' · Mới' : ''}{t.grades.includes(grade) ? '' : ` · ${t.tag}`}</option>)}
+                  </optgroup>
+                ))}
+              </select>
+              <button type="button" className="mini-btn" onClick={() => flip(1)} aria-label="Mẫu sau"><ChevronRight aria-hidden="true" /></button>
             </div>
-            {/* giữ đủ ô (ẩn bằng hidden) để hình thu nhỏ đã vẽ không mất khi đổi bộ lọc; mẫu mới xếp lên đầu */}
-            <div className="praise-tpls" role="radiogroup" aria-label="Mẫu thư khen">
-              {PRAISE_TEMPLATES.map((t, i) => {
-                const fit = t.grades.includes(grade);
-                return (
-                  <button key={t.id} type="button" role="radio" aria-checked={s.tpl === t.id} hidden={!tplMatch(t, tplFilter, grade) && s.tpl !== t.id}
-                    className={`praise-tpl${s.tpl === t.id ? ' is-on' : ''}${fit ? '' : ' is-other'}${t.isNew ? ' is-new' : ''}`} onClick={() => set('tpl', t.id)}>
-                    <canvas ref={(el) => { thumbs.current[i] = el; }} width={Math.round(LETTER_W * 0.2)} height={Math.round(LETTER_H * 0.2)} aria-hidden="true" />
-                    <strong>{t.label}{t.isNew && <span className="praise-new">Mới</span>}</strong>
-                    <small><span className={`praise-style${t.layout === 'formal' ? ' is-formal' : ''}`}>{t.style}</span> {t.tag}</small>
-                    {s.tpl === t.id && <span className="praise-tick" aria-hidden="true"><Check /></span>}
-                  </button>
-                );
-              })}
+            <p className="praise-pick-hint">
+              <span className={`praise-style${tpl.layout === 'formal' ? ' is-formal' : ''}`}>{tpl.style}</span> {tpl.tag}
+              {tpl.grades.includes(grade) ? <> · <b>hợp khối {grade}</b></> : null}{tpl.isNew && <span className="praise-new">Mới</span>}
+            </p>
+            <div className="praise-brand">
+              <label className="praise-check"><input type="checkbox" checked={s.brand} onChange={(e) => set('brand', e.target.checked)} /> Gắn logo EduChain Kids ở góc thư</label>
+              {tpl.ownBrand
+                ? <small className="dash-muted">Mẫu này đã có logo EduChain Kids trên nền.</small>
+                : s.brand && (
+                  <div className="praise-corners" role="radiogroup" aria-label="Góc gắn logo">
+                    {BRAND_CORNERS.map((c) => (
+                      <button key={c.id} type="button" role="radio" aria-checked={s.brandAt === c.id} className={`mini-btn${s.brandAt === c.id ? ' is-on' : ''}`} onClick={() => set('brandAt', c.id)}>{c.label}</button>
+                    ))}
+                  </div>
+                )}
             </div>
             {nextTab('mau')}
           </section>

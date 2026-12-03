@@ -42,6 +42,8 @@ export type PraiseTemplate = {
   stickers: { id?: StickerId; src?: string; x: number; y: number; w: number; rot?: number }[];
   /** chỗ gợi ý đặt nhân vật (toạ độ 0–1, góc trên trái; scale 1 = rộng 16% trang) — không có thì dùng góc dưới trái */
   charSlot?: { x: number; y: number; scale: number };
+  /** mẫu đã có logo / chữ EduChain Kids trên nền → không gắn thêm logo góc */
+  ownBrand?: boolean;
   ink: string;
   title: { fill: string; ring: string; size: number };
   name: { fill: string; ring: string };
@@ -657,6 +659,7 @@ export const PRAISE_TEMPLATES: PraiseTemplate[] = [
   // ------------------------------------------------------------------ bộ mẫu bản sắc EduChain Kids
   {
     id: 'milo-mat-xich', style: 'Vui nhộn', label: 'Milo & Mắt xích', grades: [1, 2, 3, 4, 5], tag: 'Lớp 1 – 5', isNew: true,
+    ownBrand: true,
     ink: '#1e3a8a', title: { fill: '#2457c5', ring: '#ffffff', size: 142 }, name: { fill: '#e8590c', ring: '#fff3d1' }, wish: '#1e3a8a',
     top: 108, side: 130, layout: 'fun', accent: '#2457c5', school: true, signX: 880,
     labels: [{ text: 'EduChain Kids', x: 707, y: 954, size: 22, color: '#2457c5', font: 'baloo' }],
