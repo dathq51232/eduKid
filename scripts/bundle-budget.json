@@ -1,0 +1,14 @@
+{
+  "default": 260,
+  "routes": {
+    "/": 130,
+    "/lam-bai": 290,
+    "/chon-bai": 290,
+    "/ket-qua": 290,
+    "/giao-vien/lop/[id]/**": 300,
+    "/giao-vien/lop/[id]/bai-giang-3d": 420,
+    "/giao-vien/lop/[id]/bai-giang-3d/**": 420,
+    "/giao-vien/cong-dong/**": 280,
+    "/quan-tri/**": 320
+  }
+}

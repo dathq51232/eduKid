@@ -2,7 +2,7 @@
 // (chỉ tên unit, âm/chữ cái, từ vựng, mẫu câu — không chép bài hội thoại, bài hát hay bài tập của sách).
 // Dùng cho: kiểm tra "không vượt trước" (scope.ts) và bộ sinh câu Tiếng Anh lớp 2 (practice/ta2.ts).
 
-import { gs1Learned } from './ta1-hk1';
+import { gs1Learned } from './ta1-vocab';
 
 export type GS2Word = { w: string; vi: string; emoji?: string };
 export type GS2Unit = {

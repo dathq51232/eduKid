@@ -4,7 +4,7 @@
 // hoàn thành mẫu câu, a/an, xếp từ thành câu, câu → nghĩa, chọn tranh đúng với câu.
 
 import type { Level } from '../content/types';
-import { GS1_VOCAB, enPlural } from '../content/ta1-hk1';
+import { GS1_VOCAB, enPlural } from '../content/ta1-vocab';
 import type { Figure } from '../figures';
 import { Q, type PracticeQuestion } from './kit';
 import type { Rng } from './rng';
