@@ -12,7 +12,7 @@ import { IMAGE_ACCEPT, baseName, prepareDeco } from '@/lib/assets/image';
 import { FLORALS, Floral, FloralScope } from './floral';
 import { FRAMES, PageFrame } from './frames';
 import { STICKERS } from '@/lib/stickers';
-import { CORNER_POS0, DEFAULT_CORNER_POS, DEFAULT_SHEET, FALLBACK_FONT, LINE_COLORS, PAGE_SIZES, TAP_FONTS, FONT_REGISTRY, fallbackScale, pageDims, textSegments, fontFamily, layoutSheet, loadTapFont, normalizeSheet, type Corner, type CornerPos, type SheetSettings } from '@/lib/writing/sheet';
+import { CORNER_POS0, DEFAULT_CORNER_POS, DEFAULT_SHEET, FALLBACK_FONT, LINE_COLORS, PAGE_SIZES, FONT_REGISTRY, fallbackScale, pageDims, textSegments, fontFamily, layoutSheet, loadTapFont, normalizeSheet, type Corner, type CornerPos, type SheetSettings } from '@/lib/writing/sheet';
 import { VERSE_GROUPS } from '@/lib/writing/verses';
 import { deleteTask, listTasks, saveTask, setTaskActive, taskError, type WritingTask } from '@/lib/writing/tasks';
 import '@/styles/adm.css';
@@ -315,7 +315,7 @@ Nghĩa mẹ như nước trong nguồn chảy ra'} />
               <option value="primary">Chữ viết chuẩn tiểu học</option>
               <option value="creative">Chữ viết sáng tạo</option>
               <option value="tracing">Chữ tô và tập viết</option>
-              <option value="print">Chữ in và văn bản</option>
+              <option value="print">Chữ in và văn bản</option>\n              <option value="math">Chữ Toán học</option>
             </select>
           </label>
           <label className="wsb-f"><span>Font chữ</span>
