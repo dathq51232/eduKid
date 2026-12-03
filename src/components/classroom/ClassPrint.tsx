@@ -1,10 +1,11 @@
 'use client';
 
 // "In theo lớp" trong Văn bản & in ấn: dùng danh sách học sinh có sẵn để in nhanh — danh sách lớp, nhãn vở, thẻ tên để bàn,
-// trộn thư (một mẫu → mỗi em một phiếu) — kèm lối tắt tới các mục in khác của lớp. Mọi xử lý trên máy, không gửi đi đâu.
-import { useMemo, useState } from 'react';
+// trộn thư (một mẫu → mỗi em một phiếu), thư khen (trình Thư khen đầy đủ, tải khi mở) — kèm lối tắt tới các mục in khác của lớp. Mọi xử lý trên máy, không gửi đi đâu.
+import { useEffect, useMemo, useState } from 'react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { ArrowRight, FileSpreadsheet, FileText, IdCard, ListChecks, Mails, PenLine, Printer, Tags, Users } from 'lucide-react';
+import { ArrowRight, Award, FileSpreadsheet, FileText, IdCard, ListChecks, Mails, PenLine, Printer, Tags, Users } from 'lucide-react';
 import { RbBtn, RbGroup } from '@/components/classroom/PageEditor';
 import { useFitZoom } from '@/components/classroom/useFitZoom';
 import { TOOLS, toolHref, type ToolKey } from '@/lib/classroom/teacher-nav';
@@ -16,22 +17,30 @@ import { CHARACTERS } from '@/lib/creative/characters';
 import { rosterXlsx } from '@/lib/vanban/class-xlsx';
 import { downloadXlsx } from '@/lib/xlsx';
 import { asciiFilename } from '@/lib/filename';
+import { createClient } from '@/lib/supabase/client';
 import '@/styles/cpr.css';
 
-type Mode = 'ds' | 'nhan' | 'the' | 'tron';
+// Thư khen nặng (canvas, phông, mẫu) — chỉ tải khi thầy cô bấm mục "Thư khen"
+const PraiseLetters = dynamic(() => import('@/components/classroom/PraiseLetters'), { ssr: false, loading: () => <p className="dash-muted">Đang mở Thư khen…</p> });
+type AwardRow = { student_id: string; title: string; awarded_on: string };
+
+type Mode = 'ds' | 'nhan' | 'khen' | 'the' | 'tron';
 const MODES: { id: Mode; label: string; hint: string; Icon: typeof ListChecks }[] = [
   { id: 'ds', label: 'Danh sách lớp', hint: 'Điểm danh, ký nhận, nộp tiền', Icon: ListChecks },
   { id: 'tron', label: 'Trộn thư', hint: 'Mỗi em một giấy mời / phiếu', Icon: Mails },
   { id: 'nhan', label: 'Nhãn vở', hint: 'In giấy decal A4, 10 nhãn/tờ', Icon: Tags },
+  { id: 'khen', label: 'Thư khen', hint: 'Khung viền, con dấu · PDF, PNG, in', Icon: Award },
   { id: 'the', label: 'Thẻ tên để bàn', hint: 'Gấp đôi, dựng trên bàn', Icon: IdCard },
 ];
 /** Các mục khác trong lớp có nút in — lối tắt để thầy cô khỏi phải nhớ nằm ở đâu */
 /** "Toán, Tiếng Việt" → ['Toán', 'Tiếng Việt'] (tối đa 12) */
 const list = (s: string) => s.split(/[,;\n]/).map((x) => x.trim()).filter(Boolean).slice(0, 12);
-const ELSEWHERE: ToolKey[] = ['phieu-bai-tap', 'phieu-chinh-ta', 'de-kiem-tra', 'ke-hoach', 'luyen-chu', 'nhan-xet', 'phieu-tien-bo', 'thu-khen', 'hop-ph'];
+const ELSEWHERE: ToolKey[] = ['phieu-bai-tap', 'phieu-chinh-ta', 'de-kiem-tra', 'ke-hoach', 'luyen-chu', 'nhan-xet', 'phieu-tien-bo', 'hop-ph'];
 
-export default function ClassPrint({ classId, students, ctx, onPrint, onWord, onEdit }: {
+export default function ClassPrint({ classId, grade, students, ctx, onPrint, onWord, onEdit }: {
   classId: string;
+  /** khối lớp (gợi ý mẫu thư khen hợp khối) */
+  grade?: number;
   students: Pupil[];
   ctx: Ctx;
   onPrint: (p: Printable) => void;
@@ -41,6 +50,17 @@ export default function ClassPrint({ classId, students, ctx, onPrint, onWord, on
   onEdit: (p: Printable, file: string, title: string) => void;
 }) {
   const [mode, setMode] = useState<Mode>('ds');
+  // khen thưởng đã nhập — chỉ để gợi ý lý do trong thư khen; lỗi / chưa có migration thì bỏ qua
+  const [awards, setAwards] = useState<AwardRow[] | null>(null);
+  useEffect(() => {
+    if (mode !== 'khen' || awards) return;
+    let live = true;
+    void createClient().rpc('teacher_list_awards', { p_class: classId }).then(({ data, error }) => {
+      if (!live) return;
+      setAwards(error ? [] : ((data ?? []) as AwardRow[]).map((a) => ({ student_id: a.student_id, title: a.title, awarded_on: a.awarded_on ?? '' })));
+    });
+    return () => { live = false; };
+  }, [mode, awards, classId]);
   const fitRef = useFitZoom<HTMLElement>();
   const [skip, setSkip] = useState<Set<string>>(new Set());
   const chosen = useMemo(() => students.filter((s) => !skip.has(s.id)), [students, skip]);
@@ -126,6 +146,10 @@ export default function ClassPrint({ classId, students, ctx, onPrint, onWord, on
         ))}
       </div>
 
+      {mode === 'khen' ? (
+        <PraiseLetters classId={classId} className={ctx.className} grade={grade ?? 3} students={students} awards={awards ?? []}
+          teacherName={ctx.teacher} schoolName={ctx.unit} />
+      ) : (<>
       <div className="vbe-ribbon vbe-ribbon-lite">
         <div className="vbe-rbody">
           <RbGroup label="Tệp">
@@ -245,6 +269,8 @@ export default function ClassPrint({ classId, students, ctx, onPrint, onWord, on
           {mode !== 'ds' && chosen.length > (mode === 'nhan' ? 3 : 2) && <p className="dash-muted cpr-more">Xem trước vài em đầu — bấm In / PDF để in đủ {chosen.length} em.</p>}
         </section>
       </div>
+
+      </>)}
 
       <section className="dash-card cpr-else">
         <h2>In ở mục khác của lớp</h2>

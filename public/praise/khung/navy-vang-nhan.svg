@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3508 2480" width="3508" height="2480">
+  <defs>
+    <linearGradient id="ivory-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFDF8"/>
+      <stop offset="50%" stop-color="#FCF7EA"/>
+      <stop offset="100%" stop-color="#F5ECD8"/>
+    </linearGradient>
+    <radialGradient id="ivory-glow" cx="50%" cy="45%" r="60%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.85"/>
+      <stop offset="100%" stop-color="#F3E8CE" stop-opacity="0.35"/>
+    </radialGradient>
+    <linearGradient id="gold-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFF3C4"/>
+      <stop offset="30%" stop-color="#E2B24A"/>
+      <stop offset="65%" stop-color="#F7D87C"/>
+      <stop offset="100%" stop-color="#A67418"/>
+    </linearGradient>
+    <linearGradient id="gold-vert" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFF3C4"/>
+      <stop offset="50%" stop-color="#E2B24A"/>
+      <stop offset="100%" stop-color="#A67418"/>
+    </linearGradient>
+    <linearGradient id="primary-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#14284B"/>
+      <stop offset="100%" stop-color="#0A162C"/>
+    </linearGradient>
+    <filter id="soft-shadow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#3A2A1A" flood-opacity="0.14"/>
+    </filter>
+  </defs>
+  <g id="layer-background">
+    <rect width="3508" height="2480" fill="url(#ivory-bg)"/>
+    <rect x="80" y="80" width="3348" height="2320" fill="url(#ivory-glow)"/>
+  </g>
+  <g id="layer-border-frame">
+    <rect x="105" y="105" width="3298" height="2270" fill="none" stroke="url(#primary-grad)" stroke-width="54"/>
+    <rect x="150" y="150" width="3208" height="2180" fill="none" stroke="url(#gold-grad)" stroke-width="9"/>
+    <rect x="176" y="176" width="3156" height="2128" fill="none" stroke="url(#gold-grad)" stroke-width="3"/>
+  </g>
+  <g id="layer-corner-ornaments">
+    <g fill="url(#gold-grad)">
+      <polygon points="150,150 320,150 150,320"/>
+      <polygon points="3358,150 3188,150 3358,320"/>
+      <polygon points="150,2330 320,2330 150,2160"/>
+      <polygon points="3358,2330 3188,2330 3358,2160"/>
+    </g>
+    <polygon points="380.0,232.0 387.1,250.3 406.6,251.3 391.4,263.7 396.5,282.7 380.0,272.0 363.5,282.7 368.6,263.7 353.4,251.3 372.9,250.3" fill="url(#gold-grad)"/>
+    <polygon points="3128.0,232.0 3135.1,250.3 3154.6,251.3 3139.4,263.7 3144.5,282.7 3128.0,272.0 3111.5,282.7 3116.6,263.7 3101.4,251.3 3120.9,250.3" fill="url(#gold-grad)"/>
+  </g>
+</svg>

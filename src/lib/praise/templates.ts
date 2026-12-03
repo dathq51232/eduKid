@@ -9,7 +9,8 @@ export const LETTER_H = 1000;
 export type PraiseTemplateId = 'ong-vang' | 'bau-troi' | 'vuon-hoa' | 'huy-chuong' | 'do-vang' | 'pastel' | 'vien-vang' | 'bong-bay' | 'song-xanh'
   | 'ong-mat' | 'giai-nhat' | 'cu-meo' | 'tot-nghiep' | 'cong-chua' | 'mu-xanh' | 'sac-mau' | 'ban-be' | 'bang-go'
   | 'vinh-danh' | 'hong-do' | 'ngoc-bich' | 'tim-oai' | 'la-xanh'
-  | 'milo-mat-xich' | 'cay-tri-thuc' | 'cu-vang-educhain' | 'vinh-danh-xanh-vang';
+  | 'milo-mat-xich' | 'cay-tri-thuc' | 'cu-vang-educhain' | 'vinh-danh-xanh-vang'
+  | 'khung-do-truyen-thong' | 'khung-do-nguyet-que' | 'khung-hong-pastel' | 'khung-navy-vang' | 'khung-san-ho' | 'khung-xanh-hien-dai';
 
 /** Chữ trang trí cố định trên ảnh nền (thay cho chữ tiếng nước ngoài trong mẫu gốc); \n để xuống dòng */
 export type PraiseLabel = { text: string; x: number; y: number; size: number; color: string; rot?: number; font?: 'baloo' | 'oswald' | 'script'; stroke?: string };
@@ -347,6 +348,35 @@ function pic(id: PraiseTemplateId, label: string, grades: number[], o: PicOpts):
     ink: o.ink, title: { fill: o.title[0], ring: o.title[1], size: o.title[2] }, name: { fill: o.name[0], ring: o.name[1] }, wish: o.name[0],
     top: o.top, side: 100, layout: 'fun', accent: o.ink, school: false, signX: o.signX ?? 707,
     area: o.area, bottom: o.bottom, gap: o.gap, footY: o.footY, signW: o.signW, panel: o.panel, labels: o.labels,
+  };
+}
+
+// ------------------------------------------------------------------ bộ khung viền + con dấu (SVG A4 ngang 3508 × 2480)
+// Khung ở public/praise/khung/<tên>.svg (bản -nhan.svg bỏ nguyệt quế cho tem nhãn vở), con dấu ở public/praise/dau/<tên>.svg.
+// Con dấu đặt giữa hàng ký tên; tâm trống của dấu ghi một ngôi sao.
+export type StampId = 'hoa-do' | 'hoa-navy' | 'hoa-hong' | 'nguyet-que-vang' | 'khien-hoc-duong' | 'vong-vang-kep';
+/** tỉ lệ cao / rộng và tâm trống (theo tỉ lệ ảnh) của từng con dấu */
+export const STAMPS: { id: StampId; label: string; aspect: number; cy: number; r: number }[] = [
+  { id: 'hoa-do', label: 'Huy chương đỏ', aspect: 620 / 600, cy: 230 / 620, r: 0.15 },
+  { id: 'hoa-navy', label: 'Huy chương xanh navy', aspect: 620 / 600, cy: 230 / 620, r: 0.15 },
+  { id: 'hoa-hong', label: 'Huy chương hồng', aspect: 620 / 600, cy: 230 / 620, r: 0.15 },
+  { id: 'nguyet-que-vang', label: 'Dấu nguyệt quế vàng', aspect: 1, cy: 0.5, r: 0.2 },
+  { id: 'khien-hoc-duong', label: 'Khiên học đường', aspect: 1, cy: 0.47, r: 0.2 },
+  { id: 'vong-vang-kep', label: 'Vòng vàng kép', aspect: 1, cy: 0.5, r: 0.24 },
+];
+export const stampSrc = (id: StampId) => `/praise/dau/${id}.svg`;
+
+type KhungOpts = { id: PraiseTemplateId; label: string; file: string; stamp: StampId; grades: number[]; tag: string; ink: string; title: string; name: string; wish: string; accent: string; star: string };
+function khung(o: KhungOpts): PraiseTemplate {
+  const st = STAMPS.find((x) => x.id === o.stamp)!;
+  const w = 160, x = 707 - w / 2, y = 774;
+  return {
+    id: o.id, style: 'Trang trọng', label: o.label, grades: o.grades, tag: o.tag, isNew: true,
+    ink: o.ink, title: { fill: o.title, ring: '', size: 124 }, name: { fill: o.name, ring: '' }, wish: o.wish,
+    top: 118, side: 230, layout: 'formal', accent: o.accent, cols: [330, 1084], school: true, signX: 0,
+    art: () => '', bg: `/praise/khung/${o.file}.svg`,
+    stickers: [{ src: stampSrc(o.stamp), x, y, w }],
+    labels: [{ text: '★', x: 707, y: y + w * st.aspect * st.cy + 1, size: Math.round(w * st.r * 1.25), color: o.star, font: 'baloo' }],
   };
 }
 
@@ -740,6 +770,13 @@ export const PRAISE_TEMPLATES: PraiseTemplate[] = [
     pic('ban-be', 'Bạn bè', [1, 2, 3, 4, 5], { area: [150, 1000], top: 45, bottom: 520, footY: 440, signX: 1160, signW: 300, ink: '#1e3a5f', title: ['#2563eb', '#ffffff', 120], name: ['#e11d48', '#ffffff'] }),
     pic('bang-go', 'Bảng gỗ', [1, 2, 3, 4, 5], { area: [270, 1190], top: 288, bottom: 610, footY: 640, signX: 735, signW: 420, ink: '#5b3415', title: ['#7c2d12', '#fde68a', 100], name: ['#b91c1c', '#fff7ed'] }),
   ],
+  // ------------------------------------------------------------------ bộ khung viền + con dấu
+  khung({ id: 'khung-do-truyen-thong', label: 'Khung đỏ truyền thống', file: 'do-truyen-thong', stamp: 'hoa-do', grades: [1, 2, 3, 4, 5], tag: 'Lớp 1 – 5', ink: '#3a2a20', title: '#a3141b', name: '#8b0e14', wish: '#a3141b', accent: '#c9a23a', star: '#c81d25' }),
+  khung({ id: 'khung-do-nguyet-que', label: 'Nguyệt quế đỏ vàng', file: 'do-nguyet-que', stamp: 'nguyet-que-vang', grades: [3, 4, 5], tag: 'Lớp 3 – 5', ink: '#3a2a20', title: '#9e1b24', name: '#660e15', wish: '#9e1b24', accent: '#c9a23a', star: '#a67418' }),
+  khung({ id: 'khung-hong-pastel', label: 'Hồng pastel', file: 'hong-pastel', stamp: 'hoa-hong', grades: [1, 2, 3], tag: 'Lớp 1 – 3', ink: '#5b2440', title: '#d63a73', name: '#c2185b', wish: '#d63a73', accent: '#f48fb1', star: '#ec407a' }),
+  khung({ id: 'khung-navy-vang', label: 'Navy vàng kim', file: 'navy-vang', stamp: 'hoa-navy', grades: [3, 4, 5], tag: 'Lớp 3 – 5', ink: '#14284b', title: '#14284b', name: '#a67418', wish: '#14284b', accent: '#c9a23a', star: '#14284b' }),
+  khung({ id: 'khung-san-ho', label: 'San hô ấm áp', file: 'san-ho-vang', stamp: 'vong-vang-kep', grades: [1, 2, 3, 4, 5], tag: 'Lớp 1 – 5', ink: '#4a2a1f', title: '#c85a3f', name: '#b4462b', wish: '#c85a3f', accent: '#e0a15f', star: '#e07a5f' }),
+  khung({ id: 'khung-xanh-hien-dai', label: 'Xanh hiện đại', file: 'xanh-hien-dai', stamp: 'khien-hoc-duong', grades: [2, 3, 4, 5], tag: 'Lớp 2 – 5', ink: '#1e3a8a', title: '#1d4ed8', name: '#1e3a8a', wish: '#1d4ed8', accent: '#c9a23a', star: '#c9a23a' }),
 ];
 
 /** Sticker Milo gắn sẵn trong mẫu — được thay bằng nhân vật thầy cô chọn */

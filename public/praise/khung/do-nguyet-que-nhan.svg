@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3508 2480" width="3508" height="2480">
+  <defs>
+    <linearGradient id="ivory-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFDF8"/>
+      <stop offset="50%" stop-color="#FCF7EA"/>
+      <stop offset="100%" stop-color="#F5ECD8"/>
+    </linearGradient>
+    <radialGradient id="ivory-glow" cx="50%" cy="45%" r="60%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.85"/>
+      <stop offset="100%" stop-color="#F3E8CE" stop-opacity="0.35"/>
+    </radialGradient>
+    <linearGradient id="gold-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFF3C4"/>
+      <stop offset="30%" stop-color="#E2B24A"/>
+      <stop offset="65%" stop-color="#F7D87C"/>
+      <stop offset="100%" stop-color="#A67418"/>
+    </linearGradient>
+    <linearGradient id="gold-vert" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFF3C4"/>
+      <stop offset="50%" stop-color="#E2B24A"/>
+      <stop offset="100%" stop-color="#A67418"/>
+    </linearGradient>
+    <linearGradient id="primary-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#9E1B24"/>
+      <stop offset="100%" stop-color="#660E15"/>
+    </linearGradient>
+    <filter id="soft-shadow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#3A2A1A" flood-opacity="0.14"/>
+    </filter>
+  </defs>
+  <g id="layer-background">
+    <rect width="3508" height="2480" fill="url(#ivory-bg)"/>
+    <rect x="90" y="90" width="3328" height="2300" fill="url(#ivory-glow)"/>
+  </g>
+  <g id="layer-border-frame">
+    <rect x="115" y="115" width="3278" height="2250" fill="none" stroke="url(#primary-grad)" stroke-width="14"/>
+    <rect x="145" y="145" width="3218" height="2190" fill="none" stroke="url(#gold-grad)" stroke-width="10"/>
+    <rect x="172" y="172" width="3164" height="2136" fill="none" stroke="url(#primary-grad)" stroke-width="4"/>
+  </g>
+  <g id="layer-corner-ornaments">
+    <g fill="none" stroke="url(#gold-grad)" stroke-width="6">
+      <path d="M 185 350 Q 185 185 350 185 M 210 400 Q 225 225 400 210"/>
+      <path d="M 3323 350 Q 3323 185 3158 185 M 3298 400 Q 3283 225 3108 210"/>
+      <path d="M 185 2130 Q 185 2295 350 2295 M 210 2080 Q 225 2255 400 2270"/>
+      <path d="M 3323 2130 Q 3323 2295 3158 2295 M 3298 2080 Q 3283 2255 3108 2270"/>
+    </g>
+  </g>
+</svg>

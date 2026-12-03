@@ -138,6 +138,7 @@ export type LabelThemeId =
   | 'so-lo-xo'
   | 'ruy-bang-xanh-vang'
   | 'song-xanh-cam'
+  | 'khung-do' | 'khung-nguyet-que' | 'khung-hong' | 'khung-navy' | 'khung-san-ho' | 'khung-xanh'
   | 'den';
 
 export const LABEL_THEMES: { id: LabelThemeId; label: string; hint: string; color: string }[] = [
@@ -154,6 +155,12 @@ export const LABEL_THEMES: { id: LabelThemeId; label: string; hint: string; colo
   { id: 'so-lo-xo', label: 'Sổ lò xo & Ba lô', hint: 'Gáy lò xo, kẹp giấy & hộp bút', color: '#3b82f6' },
   { id: 'ruy-bang-xanh-vang', label: 'Ruy băng Xanh Vàng', hint: 'Trang trọng, viền xanh navy – vàng kim', color: '#1e3a8a' },
   { id: 'song-xanh-cam', label: 'Sóng Xanh Cam', hint: 'Hiện đại, chấm bi & dải sóng', color: '#1d4ed8' },
+  { id: 'khung-do', label: 'Khung đỏ truyền thống', hint: 'Viền đỏ – vàng kim, huy chương đỏ', color: '#c81d25' },
+  { id: 'khung-nguyet-que', label: 'Nguyệt quế đỏ vàng', hint: 'Góc cong vàng kim, dấu nguyệt quế', color: '#9e1b24' },
+  { id: 'khung-hong', label: 'Khung hồng pastel', hint: 'Viền hồng, sao vàng, huy chương hồng', color: '#ec407a' },
+  { id: 'khung-navy', label: 'Khung navy vàng', hint: 'Viền xanh navy, góc vàng kim', color: '#14284b' },
+  { id: 'khung-san-ho', label: 'Khung san hô', hint: 'Viền san hô ấm, tim nhỏ, vòng vàng', color: '#e07a5f' },
+  { id: 'khung-xanh', label: 'Khung xanh hiện đại', hint: 'Viền xanh dương, khiên học đường', color: '#1d4ed8' },
   { id: 'den', label: 'Đen trắng', hint: 'Tiết kiệm mực máy laser', color: '#111827' },
 ];
 
@@ -169,15 +176,37 @@ type LabelPalette = {
   grid?: string;
   badgeBg: string;
   badgeInk: string;
+  /** khung viền SVG (public/praise/khung/*-nhan.svg) thay cho viền kẻ của tem */
+  frame?: string;
+};
+
+/** Tem dùng bộ khung viền + con dấu của thư khen */
+const KHUNG_LABEL: Partial<Record<LabelThemeId, { file: string; stamp: string; head: string; ink: string; line: string; badgeBg: string; badgeInk: string }>> = {
+  'khung-do': { file: 'do-truyen-thong', stamp: 'hoa-do', head: '#b3171f', ink: '#7a0d12', line: '#e2b24a', badgeBg: '#fff3c4', badgeInk: '#8b0e14' },
+  'khung-nguyet-que': { file: 'do-nguyet-que', stamp: 'nguyet-que-vang', head: '#8b1820', ink: '#660e15', line: '#e2b24a', badgeBg: '#fff3c4', badgeInk: '#660e15' },
+  'khung-hong': { file: 'hong-pastel', stamp: 'hoa-hong', head: '#ec407a', ink: '#9d174d', line: '#f8bbd0', badgeBg: '#fff3c4', badgeInk: '#ad1457' },
+  'khung-navy': { file: 'navy-vang', stamp: 'hoa-navy', head: '#14284b', ink: '#14284b', line: '#e2b24a', badgeBg: '#fff3c4', badgeInk: '#14284b' },
+  'khung-san-ho': { file: 'san-ho-vang', stamp: 'vong-vang-kep', head: '#d0674b', ink: '#8a3a26', line: '#f2b8a6', badgeBg: '#fff3c4', badgeInk: '#a3452e' },
+  'khung-xanh': { file: 'xanh-hien-dai', stamp: 'khien-hoc-duong', head: '#1d4ed8', ink: '#1e3a8a', line: '#93c5fd', badgeBg: '#fff3c4', badgeInk: '#1e3a8a' },
 };
 
 const foldSubject = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase();
+
+/** an toàn trong url('…') của thuộc tính style: mã hoá nháy đơn, nháy kép */
+const cssUrl = (u: string) => u.replace(/'/g, '%27').replace(/"/g, '%22');
 
 function svgDataUrl(body: string) {
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 196" preserveAspectRatio="none">${body}</svg>`)}`;
 }
 
 function themePalette(theme: LabelThemeId, subject: string, idx: number): LabelPalette {
+  const k = KHUNG_LABEL[theme];
+  if (k) {
+    return {
+      border: 'transparent', bg: '#fffdf8', headBg: k.head, headInk: '#ffffff', ink: k.ink, line: k.line,
+      img: `/praise/dau/${k.stamp}.svg`, frame: `/praise/khung/${k.file}-nhan.svg`, badgeBg: k.badgeBg, badgeInk: k.badgeInk,
+    };
+  }
   if (theme === 'den') {
     return {
       border: '#111827', bg: '#ffffff', headBg: '#111827', headInk: '#ffffff',
@@ -354,10 +383,13 @@ export function labelsHtml(o: {
     const pal = themePalette(theme, it.subject, idx);
     const img = characterSrc(o.characterId, null, true) ?? pal.img;
     const bgLayers = [
-      pal.svgBg ? `url("${pal.svgBg}") center/100% 100% no-repeat` : '',
-      pal.grid ? `linear-gradient(${pal.grid} 1px,transparent 1px),linear-gradient(90deg,${pal.grid} 1px,transparent 1px)` : '',
+      // nháy đơn: chuỗi nằm trong thuộc tính style="…"
+      pal.frame ? `url('${cssUrl(pal.frame)}') center/100% 100% no-repeat` : '',
+      pal.svgBg ? `url('${cssUrl(pal.svgBg)}') center/100% 100% no-repeat` : '',
+      pal.grid ? `linear-gradient(${pal.grid} 1px,transparent 1px) 0 0/4mm 4mm,linear-gradient(90deg,${pal.grid} 1px,transparent 1px) 0 0/4mm 4mm` : '',
     ].filter(Boolean).join(',');
-    const bgStyle = bgLayers ? `background-image:${bgLayers};${pal.grid && !pal.svgBg ? 'background-size:4mm 4mm;' : ''}` : '';
+    // gộp mọi lớp vào một thuộc tính background (vị trí / cỡ từng lớp), màu nền ở lớp cuối
+    const bgStyle = `background:${bgLayers ? `${bgLayers},` : ''}${pal.bg};`;
     const line = (k: string, v: string, bold = false) =>
       `<div style="display:flex;gap:1.5mm;align-items:baseline;margin-top:1.7mm;line-height:1.15">` +
       `<span style="flex:none;color:${pal.ink};font-weight:700;font-size:9.5pt">${k}</span>` +
@@ -365,12 +397,14 @@ export function labelsHtml(o: {
       `</div>`;
     const title = it.subject ? `VỞ ${esc(it.subject.toUpperCase())}` : 'NHÃN VỞ';
     const school = o.ctx.unit.replace(/^TRƯỜNG\s+/i, '').trim();
-    return `<div style="position:relative;box-sizing:border-box;width:90mm;height:52mm;padding:2.5mm 3.5mm;border:1.8pt solid ${pal.border};border-radius:4.5mm;background-color:${pal.bg};${bgStyle}break-inside:avoid;page-break-inside:avoid;font-family:'EduLabelBaloo','Quicksand','Segoe UI',sans-serif;overflow:hidden;-webkit-print-color-adjust:exact;print-color-adjust:exact">` +
+    // tem có khung SVG: bỏ viền kẻ, chừa lề cho khung, thu khối chữ cho vừa
+    const fr = !!pal.frame;
+    return `<div style="position:relative;box-sizing:border-box;width:90mm;height:52mm;padding:${fr ? '4.6mm 6.4mm' : '2.5mm 3.5mm'};border:${fr ? '0' : `1.8pt solid ${pal.border}`};border-radius:${fr ? '0' : '4.5mm'};${bgStyle}break-inside:avoid;page-break-inside:avoid;font-family:'EduLabelBaloo','Quicksand','Segoe UI',sans-serif;overflow:hidden;-webkit-print-color-adjust:exact;print-color-adjust:exact">` +
       `<div style="position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:2mm;padding:1.2mm 3mm;border-radius:2.8mm;background:${pal.headBg};color:${pal.headInk}">` +
       `<span style="font-weight:800;font-size:11.5pt;letter-spacing:.3pt;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${title}</span>` +
       (showBrand ? `<span style="flex:none;padding:0.4mm 2mm;border-radius:99px;background:${pal.badgeBg};color:${pal.badgeInk};font-size:7pt;font-weight:800;letter-spacing:.2pt">EduChain Kids</span>` : '') +
       `</div>` +
-      `<div style="position:relative;z-index:1;display:flex;align-items:flex-end;gap:2mm;margin-top:1.5mm;height:36mm">` +
+      `<div style="position:relative;z-index:1;display:flex;align-items:flex-end;gap:2mm;margin-top:${fr ? '1mm' : '1.5mm'};height:${fr ? '31.5mm' : '36mm'}">` +
       `<div style="flex:1;min-width:0;align-self:stretch;display:flex;flex-direction:column;justify-content:center">` +
       line('Họ tên:', it.name, true) +
       line('Lớp:', o.ctx.className, true) +
