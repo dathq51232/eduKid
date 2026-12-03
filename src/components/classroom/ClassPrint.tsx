@@ -6,6 +6,7 @@ import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, FileSpreadsheet, FileText, IdCard, ListChecks, Mails, PenLine, Printer, Tags, Users } from 'lucide-react';
 import { RbBtn, RbGroup } from '@/components/classroom/PageEditor';
+import { useFitZoom } from '@/components/classroom/useFitZoom';
 import { TOOLS, toolHref, type ToolKey } from '@/lib/classroom/teacher-nav';
 import {
   LABEL_STYLES, MERGE_FIELDS, MERGE_PRESETS, ROSTER_FIELDS, ROSTER_KINDS, labelsHtml, mergeHtml, rosterHtml, splitCols, tentHtml,
@@ -39,6 +40,7 @@ export default function ClassPrint({ classId, students, ctx, onPrint, onWord, on
   onEdit: (p: Printable, file: string, title: string) => void;
 }) {
   const [mode, setMode] = useState<Mode>('ds');
+  const fitRef = useFitZoom<HTMLElement>();
   const [skip, setSkip] = useState<Set<string>>(new Set());
   const chosen = useMemo(() => students.filter((s) => !skip.has(s.id)), [students, skip]);
   const now = new Date(ctx.date || Date.now());
@@ -153,7 +155,7 @@ export default function ClassPrint({ classId, students, ctx, onPrint, onWord, on
                 ) : (
                   <>
                     <label className="vb-wide">Các cột sau “Họ và tên” <small>(cách nhau dấu phẩy, tối đa 12)</small><input value={rCols} maxLength={300} onChange={(e) => setRCols(e.target.value)} /></label>
-                    <p className="dash-muted vb-wide">Điền sẵn cho cả lớp: viết giá trị trong <b>{'{ }'}</b> ngay sau tên cột, vd <i>Nội dung nhận {'{Sách Toán 3}'}</i>, <i>Ngày nhận {'{ngay}'}</i>, <i>Số tiền {'{150000}'}</i>.</p>
+                    <p className="dash-muted vb-wide">Điền sẵn cho cả lớp: viết giá trị trong <b>{'{ }'}</b> ngay sau tên cột, vd <i>Nội dung nhận {'{Sách Toán 3}'}</i>, <i>Ngày nhận {'{ngay}'}</i>, <i>Số tiền {'{150000}'}</i></p>
                     <p className="cpr-fields vb-wide">Ô tự điền: {ROSTER_FIELDS.map((f) => (
                       <button key={f.key} type="button" title={f.label} onClick={() => setRCols((c) => `${c.trimEnd()} {${f.key}}`)}>{`{${f.key}}`}</button>
                     ))}</p>
@@ -213,7 +215,7 @@ export default function ClassPrint({ classId, students, ctx, onPrint, onWord, on
           {!ctx.unit && <p className="dash-muted">Mẹo: điền <b>Tên đơn vị</b> ở thẻ “Soạn văn bản” (một lần) để tên trường hiện trên giấy in.</p>}
         </section>
 
-        <section className="vb-paper-wrap" aria-label="Xem trước bản in">
+        <section ref={fitRef} className="vb-paper-wrap" aria-label="Xem trước bản in">
           <div className={`cpr-prev${preview.landscape ? ' is-land' : ''}`} dangerouslySetInnerHTML={{ __html: preview.html }} />
           {mode !== 'ds' && chosen.length > (mode === 'nhan' ? 3 : 2) && <p className="dash-muted cpr-more">Xem trước vài em đầu — bấm In / PDF để in đủ {chosen.length} em.</p>}
         </section>

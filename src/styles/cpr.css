@@ -27,11 +27,11 @@
 .cpr-pick-list input { width: 18px; height: 18px; min-height: 0; }
 
 /* Xem trước: trang giấy thật (mm) thu nhỏ; đường nét đứt = sang trang */
-.cpr-prev { box-sizing: border-box; width: 210mm; margin: 0 auto; padding: 12mm; background: #fff; color: #000; box-shadow: 0 6px 24px rgb(0 0 0 / .18); zoom: .55; }
-.cpr-prev.is-land { width: 297mm; zoom: .42; }
+/* zoom theo bề rộng khung xem trước (useFitZoom ghi --fit-p / --fit-l); số sau dấu phẩy là mặc định khi chưa đo */
+.cpr-prev { box-sizing: border-box; width: 210mm; margin: 0 auto; padding: 12mm; background: #fff; color: #000; box-shadow: 0 6px 24px rgb(0 0 0 / .18); zoom: var(--fit-p, .55); }
+.cpr-prev.is-land { width: 297mm; zoom: var(--fit-l, .42); }
 .cpr-prev [style*="break-before:page"] { margin: 10mm -12mm; border-top: 3px dashed #9aa7bd; }
 .cpr-more { margin: 10px 0 0; text-align: center; }
-@media (max-width: 960px) { .cpr-prev { zoom: .42; } .cpr-prev.is-land { zoom: .3; } }
 
 .cpr-else h2 { margin: 0 0 10px; font-size: 18px; }
 .cpr-else-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }

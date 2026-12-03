@@ -33,6 +33,7 @@ import '@/styles/mini.css';
 import '@/styles/ct.css';
 import '@/styles/vb.css';
 import '@/styles/vbe.css';
+import { useFitZoom } from '@/components/classroom/useFitZoom';
 
 type Tab = 'mau' | 'file' | 'lop';
 type Change = { sheet: string; r: number; c: number; from: string; to: string };
@@ -186,6 +187,7 @@ async function loadWork(file: File, normalize: boolean): Promise<Work> {
 export default function DocStudio({ teacher, className, classId, students }: { teacher: string; className: string; classId: string; students: Pupil[] }) {
   const [tab, setTab] = useState<Tab>('mau');
   const [org, setOrg] = useState<Org>({ parent: '', name: '', abbr: '', place: '', role: 'Giáo viên chủ nhiệm', onBehalf: '', signer: teacher });
+  const fitRef = useFitZoom<HTMLElement>();
   const [doc, setDoc] = useState<Doc>({ kind: 'thong-bao', no: '', date: today(), ...SAMPLE['thong-bao'] });
   const [flash, setFlash] = useState('');
   // tài liệu đang làm + cài đặt trang + cách hiện bảng
@@ -411,7 +413,7 @@ export default function DocStudio({ teacher, className, classId, students }: { t
             )}
             <IssueList issues={issues} />
           </section>
-          <section className="vb-paper-wrap" aria-label="Xem trước văn bản">
+          <section ref={fitRef} className="vb-paper-wrap" aria-label="Xem trước văn bản">
             <div className="vb-paper" dangerouslySetInnerHTML={{ __html: bodyOf(html) }} />
           </section>
         </div>
