@@ -206,7 +206,7 @@ export default function LunarCalendar({ title, subtitle, icon, classId, students
               <div><dt>Năm</dt><dd>{canChiYear(info.lunar.year)}</dd></div>
               <div><dt>Tiết khí</dt><dd>{tietKhi(info.jd)}</dd></div>
             </dl>
-            <p className="lg-hd"><b>Giờ hoàng đạo</b> {gioHoangDao(info.jd).join(' · ')}</p>
+            <p className="lg-hd"><b>Giờ hoàng đạo</b> {gioHoangDao(info.jd).map((g) => <span key={g}>{g}</span>)}</p>
             {(info.holidays.length > 0 || selBdays.length > 0) && (
               <ul className="lg-evs">
                 {info.holidays.map((h) => <li key={h.name} className={`is-${h.kind}`}>{h.name}{h.off ? ' · nghỉ lễ' : ''}</li>)}

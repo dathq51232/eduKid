@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-img-element -- biểu tượng 3D có sẵn trong public */
 import type { Metadata } from 'next';
+import { Be_Vietnam_Pro, Lora } from 'next/font/google';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { ArrowLeft, CalendarDays, Wallet } from 'lucide-react';
@@ -11,6 +12,12 @@ import '@/styles/adm.css';
 import '@/styles/ct.css';
 import '@/styles/ph.css';
 import '@/styles/dash.css';
+import '@/styles/gd.css';
+
+// Phông riêng cho tiện ích gia đình (người lớn đọc): Lora có chân cho tiêu đề và con số, Be Vietnam Pro cho chữ thân.
+// Chỉ gắn biến phông vào <main> của trang này — các trang khác vẫn dùng Quicksand.
+const gdSerif = Lora({ subsets: ['vietnamese', 'latin'], weight: ['500', '600', '700'], variable: '--font-gd-serif', display: 'swap' });
+const gdSans = Be_Vietnam_Pro({ subsets: ['vietnamese', 'latin'], weight: ['400', '500', '600', '700'], variable: '--font-gd-sans', display: 'swap' });
 
 export const metadata: Metadata = { title: 'Tiện ích gia đình · EduChain Kids', robots: { index: false } };
 export const dynamic = 'force-dynamic';
@@ -30,7 +37,7 @@ export default async function ParentUtilities({ searchParams }: { searchParams: 
   return (
     <>
       <ParentHeader childCorner={pinSession} />
-      <main className="dash wrap ct-page ph-util">
+      <main className={`dash wrap ct-page ph-util gd ${gdSerif.variable} ${gdSans.variable}`}>
         <Link href="/phu-huynh" className="dash-back"><ArrowLeft aria-hidden="true" /> Góc phụ huynh</Link>
         <nav className="ct-seg ph-util-tabs" aria-label="Tiện ích">
           <Link href="/phu-huynh/tien-ich" className={tab === 'cal' ? 'is-on' : ''} aria-current={tab === 'cal' ? 'page' : undefined}><CalendarDays aria-hidden="true" /> Lịch âm dương</Link>
