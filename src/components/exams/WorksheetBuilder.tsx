@@ -4,7 +4,7 @@ import { downloadHtmlAsDocx } from '@/lib/doc-download';
 import EmojiText from '@/components/EmojiText';
 import { useEffect, useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
-import { FileDown, FilePenLine, Library, RefreshCw, Shuffle } from 'lucide-react';
+import { FileDown, FilePenLine, Library, Palette, RefreshCw, Shuffle } from 'lucide-react';
 import MyBankPanel from './MyBankPanel';
 import { useMyBank } from './useMyBank';
 import AssignPaperForm from '@/components/classroom/AssignPaperForm';
@@ -12,6 +12,7 @@ import type { ExamItem } from '@/lib/classroom/assignments';
 import { bookLessons, buildPaper, defaultMatrix, replaceSlot, totals, type Matrix, type Paper } from '@/lib/exams/matrix';
 import { answerText, examDocument } from '@/lib/exams/word';
 import { inlineStyles, useEditOnPage } from '@/lib/vanban/handoff';
+import { useOpenInStudio } from '@/lib/worksheet/handoff';
 import type { SubjectCode } from '@/lib/types';
 import { ToolIcon } from '@/components/classroom/tool-icons';
 import '@/styles/adm.css';
@@ -100,6 +101,12 @@ export default function WorksheetBuilder({ classId, className, grade, presetLess
   };
 
   const editOnPage = useEditOnPage();
+  const openStudio = useOpenInStudio();
+  const toStudio = () => {
+    if (!matrix || !openStudio) return;
+    const meta = { school, title, subjectName: SUBJECT_NAME[subject], grade, className, yearLabel: '', minutes: 0, worksheet: true, topic };
+    openStudio(async () => (await import('@/lib/worksheet/convert')).papersToDeck(meta, papers, { withKeys: true }));
+  };
   const download = (parts: { papers: boolean; keys: boolean }, suffix: string) => {
     if (!matrix) return;
     const meta = { school, title, subjectName: SUBJECT_NAME[subject], grade, className, yearLabel: '', minutes: 0, worksheet: true, topic };
@@ -192,6 +199,7 @@ export default function WorksheetBuilder({ classId, className, grade, presetLess
               <button type="button" className="btn btn-outline btn-sm" onClick={() => download({ papers: true, keys: false }, 'phieu')}><FileDown aria-hidden="true" /> Chỉ phiếu</button>
               <button type="button" className="btn btn-outline btn-sm" onClick={() => download({ papers: false, keys: true }, 'dap-an')}><FileDown aria-hidden="true" /> Chỉ đáp án</button>
               {editOnPage && <button type="button" className="btn btn-outline btn-sm" onClick={() => download({ papers: true, keys: true }, 'sua')} title="Mở phiếu và đáp án trong trình soạn văn bản để sửa trực tiếp như Word"><FilePenLine aria-hidden="true" /> Sửa trên trang &amp; cấu hình in</button>}
+              {openStudio && <button type="button" className="btn btn-outline btn-sm" onClick={toStudio} title="Mở phiếu thành trang A4 có khung màu, tranh 3D — kéo thả, sửa chữ, In / PDF"><Palette aria-hidden="true" /> Thiết kế trong Studio</button>}
             </div>
           </div>
           <div className="exam-papers">

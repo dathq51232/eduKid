@@ -3,7 +3,7 @@
 import { downloadHtmlAsDocx } from '@/lib/doc-download';
 import EmojiText from '@/components/EmojiText';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FileDown, FilePenLine, FilePlus2, FileUp, FolderOpen, Library, Printer, RefreshCw, Save, Scale, Shuffle, Table2, Trash2 } from 'lucide-react';
+import { FileDown, FilePenLine, FilePlus2, FileUp, FolderOpen, Library, Palette, Printer, RefreshCw, Save, Scale, Shuffle, Table2, Trash2 } from 'lucide-react';
 import MyBankPanel from './MyBankPanel';
 import { useMyBank } from './useMyBank';
 import { createClient } from '@/lib/supabase/client';
@@ -16,6 +16,7 @@ import {
   type BookLesson, type ExamQuestion, type Matrix, type Muc, type Paper,
 } from '@/lib/exams/matrix';
 import { answerText, examDocument, printDoc } from '@/lib/exams/word';
+import { useOpenInStudio } from '@/lib/worksheet/handoff';
 import { periodsFromPpct } from '@/lib/exams/periods';
 import { isSmTitle } from '@/lib/exams/strand-matrix';
 import { answerOf, extractFile, parseText } from '@/lib/bank/parse';
@@ -267,6 +268,12 @@ export default function ExamBuilder({ classId, className, grade }: { classId: st
   };
 
   const editOnPage = useEditOnPage();
+  const openStudio = useOpenInStudio();
+  const toStudio = () => {
+    if (!matrix || !openStudio) return;
+    const meta = { school, title: title || autoTitle, subjectName: SUBJECT_NAME[subject], grade, className, yearLabel: `${year}–${year + 1}`, minutes, outcomes: outcomeText };
+    openStudio(async () => (await import('@/lib/worksheet/convert')).papersToDeck(meta, papers, { points: matrix.points, withKeys: true }));
+  };
   const download = (parts: { matrix: boolean; papers: boolean; keys: boolean }, suffix: string) => {
     if (!matrix) return;
     const meta = { school, title: title || autoTitle, subjectName: SUBJECT_NAME[subject], grade, className, yearLabel: `${year}–${year + 1}`, minutes, outcomes: outcomeText };
@@ -465,6 +472,7 @@ export default function ExamBuilder({ classId, className, grade }: { classId: st
               <button type="button" className="btn btn-outline btn-sm" onClick={() => download({ matrix: false, papers: false, keys: true }, 'dap-an')}><FileDown aria-hidden="true" /> Chỉ đáp án</button>
               <button type="button" className="btn btn-outline btn-sm" onClick={() => download({ matrix: true, papers: true, keys: true }, 'pdf')}><Printer aria-hidden="true" /> In / lưu PDF</button>
               {editOnPage && <button type="button" className="btn btn-outline btn-sm" onClick={() => download({ matrix: true, papers: true, keys: true }, 'sua')} title="Mở ma trận, đề, đáp án trong trình soạn văn bản để sửa trực tiếp như Word"><FilePenLine aria-hidden="true" /> Sửa trên trang &amp; cấu hình in</button>}
+              {openStudio && <button type="button" className="btn btn-outline btn-sm" onClick={toStudio} title="Mở đề thành trang A4 có khung màu, tranh 3D — kéo thả, sửa chữ, In / PDF"><Palette aria-hidden="true" /> Thiết kế trong Studio</button>}
               <button type="button" className="btn btn-outline btn-sm" onClick={() => void save()} disabled={busy}><Save aria-hidden="true" /> {examId ? 'Lưu thay đổi' : 'Lưu đề'}</button>
             </div>
           </div>

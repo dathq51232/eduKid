@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { Lock, RefreshCw } from 'lucide-react';
+import { Lock, Palette, RefreshCw } from 'lucide-react';
+import { useOpenInStudio } from '@/lib/worksheet/handoff';
 import DocPreview from '@/components/classroom/DocPreview';
 import { ALL_PAIRS, BODY_FONTS, COPY_PAPERS, DEFAULT_LOOK, HAND_FONTS, SHEET_ICONS, makeSheet, picsAvailable, sheetHtml, type BodyFont, type CopyPaper, type HandFont, type Sheet, type SheetLook } from '@/lib/spelling/worksheet';
 import type { PairId } from '@/lib/spelling/bank';
@@ -160,6 +161,7 @@ export default function SpellingPart({ grade, lessonIds, className: defaultClass
     return () => { live = false; clearTimeout(t); };
   }, [sheet, fit, withKey, school, className, teacher, baseLook]);
   const scale = fit ? fitScale : look.scale;
+  const openStudio = useOpenInStudio();
   const html = useMemo(() => (sheet ? sheetHtml(sheet, { withKey, school, className, teacher, look: { ...look, scale } }) : ''), [sheet, withKey, school, className, teacher, look, scale]);
   const avail = useMemo(() => (grade === 1 ? picsAvailable(usable, lesson) : {}), [grade, usable.join(), lesson]); // eslint-disable-line react-hooks/exhaustive-deps
   const availMin = usable.length ? Math.min(...usable.map((id) => avail[id] ?? 0)) : 0;
@@ -267,7 +269,11 @@ export default function SpellingPart({ grade, lessonIds, className: defaultClass
       )}
       {sheet && (
         <DocPreview inline title={`${sheet.title} · ${sheet.subtitle} · phiếu số ${seed % 10000}`} filename={name} html={html} screenCss={SCREEN} fontSize={13}
-          extra={<button type="button" className="btn btn-outline btn-sm" onClick={() => setSeed(newSeed())}><RefreshCw aria-hidden="true" /> Phiếu khác</button>} />
+          extra={<>
+            <button type="button" className="btn btn-outline btn-sm" onClick={() => setSeed(newSeed())}><RefreshCw aria-hidden="true" /> Phiếu khác</button>
+            {openStudio && <button type="button" className="btn btn-outline btn-sm" title="Mở phiếu thành trang A4 có khung màu — kéo thả, sửa chữ, thêm tranh, In / PDF"
+              onClick={() => openStudio(async () => (await import('@/lib/worksheet/convert')).spellingToDeck(sheet, { school, className }))}><Palette aria-hidden="true" /> Thiết kế trong Studio</button>}
+          </>} />
       )}
     </div>
   );
