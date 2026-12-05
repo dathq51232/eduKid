@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
-import { PW, PH, WS_THEMES, type WsDeck, type WsPage, type WsEl } from '@/lib/worksheet/types';
+import { PW, PH, WS_THEMES, DEFAULT_QUESTION_DESIGN, type WsDeck, type WsPage, type WsEl, type WsQuestionDesign } from '@/lib/worksheet/types';
 
 function body(e: WsEl): string {
   switch (e.kind) {
@@ -130,6 +130,46 @@ export default function WorksheetStudio({ deckId, classId, initial }: { deckId: 
             <textarea value={value} onChange={e => editText(e.target.value)} rows={7} style={{ display: 'block', width: '100%', marginTop: 6, padding: 8, resize: 'vertical' }} />
             <small style={{ color: '#64748b' }}>{selected.kind === 'mcq' ? 'Mỗi phương án một dòng. Các lựa chọn được lưu vào nội dung Studio.' : 'Nội dung hiển thị trên phiếu.'}</small>
           </label> : <p style={{ fontSize: 12, color: '#64748b' }}>Thành phần này hiện có thể chọn và giữ nguyên bố cục; chỉnh sửa trường chuyên biệt sẽ được bổ sung tiếp.</p>}
+          {selected.kind === 'prompt' && (() => {
+            const design: WsQuestionDesign = { ...DEFAULT_QUESTION_DESIGN, ...selected.design };
+            const patchDesign = (patch: Partial<WsQuestionDesign>) => updateElement(selected.id, { design: { ...design, ...patch } });
+            const field: React.CSSProperties = { display: 'block', width: '100%', padding: 8, marginTop: 5, border: '1px solid #cbd5e1', borderRadius: 7, background: '#fff' };
+            const label: React.CSSProperties = { display: 'block', fontSize: 12, marginTop: 10, fontWeight: 600 };
+            return <section style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid #e2e8f0' }}>
+              <b>Thiết kế riêng câu {selected.num}</b>
+              <label style={label}>Dạng hiển thị
+                <select value={design.displayType} onChange={e => patchDesign({ displayType: e.target.value as WsQuestionDesign['displayType'] })} style={field}>
+                  <option value="original">Giữ dạng câu gốc</option><option value="choice-cards">Thẻ đáp án màu</option><option value="picture-choice">Chọn đáp án bằng hình</option><option value="fill-blank">Điền vào chỗ trống</option><option value="matching">Nối hai cột</option><option value="true-false">Đúng / sai</option><option value="ordering">Sắp xếp thứ tự</option>
+                </select>
+              </label>
+              <label style={label}>Bố cục câu
+                <select value={design.layout} onChange={e => patchDesign({ layout: e.target.value as WsQuestionDesign['layout'] })} style={field}>
+                  <option value="stack">Nội dung xếp dọc</option><option value="image-top">Hình trên – câu dưới</option><option value="image-left">Hình trái – nội dung phải</option><option value="compact">Gọn, tiết kiệm diện tích</option>
+                </select>
+              </label>
+              <label style={label}>URL hình minh họa
+                <input value={design.illustrationUrl ?? ''} onChange={e => patchDesign({ illustrationUrl: e.target.value })} placeholder="https://.../hinh-minh-hoa.png" style={field}/>
+              </label>
+              <label style={label}>URL hình nền riêng của câu
+                <input value={design.backgroundImageUrl ?? ''} onChange={e => patchDesign({ backgroundImageUrl: e.target.value })} placeholder="https://.../nen-cau.png" style={field}/>
+              </label>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                <label style={label}>Màu nền
+                  <input type="color" value={design.backgroundColor} onChange={e => patchDesign({ backgroundColor: e.target.value })} style={{ ...field, height: 38, padding: 3 }}/>
+                </label>
+                <label style={label}>Màu viền
+                  <input type="color" value={design.borderColor} onChange={e => patchDesign({ borderColor: e.target.value })} style={{ ...field, height: 38, padding: 3 }}/>
+                </label>
+                <label style={label}>Màu nhấn
+                  <input type="color" value={design.accentColor} onChange={e => patchDesign({ accentColor: e.target.value })} style={{ ...field, height: 38, padding: 3 }}/>
+                </label>
+                <label style={label}>Cỡ hình
+                  <select value={design.imageSize} onChange={e => patchDesign({ imageSize: e.target.value as WsQuestionDesign['imageSize'] })} style={field}><option value="small">Nhỏ</option><option value="medium">Vừa</option><option value="large">Lớn</option></select>
+                </label>
+              </div>
+              <button type="button" onClick={() => updateElement(selected.id, { design: DEFAULT_QUESTION_DESIGN })} style={{ marginTop: 10, padding: 8, border: '1px solid #cbd5e1', borderRadius: 7, background: '#fff' }}>Đặt lại thiết kế câu</button>
+            </section>;
+          })()}
           {selected.kind === 'prompt' && <label style={{ display: 'block', fontSize: 13, marginTop: 10 }}>Đáp án (JSON)
             <textarea key={selected.id + ':answer'} defaultValue={answerValue} onBlur={e => updateAnswer(e.target.value)} rows={5} style={{ display: 'block', width: '100%', marginTop: 6, padding: 8, resize: 'vertical', fontFamily: 'monospace', fontSize: 11 }} />
             <small style={{ color: '#64748b' }}>Đáp án ghi đè chỉ áp dụng cho phiếu này; bản đáp án gốc vẫn được giữ.</small>
