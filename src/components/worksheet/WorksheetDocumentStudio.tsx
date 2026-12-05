@@ -22,6 +22,7 @@ export default function WorksheetDocumentStudio({ document, title, onBack, onFre
   const [html, setHtml] = useState(document.html);
   const [imgs, setImgs] = useState<Map<string, LoadedImage> | null>(null);
   const [selected, setSelected] = useState<{ id: string; heading: string } | null>(null);
+  const selectedRef = useRef<string | null>(null);
   const [editing, setEditing] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -65,6 +66,7 @@ export default function WorksheetDocumentStudio({ document, title, onBack, onFre
       el.style.outlineOffset = el.dataset.wsExercise === id ? '4px' : '';
       el.contentEditable = el.dataset.wsExercise === id && editingRef.current ? 'true' : 'false';
     });
+    selectedRef.current = id;
     setSelected({ id, heading });
   };
 
@@ -76,10 +78,10 @@ export default function WorksheetDocumentStudio({ document, title, onBack, onFre
       const section = target?.closest<HTMLElement>('[data-ws-exercise]');
       if (!section) return;
       const id = section.dataset.wsExercise ?? '';
-      if (editing && selected?.id === id) return;
+      if (editingRef.current && selectedRef.current === id) return;
       event.preventDefault();
       event.stopPropagation();
-      if (editing) { capture(); setEditing(false); }
+      if (editingRef.current) { capture(); editingRef.current = false; setEditing(false); }
       selectExercise(id, section.dataset.wsHeading ?? `Bài ${id}`);
     }, true);
     d.querySelectorAll<HTMLElement>('[data-ws-exercise]').forEach((el) => { el.style.cursor = 'pointer'; });
@@ -94,6 +96,7 @@ export default function WorksheetDocumentStudio({ document, title, onBack, onFre
     d?.querySelectorAll<HTMLElement>('[data-ws-exercise]').forEach((el) => {
       el.contentEditable = next && el.dataset.wsExercise === selected?.id ? 'true' : 'false';
     });
+    editingRef.current = next;
     if (!next) capture();
   };
 
@@ -147,7 +150,7 @@ export default function WorksheetDocumentStudio({ document, title, onBack, onFre
           </div>
           <p className="pst-document-tip">Mẹo: bấm vào nội dung của bài đang chọn để sửa chữ. Các bài khác và phần trình bày vẫn được giữ nguyên.</p>
           {dirty && <p className="pst-document-saved"><Check size={14} /> Thay đổi đang nằm trong Studio</p>}
-          <button type="button" className="pst-btn" onClick={() => { setHtml(document.html); setDirty(false); setEditing(false); setSelected(null); }}>Khôi phục bản gốc</button>
+          <button type="button" className="pst-btn" onClick={() => { setHtml(document.html); setDirty(false); setEditing(false); selectedRef.current = null; setSelected(null); }}>Khôi phục bản gốc</button>
         </aside>
         <main className="pst-document-preview">
           {imgs ? <iframe ref={frame} title="Bản in gốc của phiếu" srcDoc={srcDoc} onLoad={onFrameLoad} /> : <div className="pst-document-loading">Đang nạp hình ảnh và dựng trang in gốc…</div>}
