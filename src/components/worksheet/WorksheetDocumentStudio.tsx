@@ -9,8 +9,7 @@ import { downloadDocx } from '@/lib/doc-download';
 type PrintDocument = { html: string; screenCss?: string; filename?: string };
 const withSrc = (html: string, imgs: Map<string, LoadedImage>) =>
   html.replace(/data-img="([^"]+)"/g, (m, key: string) => imgs.get(key) ? `${m} src="${imgs.get(key)!.url}"` : m);
-const stripBlobSrc = (html: string) => html.replace(/\\s+src="blob:[^"]*"/g, '');
-const escapeAttr = (value: string) => value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+const stripBlobSrc = (html: string) => html.replace(/\s+src="blob:[^"]*"/g, '');
 
 export default function WorksheetDocumentStudio({ document, title, onBack, onFreeform }: {
   document: PrintDocument;
@@ -31,7 +30,7 @@ export default function WorksheetDocumentStudio({ document, title, onBack, onFre
   const screen = document.screenCss
     ? `<style id="studio-screen">${document.screenCss}</style>`
     : '<style id="studio-screen">@media screen{html{background:#e8edf4}body{max-width:21cm;margin:18px auto 40px;background:#fff;box-shadow:0 4px 24px #0f172a22;padding:0 0 12px}img{max-width:100%;height:auto}}</style>';
-  const srcDoc = useMemo(() => imgs ? withSrc(html, imgs).replace(/<\\/head>/i, `${screen}</head>`) : '', [html, imgs, screen]);
+  const srcDoc = useMemo(() => imgs ? withSrc(html, imgs).replace(/<\/head>/i, `${screen}</head>`) : '', [html, imgs, screen]);
 
   useEffect(() => {
     let live = true;
@@ -50,7 +49,7 @@ export default function WorksheetDocumentStudio({ document, title, onBack, onFre
       (el as HTMLElement).style.outlineOffset = '';
     });
     const body = d.body.cloneNode(true) as HTMLElement;
-    const next = html.replace(/<body[^>]*>[\\s\\S]*<\\/body>/i, `<body>${stripBlobSrc(body.innerHTML)}</body>`);
+    const next = html.replace(/<body[^>]*>[\s\S]*<\/body>/i, `<body>${stripBlobSrc(body.innerHTML)}</body>`);
     d.head.insertAdjacentHTML('beforeend', screen);
     setHtml(next);
     setDirty(true);
