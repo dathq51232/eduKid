@@ -5,6 +5,7 @@ import EmojiText from '@/components/EmojiText';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FileDown, FilePenLine, FilePlus2, FileUp, FolderOpen, Library, Printer, RefreshCw, Save, Scale, Shuffle, Table2, Trash2 } from 'lucide-react';
 import MyBankPanel from './MyBankPanel';
+import StudioWorkspace from '@/components/worksheet-studio/StudioWorkspace';
 import { useMyBank } from './useMyBank';
 import { createClient } from '@/lib/supabase/client';
 import AssignPaperForm from '@/components/classroom/AssignPaperForm';
@@ -267,6 +268,7 @@ export default function ExamBuilder({ classId, className, grade }: { classId: st
   };
 
   const editOnPage = useEditOnPage();
+  const [studioOpen, setStudioOpen] = useState(false);
   const download = (parts: { matrix: boolean; papers: boolean; keys: boolean }, suffix: string) => {
     if (!matrix) return;
     const meta = { school, title: title || autoTitle, subjectName: SUBJECT_NAME[subject], grade, className, yearLabel: `${year}–${year + 1}`, minutes, outcomes: outcomeText };
@@ -460,7 +462,8 @@ export default function ExamBuilder({ classId, className, grade }: { classId: st
           <div className="dash-card-head">
             <h2>Đề đã tạo</h2>
             <div className="comments-actions">
-              <button type="button" className="btn btn-primary btn-sm" onClick={() => download({ matrix: true, papers: true, keys: true }, 'day-du')}><FileDown aria-hidden="true" /> Tải Word (ma trận + đề + đáp án)</button>
+              <button type="button" className="btn btn-primary btn-sm" onClick={() => setStudioOpen(true)}>Mở Studio thiết kế</button>
+              <button type="button" className="btn btn-outline btn-sm" onClick={() => download({ matrix: true, papers: true, keys: true }, 'day-du')}><FileDown aria-hidden="true" /> Tải Word (ma trận + đề + đáp án)</button>
               <button type="button" className="btn btn-outline btn-sm" onClick={() => download({ matrix: false, papers: true, keys: false }, 'de')}><FileDown aria-hidden="true" /> Chỉ đề</button>
               <button type="button" className="btn btn-outline btn-sm" onClick={() => download({ matrix: false, papers: false, keys: true }, 'dap-an')}><FileDown aria-hidden="true" /> Chỉ đáp án</button>
               <button type="button" className="btn btn-outline btn-sm" onClick={() => download({ matrix: true, papers: true, keys: true }, 'pdf')}><Printer aria-hidden="true" /> In / lưu PDF</button>
@@ -496,6 +499,10 @@ export default function ExamBuilder({ classId, className, grade }: { classId: st
           </div>
         </section>
       )}
+      {studioOpen && matrix && papers.length > 0 && <StudioWorkspace
+        documentType="exam" title={title || autoTitle} school={school} subjectName={SUBJECT_NAME[subject]}
+        grade={grade} className={className} duration={minutes} papers={papers} onClose={() => setStudioOpen(false)}
+      />}
     </div>
   );
 }
