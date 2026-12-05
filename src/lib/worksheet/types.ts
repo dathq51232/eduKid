@@ -30,6 +30,8 @@ export const MASCOT_EMOJI: Record<MascotBadge, string> = {
 
 export type WsElBase = {
   id: string;
+  /** Nhóm các thành phần thuộc cùng một câu hỏi trong Studio. */
+  questionGroupId?: string;
   x: number;
   y: number;
   w: number;
@@ -81,8 +83,29 @@ export type WsQuestionSnapshot = {
   muc?: 1 | 2 | 3;
 };
 
+export type WsQuestionDesign = {
+  displayType: 'original' | 'choice-cards' | 'picture-choice' | 'fill-blank' | 'matching' | 'true-false' | 'ordering';
+  layout: 'stack' | 'image-top' | 'image-left' | 'compact';
+  illustrationUrl?: string;
+  backgroundImageUrl?: string;
+  backgroundColor: string;
+  borderColor: string;
+  accentColor: string;
+  imageSize: 'small' | 'medium' | 'large';
+};
+
+export const DEFAULT_QUESTION_DESIGN: WsQuestionDesign = {
+  displayType: 'original',
+  layout: 'stack',
+  backgroundColor: '#ffffff',
+  borderColor: '#e2e8f0',
+  accentColor: '#2563eb',
+  imageSize: 'medium',
+};
+
 export type WsPromptEl = WsElBase & {
   kind: 'prompt';
+  design?: WsQuestionDesign;
   num: string;
   mascot: MascotBadge;
   text: string;
