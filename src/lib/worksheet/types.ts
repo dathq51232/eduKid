@@ -207,6 +207,15 @@ export type WsDeck = {
   id: string;
   /** Tài liệu in gốc: khi có, Studio hiển thị/chỉnh sửa trực tiếp HTML thay vì dựng lại các khối tự do. */
   document?: WsPrintDocument;
+  /** Metadata và dữ liệu nguồn dùng để lưu/mở lại từ thư viện của giáo viên. */
+  library?: {
+    documentId?: string;
+    documentType: 'worksheet' | 'exam';
+    subject: 'toan' | 'tieng-viet' | 'tieng-anh';
+    grade: number;
+    topic?: string;
+    sourceData?: Record<string, unknown>;
+  };
   title: string;
   pages: WsPage[];
   updatedAt: string;
