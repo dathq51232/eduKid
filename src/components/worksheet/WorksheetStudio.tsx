@@ -543,6 +543,37 @@ export default function WorksheetStudio({ classId, className }: { classId: strin
   );
 }
 
+type EditableExerciseKind = Extract<WsEl['kind'], 'mcq' | 'match' | 'fill_cards' | 'tf_table' | 'pills' | 'table' | 'lines' | 'odd_one'>;
+
+const exerciseText = (el: WsEl): string => {
+  if (el.kind === 'mcq') return el.items.map((item) => [item.q, ...item.opts].filter(Boolean).join(' — ')).join('\n');
+  if (el.kind === 'match') return [...el.leftItems.map((x) => x.label), ...el.rightItems.map((x) => x.label)].filter(Boolean).join('\n');
+  if (el.kind === 'fill_cards') return el.items.map((x) => x.caption).filter(Boolean).join('\n');
+  if (el.kind === 'tf_table') return el.rows.join('\n');
+  if (el.kind === 'pills') return el.items.join('\n');
+  if (el.kind === 'table') return el.cells.map((r) => r.join(' — ')).join('\n');
+  if (el.kind === 'lines') return 'Viết câu trả lời vào dòng trống';
+  if (el.kind === 'odd_one') return el.words.join('\n');
+  return '';
+};
+
+function convertExercise(el: WsEl, kind: EditableExerciseKind): WsEl {
+  if (el.kind === kind) return el;
+  const lines = exerciseText(el).split('\n').map((x) => x.trim()).filter(Boolean);
+  const base = { id: el.id, x: el.x, y: el.y, w: el.w, h: el.h, lock: el.lock };
+  if (kind === 'mcq') return { ...base, kind, cols: 2, bullet: 'dot', items: [{ q: lines[0] ?? 'Câu hỏi', opts: ['A. …', 'B. …', 'C. …', 'D. …'] }] };
+  if (kind === 'match') {
+    const half = Math.max(1, Math.ceil(lines.length / 2));
+    return { ...base, kind, layout: 'cols', leftItems: Array.from({ length: half }, (_, i) => ({ label: lines[i] ?? `Vế trái ${i + 1}` })), rightItems: Array.from({ length: half }, (_, i) => ({ label: lines[half + i] ?? `Vế phải ${i + 1}` })) };
+  }
+  if (kind === 'fill_cards') return { ...base, kind, shape: 'rect', items: (lines.length ? lines : ['Điền nội dung']).slice(0, 8).map((caption) => ({ icon: '✏️', caption })) };
+  if (kind === 'tf_table') return { ...base, kind, scene: 'none', rows: (lines.length ? lines : ['Nhận định 1', 'Nhận định 2']).slice(0, 10) };
+  if (kind === 'pills') return { ...base, kind, cols: 2, items: (lines.length ? lines : ['Nội dung 1', 'Nội dung 2']).slice(0, 12) };
+  if (kind === 'table') return { ...base, kind, header: true, color: '#dbeafe', cells: [['Nội dung', 'Trả lời'], ...(lines.length ? lines : ['Mục 1', 'Mục 2']).slice(0, 8).map((line) => [line, ''])] };
+  if (kind === 'lines') return { ...base, kind, style: 'cham', rows: 3, color: '#64748b' };
+  return { ...base, kind: 'odd_one', badgeText: 'Chọn nội dung khác loại', words: (lines.length ? lines : ['Từ 1', 'Từ 2', 'Từ 3']).slice(0, 8) };
+}
+
 function Inspector({ el, onChange, onDup, onDel, onLayer }: {
   el: WsEl; onChange: (patch: Partial<WsEl>) => void; onDup: () => void; onDel: () => void; onLayer: (d: 'up' | 'down') => void;
 }) {
@@ -563,6 +594,23 @@ function Inspector({ el, onChange, onDup, onDel, onLayer }: {
     <>
       <h3>{BLOCKS.find((b) => b.kind === el.kind)?.label ?? 'Phần tử'}</h3>
       <div className="pst-row-2">{num('x')}{num('y')}{num('w')}{num('h')}</div>
+      {(['mcq', 'match', 'fill_cards', 'tf_table', 'pills', 'table', 'lines', 'odd_one'] as EditableExerciseKind[]).includes(el.kind as EditableExerciseKind) && (
+        <div className="pst-field">
+          <label htmlFor="f-exercise-kind">Đổi dạng bài</label>
+          <select id="f-exercise-kind" value={el.kind} onChange={(e) => onChange(convertExercise(el, e.target.value as EditableExerciseKind))}>
+            <option value="mcq">Trắc nghiệm</option>
+            <option value="match">Nối</option>
+            <option value="tf_table">Đúng / Sai</option>
+            <option value="fill_cards">Tranh + điền khuyết</option>
+            <option value="pills">Thẻ từ / sắp xếp</option>
+            <option value="odd_one">Gạch bỏ nội dung khác loại</option>
+            <option value="table">Bảng phân loại</option>
+            <option value="lines">Trả lời / viết vào dòng</option>
+          </select>
+          <p className="pst-hint">Đổi dạng sẽ tạo khung trình bày mới và giữ lại phần văn bản có thể nhận diện. Hãy kiểm tra, bổ sung đáp án và dữ liệu hai vế sau khi chuyển.</p>
+        </div>
+      )}
+
       <div className="pst-row-2">
         <button type="button" className="pst-btn" onClick={() => onLayer('up')}><BringToFront size={14} /> Lên trên</button>
         <button type="button" className="pst-btn" onClick={() => onLayer('down')}><SendToBack size={14} /> Xuống dưới</button>
