@@ -50,7 +50,7 @@ export default function WorksheetStudio({deckId,classId,initial}:{deckId:string;
  const undo=useCallback(()=>{setHistory(h=>{const n=undoCanvas(h);if(n!==h)setDeck(n.present);return n;});setSelected(null);},[]);
  const redo=useCallback(()=>{setHistory(h=>{const n=redoCanvas(h);if(n!==h)setDeck(n.present);return n;});setSelected(null);},[]);
  const onKey=useCallback((ev:KeyboardEvent)=>{const t=ev.target as HTMLElement|null;if(t&&(['INPUT','TEXTAREA','SELECT'].includes(t.tagName)||t.isContentEditable))return;
-  if((ev.ctrlKey||ev.metaKey)&&ev.key.toLowerCase()==='z'){ev.preventDefault();ev.shiftKey?redo():undo();}
+  if((ev.ctrlKey||ev.metaKey)&&ev.key.toLowerCase()==='z'){ev.preventDefault();if(ev.shiftKey){redo();}else{undo();}}
   else if((ev.ctrlKey||ev.metaKey)&&ev.key.toLowerCase()==='y'){ev.preventDefault();redo();}
   else if((ev.key==='Delete'||ev.key==='Backspace')&&picked&&!picked.lock){ev.preventDefault();commit(removeElement(deck,page.id,picked.id));setSelected(null);}
  },[deck,page,picked,commit,undo,redo]);
