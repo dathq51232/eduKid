@@ -7,6 +7,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import WorksheetDocumentStudio from './WorksheetDocumentStudio';
 import {
   ArrowDown, ArrowLeft, ArrowUp, BringToFront, Copy, FileDown, Grid3x3, Image as ImageIcon, LayoutTemplate, Lock, Minus,
   Plus, Printer, Redo2, SendToBack, Shapes, Trash2, Type, Undo2, Unlock, Files,
@@ -110,6 +112,7 @@ function Thumb({ page }: { page: WsPage }) {
 }
 
 export default function WorksheetStudio({ classId, className }: { classId: string; className: string }) {
+  const router = useRouter();
   const [deck, setDeck] = useState<WsDeck>(() => defaultWsDeck());
   const [past, setPast] = useState<WsDeck[]>([]);
   const [future, setFuture] = useState<WsDeck[]>([]);
@@ -387,6 +390,14 @@ export default function WorksheetStudio({ classId, className }: { classId: strin
     );
   };
 
+  if (deck.document) {
+    return <WorksheetDocumentStudio
+      document={deck.document}
+      title={deck.title}
+      onBack={() => router.push(`/giao-vien/lop/${classId}`)}
+      onFreeform={() => { const next = { ...deck, document: undefined }; commit(next); flash('Đã chuyển sang bố cục thiết kế tự do.'); }}
+    />;
+  }
   if (!page) return null;
   const theme = WS_THEMES[page.theme];
 
