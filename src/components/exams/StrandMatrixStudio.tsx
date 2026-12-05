@@ -31,7 +31,7 @@ function Num({ v, step, onChange, label }: { v: number; step: number; onChange: 
     onChange={(e) => { const x = Number(e.target.value.replace(',', '.')); onChange(Number.isFinite(x) && x > 0 ? x : 0); }} />;
 }
 
-export default function StrandMatrixStudio({ classId, grade }: { classId: string; grade: number }) {
+export default function StrandMatrixStudio({ classId, grade, openSavedId }: { classId: string; grade: number; openSavedId?: string | null }) {
   const year = useMemo(() => schoolYearOf(), []);
   const [m, setM] = useState<StrandMatrix>(() => linkCurriculum(presetMatrix('tieng-viet', grade, 'ck1', year)));
   const [pick, setPick] = useState<string | null>(null); // dòng đang mở bảng chọn YCCĐ
@@ -99,6 +99,8 @@ export default function StrandMatrixStudio({ classId, grade }: { classId: string
     if (error || !row?.data?.sm) return setMsg({ kind: 'error', text: 'Không mở được ma trận.' });
     setM(row.data.sm); setId(row.id); setMsg({ kind: 'info', text: 'Đã mở ma trận.' });
   };
+  useEffect(() => { if (openSavedId) void open(openSavedId); }, [openSavedId]);
+
   const remove = async (s: Saved) => {
     if (!window.confirm(`Xoá "${s.title.replace(SM_TITLE_PREFIX, '')}"?`)) return;
     const { error } = await createClient().rpc('teacher_delete_exam', { p_exam: s.id });
