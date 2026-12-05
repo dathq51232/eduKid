@@ -1,0 +1,65 @@
+'use client';
+import {useEffect,useMemo,useState} from 'react';
+import {useRouter} from 'next/navigation';
+import {createClient} from '@/lib/supabase/client';
+import {PW,PH,WS_THEMES,type WsDeck,type WsPage,type WsEl} from '@/lib/worksheet/types';
+
+function body(e:WsEl):string {
+ switch(e.kind){
+ case 'prompt': return e.text;
+ case 'text': return e.text;
+ case 'header': return e.title+' '+(e.sub??'');
+ case 'mcq': return e.items.flatMap(x=>x.opts).join('     ');
+ case 'tf_table': return e.rows.join('\n');
+ case 'pills': return e.items.join('     ');
+ case 'match': return [...e.leftItems.map(x=>x.label),...e.rightItems.map(x=>x.label)].join('     ');
+ case 'table': return e.cells.map(r=>r.join(' | ')).join('\n');
+ case 'lines': return '................................................................................';
+ case 'fill_cards': return e.items.map(x=>x.caption).join('     ');
+ case 'train': return e.cars.join(' — ');
+ case 'calc_card': return e.lines.join('     ');
+ case 'write_circles': return e.groups.map(x=>x.badgeText).join('     ');
+ case 'odd_one': return e.words.join('     ');
+ case 'ribbon': return e.text;
+ case 'img': return e.svgKind?'◇ Hình minh họa':'';
+ }
+}
+function Preview({page,index}:{page:WsPage;index:number}) {
+ const t=WS_THEMES[page.theme];
+ return <article style={{position:'relative',width:PW,height:PH,boxSizing:'border-box',padding:40,background:'#fff',border:'1px solid #cbd5e1',boxShadow:'0 8px 24px #0f172a18',color:'#172033'}}>
+ <div style={{position:'absolute',inset:12,border:'3px solid '+t.frame,borderRadius:18,pointerEvents:'none'}}/>
+ {page.elements.map(e=><div key={e.id} style={{position:'absolute',left:e.x,top:e.y,width:e.w,minHeight:e.h,whiteSpace:'pre-wrap',lineHeight:1.45,fontSize:e.kind==='header'?23:e.kind==='text'?e.size:17,fontWeight:e.kind==='header'||e.kind==='prompt'||(e.kind==='text'&&e.bold)?700:400,color:e.kind==='prompt'?t.accent:e.kind==='text'?e.color:'#263449',textAlign:e.kind==='header'?'center':e.kind==='text'?e.align:'left'}}>
+ {e.kind==='prompt'?'✦ '+e.num+'. ':''}{body(e)}
+ {e.kind==='prompt'&&e.questionSource?<small style={{fontSize:10,color:'#64748b'}}> · câu gốc đã liên kết</small>:null}
+ </div>)}
+ <small style={{position:'absolute',right:24,bottom:18,color:'#94a3b8'}}>Trang {index+1}</small>
+ </article>;
+}
+export default function WorksheetStudio({deckId,classId,initial}:{deckId:string;classId:string;initial:WsDeck}) {
+ const router=useRouter(), db=useMemo(()=>createClient(),[]);
+ const [deck,setDeck]=useState(initial),[active,setActive]=useState(0),[status,setStatus]=useState('Đã lưu');
+ const page=deck.pages[Math.min(active,deck.pages.length-1)];
+ useEffect(()=>{if(deck===initial)return;setStatus('Đang lưu…');const timer=setTimeout(async()=>{
+ const {error}=await db.from('slide_decks').update({title:deck.title.slice(0,120)||'Phiếu bài tập',grade:deck.library?.grade??1,data:{...deck,studioType:'worksheet'}}).eq('id',deckId).eq('class_id',classId);
+ setStatus(error?'Lỗi lưu — hãy thử lại':'Đã lưu');
+ },700);return()=>clearTimeout(timer)},[deck,initial,db,deckId,classId]);
+ const theme=(v:WsPage['theme'])=>setDeck(d=>({...d,pages:d.pages.map((p,i)=>i===active?{...p,theme:v}:p),updatedAt:new Date().toISOString()}));
+ return <main style={{minHeight:'100vh',background:'#f1f5f9',color:'#0f172a'}}>
+ <header style={{position:'sticky',top:0,zIndex:3,background:'#fff',borderBottom:'1px solid #e2e8f0',padding:12,display:'flex',gap:12,alignItems:'center'}}>
+ <button onClick={()=>router.back()}>← Quay lại</button><input aria-label="Tên phiếu" value={deck.title} onChange={e=>setDeck(d=>({...d,title:e.target.value,updatedAt:new Date().toISOString()}))} style={{flex:1,fontSize:18,fontWeight:700,border:0}}/><span style={{fontSize:12,color:'#64748b'}}>{status}</span>
+ </header>
+ <div style={{display:'flex',gap:18,padding:18,alignItems:'flex-start',flexWrap:'wrap'}}>
+ <aside style={{width:220,background:'#fff',padding:16,borderRadius:12,border:'1px solid #e2e8f0'}}>
+ <b>Thiết kế phiếu A4</b><p style={{fontSize:12,color:'#64748b',lineHeight:1.5}}>Đổi màu trang và tên phiếu. Nội dung gốc, đáp án và mã câu hỏi được lưu trong snapshot riêng; thao tác thiết kế không sửa ngân hàng.</p>
+ <label style={{display:'block',fontSize:13,margin:'12px 0 6px'}}>Chủ đề trang</label><select value={page?.theme??'green'} onChange={e=>theme(e.target.value as WsPage['theme'])} style={{width:'100%',padding:8}}>{Object.entries(WS_THEMES).map(([k,v])=><option key={k} value={k}>{v.label}</option>)}</select>
+ <button onClick={()=>window.print()} style={{width:'100%',padding:10,marginTop:14,background:'#2563eb',color:'#fff',border:0,borderRadius:8}}>In / Lưu PDF</button>
+ <button onClick={()=>router.refresh()} style={{width:'100%',padding:10,marginTop:8}}>Tải lại dữ liệu</button>
+ </aside>
+ <section style={{flex:1,minWidth:280,overflowX:'auto'}}>
+ <nav style={{display:'flex',gap:8,marginBottom:12}}>{deck.pages.map((p,i)=><button key={p.id} onClick={()=>setActive(i)} style={{padding:8,border:i===active?'2px solid #2563eb':'1px solid #cbd5e1',background:'#fff',borderRadius:8}}>Trang {i+1}</button>)}</nav>
+ {page&&<div style={{width:PW,maxWidth:'100%',margin:'auto',overflowX:'auto'}}><Preview page={page} index={active}/></div>}
+ <p style={{textAlign:'center',fontSize:12,color:'#64748b'}}>{deck.pages.length} trang · {deck.pages.reduce((n,p)=>n+p.elements.filter(e=>e.kind==='prompt').length,0)} câu hỏi · Khổ A4 ({PW} × {PH})</p>
+ </section></div>
+ <style>{'@media print{header,aside,nav,p{display:none!important}main{background:white!important}article{break-after:page;box-shadow:none!important}}'}</style>
+ </main>;
+}
