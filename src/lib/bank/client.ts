@@ -42,7 +42,11 @@ export async function setForClass(ids: string[], on: boolean) {
 
 const sig = (q: { prompt: string }) => `tq#${q.prompt.trim().toLowerCase()}`;
 export function toExamQuestion(q: MyQuestion): ExamQuestion {
-  return { key: sig(q), muc: q.muc, type: q.type, prompt: q.prompt, options: q.options ?? [], answer: q.answer as ExamQuestion['answer'], explanation: q.explanation || undefined, lessonTitle: q.lesson_title };
+  return {
+    key: sig(q), muc: q.muc, type: q.type, prompt: q.prompt, options: q.options ?? [],
+    answer: q.answer as ExamQuestion['answer'], explanation: q.explanation || undefined, lessonTitle: q.lesson_title,
+    source: { provider: 'teacher', questionId: q.id, ...(q.lesson_id ? { lessonId: q.lesson_id } : {}) },
+  };
 }
 /** Đưa câu của tôi vào kho chọn câu của ma trận đề */
 export function registerMine(list: MyQuestion[]) {

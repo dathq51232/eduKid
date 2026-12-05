@@ -3,6 +3,8 @@
 import { downloadHtmlAsDocx } from '@/lib/doc-download';
 import EmojiText from '@/components/EmojiText';
 import { useEffect, useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { createClient } from '@/lib/supabase/client';
 import dynamic from 'next/dynamic';
 import { FileDown, FilePenLine, Library, RefreshCw, Shuffle } from 'lucide-react';
 import MyBankPanel from './MyBankPanel';
@@ -14,6 +16,7 @@ import { answerText, examDocument } from '@/lib/exams/word';
 import { inlineStyles, useEditOnPage } from '@/lib/vanban/handoff';
 import type { SubjectCode } from '@/lib/types';
 import { ToolIcon } from '@/components/classroom/tool-icons';
+import type { WsDeck } from '@/lib/worksheet/types';
 import '@/styles/adm.css';
 import '@/styles/exam.css';
 import '@/styles/btn.css';
@@ -40,6 +43,7 @@ const newSeed = () => Math.floor(Math.random() * 2 ** 31);
 export default function WorksheetBuilder({ classId, className, grade, presetLesson, presetSubject, presetKind, teacher = '' }: {
   classId: string; className: string; grade: number; presetLesson?: string; presetSubject?: SubjectCode; presetKind?: SheetKind; teacher?: string;
 }) {
+  const router = useRouter();
   const subjects = (['toan', 'tieng-viet', 'tieng-anh'] as SubjectCode[]).filter((s) => bookLessons(s, grade).length > 0);
   const initial = useMemo(() => {
     for (const s of subjects) { const l = bookLessons(s, grade).find((x) => x.id === presetLesson); if (l) return { s, id: l.id }; }
@@ -97,6 +101,43 @@ export default function WorksheetBuilder({ classId, className, grade, presetLess
     if (!matrix) return;
     const avoid = new Set(papers.filter((_, i) => i !== pi).flatMap((p) => p.slots.map((s) => s.q.key)));
     setPapers((ps) => ps.map((p, i) => (i === pi ? replaceSlot(matrix, p, si, newSeed(), avoid) : p)));
+  };
+
+  const openStudio = async () => {
+    if (!papers.length) return setNote('Hãy tạo phiếu trước khi mở Studio.');
+    try {
+      setNote('Đang chuyển phiếu sang Studio…');
+      const { papersToDeck } = await import('@/lib/worksheet/convert');
+      const meta = { school, title, subjectName: SUBJECT_NAME[subject], grade, className, yearLabel: '', minutes: 0, worksheet: true, topic };
+      const deck = papersToDeck(meta, papers, { withKeys: false });
+      const studioDeck: WsDeck = {
+        ...deck,
+        library: {
+          documentType: 'worksheet',
+          subject,
+          grade,
+          topic,
+          sourceData: {
+            source: 'WorksheetBuilder',
+            classId,
+            paperCodes: papers.map(p => p.code),
+            questionSources: papers.flatMap(p => p.slots.map(s => s.q.source).filter(Boolean)),
+          },
+        },
+      };
+      const db = createClient();
+      const { data, error } = await db.from('slide_decks').insert({
+        class_id: classId,
+        title: (studioDeck.title || 'Phiếu bài tập').slice(0, 120),
+        grade,
+        data: { ...studioDeck, studioType: 'worksheet' },
+      }).select('id').single();
+      if (error || !data?.id) throw error ?? new Error('Không tạo được tài liệu Studio.');
+      router.push(`/giao-vien/lop/${classId}/phieu-bai-tap/studio/${data.id}`);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Không thể mở Studio phiếu.';
+      setNote(message);
+    }
   };
 
   const editOnPage = useEditOnPage();
@@ -187,6 +228,7 @@ export default function WorksheetBuilder({ classId, className, grade, presetLess
         <section className="dash-section" aria-label="Phiếu đã tạo">
           <div className="dash-card-head">
             <h2>Phiếu đã tạo</h2>
+            <button type="button" className="btn btn-primary btn-sm" onClick={() => void openStudio()}><FilePenLine aria-hidden="true" /> Thiết kế trong Studio</button>
             <div className="comments-actions">
               <button type="button" className="btn btn-primary btn-sm" onClick={() => download({ papers: true, keys: true }, 'kem-dap-an')}><FileDown aria-hidden="true" /> Tải Word (phiếu + đáp án)</button>
               <button type="button" className="btn btn-outline btn-sm" onClick={() => download({ papers: true, keys: false }, 'phieu')}><FileDown aria-hidden="true" /> Chỉ phiếu</button>
