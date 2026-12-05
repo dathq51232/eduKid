@@ -44,13 +44,13 @@ export default function WorksheetStudio({deckId,classId,initial}:{deckId:string;
   const {error}=await db.from('slide_decks').update({title:deck.title.slice(0,120)||'Phiếu bài tập',grade:deck.library?.grade??1,data:{...deck,studioType:'worksheet'}}).eq('id',deckId).eq('class_id',classId).select('id').single();
   setStatus(error?'Lỗi lưu — hãy thử lại':'Đã lưu');
  },650);return()=>clearTimeout(timer)},[deck,db,deckId,classId]);
- const undo=()=>{setHistory(h=>{const n=undoCanvas(h);if(n!==h)setDeck(n.present);return n;});setSelected(null);};
- const redo=()=>{setHistory(h=>{const n=redoCanvas(h);if(n!==h)setDeck(n.present);return n;});setSelected(null);};
+ const undo=useCallback(()=>{setHistory(h=>{const n=undoCanvas(h);if(n!==h)setDeck(n.present);return n;});setSelected(null);},[]);
+ const redo=useCallback(()=>{setHistory(h=>{const n=redoCanvas(h);if(n!==h)setDeck(n.present);return n;});setSelected(null);},[]);
  const onKey=useCallback((ev:KeyboardEvent)=>{const t=ev.target as HTMLElement|null;if(t&&(['INPUT','TEXTAREA','SELECT'].includes(t.tagName)||t.isContentEditable))return;
   if((ev.ctrlKey||ev.metaKey)&&ev.key.toLowerCase()==='z'){ev.preventDefault();ev.shiftKey?redo():undo();}
   else if((ev.ctrlKey||ev.metaKey)&&ev.key.toLowerCase()==='y'){ev.preventDefault();redo();}
   else if((ev.key==='Delete'||ev.key==='Backspace')&&picked&&!picked.lock){ev.preventDefault();commit(removeElement(deck,page.id,picked.id));setSelected(null);}
- },[deck,page,picked,commit]);
+ },[deck,page,picked,commit,undo,redo]);
  useEffect(()=>{window.addEventListener('keydown',onKey);return()=>window.removeEventListener('keydown',onKey)},[onKey]);
  const start=(ev:PointerEvent<HTMLDivElement>,el:WsEl,mode:'move'|'resize')=>{ev.stopPropagation();setSelected(el.id);if(el.lock)return;
   const r=canvasRef.current?.getBoundingClientRect();if(!r)return;const s=r.width/PW,x=(ev.clientX-r.left)/s,y=(ev.clientY-r.top)/s;
