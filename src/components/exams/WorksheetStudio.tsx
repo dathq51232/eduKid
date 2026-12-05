@@ -38,7 +38,7 @@ export default function WorksheetStudio({deckId,classId,initial}:{deckId:string;
  deckRef.current=deck;
  const page=deck.pages[Math.min(active,deck.pages.length-1)];
  const picked=page?.elements.find(e=>e.id===selected)??null;
- const commit=useCallback((next:WsDeck)=>{setHistory(h=>pushCanvasHistory(h,deck));setDeck(next);},[deck]);
+ const commit=useCallback((next:WsDeck)=>{setHistory(h=>pushCanvasHistory(h,next));setDeck(next);deckRef.current=next;},[]);
  const edit=(id:string,fn:(e:WsEl)=>WsEl)=>commit(updateElement(deck,page.id,id,fn));
  useEffect(()=>{if(!mounted.current){mounted.current=true;return;}const key='educhain:worksheet-draft:'+deckId;const snapshot=JSON.stringify({...deck,studioType:'worksheet'});try{localStorage.setItem(key,snapshot);}catch{setStatus('Không tạo được bản dự phòng cục bộ');}setStatus('Đang lưu…');const timer=setTimeout(async()=>{
   const {error}=await db.from('slide_decks').update({title:deck.title.slice(0,120)||'Phiếu bài tập',grade:deck.library?.grade??1,data:{...deck,studioType:'worksheet'}}).eq('id',deckId).eq('class_id',classId).select('id').single();
