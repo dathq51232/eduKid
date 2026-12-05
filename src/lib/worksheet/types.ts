@@ -58,12 +58,38 @@ export type WsRibbonEl = WsElBase & {
 };
 
 /** 3. Tiêu đề bài tập có số thứ tự + linh vật */
+/** Nguồn gốc ổn định của câu hỏi được đưa vào tài liệu Studio. */
+export type WsQuestionSource = {
+  provider: 'app' | 'teacher' | 'generated' | 'imported';
+  questionId: string;
+  lessonId?: string;
+  version?: number;
+};
+
+/** Bản chụp nội dung tại thời điểm đưa câu hỏi vào Studio; không phụ thuộc ngân hàng thay đổi. */
+export type WsQuestionSnapshot = {
+  type: string;
+  prompt: string;
+  options: string[];
+  left?: string[];
+  blanks?: string[];
+  statements?: string[];
+  answer?: Record<string, unknown>;
+  explanation?: string;
+  lessonTitle?: string;
+  outcome?: string;
+  muc?: 1 | 2 | 3;
+};
+
 export type WsPromptEl = WsElBase & {
   kind: 'prompt';
   num: string;
   mascot: MascotBadge;
   text: string;
   highlight?: string;
+  /** Liên kết về câu hỏi gốc và bản chụp bất biến tại thời điểm nhập. */
+  questionSource?: WsQuestionSource;
+  questionSnapshot?: WsQuestionSnapshot;
 };
 
 /** 4. Trắc nghiệm A B C D (có thể kèm hình minh họa) */
