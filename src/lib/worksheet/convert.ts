@@ -132,7 +132,7 @@ const picSrc = (name: string) => (name.startsWith('/') ? name : illustrationIcon
 const gapWord = (it: Sheet['sections'][number]['items'][number]) => it.parts.map((p) => (p.ans ? '….' : p.text)).join('');
 
 /** Phiếu chính tả → studio */
-export function spellingToDeck(sheet: Sheet, info: { school?: string; className?: string; teacher?: string; withKey?: boolean } = {}): WsDeck {
+export function spellingToDeck(sheet: Sheet, info: { school?: string; className?: string; teacher?: string; withKey?: boolean } = {}, source?: { html: string; screenCss?: string; filename?: string }): WsDeck {
   const f = new Flow('coral');
   const sub = [info.school, info.className ? `Lớp ${info.className}` : '', info.teacher ? `GV: ${info.teacher}` : '', sheet.subtitle, sheet.scope ? `Ôn: ${sheet.scope}` : ''].filter(Boolean).join(' · ');
   f.group([head(sheet.title.toUpperCase(), sub, true)], 12);
@@ -197,5 +197,5 @@ export function spellingToDeck(sheet: Sheet, info: { school?: string; className?
       }
     }
   }
-  return { id: wsUid(), title: `${sheet.title} · ${sheet.subtitle}`, pages: f.pages, updatedAt: new Date().toISOString() };
+  return { id: wsUid(), title: `${sheet.title} · ${sheet.subtitle}`, pages: f.pages, ...(source ? { document: source } : {}), updatedAt: new Date().toISOString() };
 }
