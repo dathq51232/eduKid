@@ -163,25 +163,38 @@ export function spellingToDeck(sheet: Sheet, info: { school?: string; className?
     const rows = Math.min(8, Math.max(2, Math.ceil(lineCount(t, W) * 1.5)));
     f.group([p, text(t, y, undefined, { size: 16, italic: true }), { id: wsUid(), kind: 'lines', x: X + 10, y: y + 22 * lineCount(t, W - 30) + 16, w: W - 10, h: rows * 44, style: 'oli', rows, color: '#93c5fd' }], 12);
   });
-  // Giữ trang đáp án trong Studio đúng theo lựa chọn ở phiếu gốc.
-  // Chia 18 dòng/trang để bảng không vượt vùng in A4.
+  // Trang đáp án bám đúng logic sheetHtml: chỉ hiện đáp án cho bài có câu hỏi,
+  // không đưa phần tập chép tự do vào bảng đáp án.
   if (info.withKey) {
-    const answers = sheet.sections.flatMap((section, si) =>
-      section.items.map((item, ii) => ({
-        section: section.heading,
-        kind: section.kind === 'pics' ? 'Tranh' : section.kind === 'words' ? 'Điền chữ' : section.kind === 'choose' ? 'Chọn đúng' : 'Tập chép',
-        answer: section.kind === 'copy'
-          ? (section.sentences ?? [item.full]).join(' ')
-          : section.kind === 'choose' ? item.full : item.ans.join(' / '),
-        no: `${si + 1}.${ii + 1}`,
-      })),
-    );
-    for (let k = 0; k < answers.length; k += 18) {
+    const answerSections = sheet.sections.filter((section) => section.kind !== 'copy');
+    if (answerSections.length) {
       f.newPage();
       f.group([head('ĐÁP ÁN PHIẾU CHÍNH TẢ', [sheet.subtitle, sheet.scope ? `Ôn: ${sheet.scope}` : ''].filter(Boolean).join(' · '), false)], 12);
-      const part = answers.slice(k, k + 18);
-      const cells = [['Bài', 'Dạng bài', 'Câu', 'Đáp án'], ...part.map((a) => [a.section, a.kind, a.no, a.answer])];
-      f.group([{ id: wsUid(), kind: 'table', x: X, y: 0, w: W, h: cells.length * 38, header: true, color: '#ffedd5', cells }]);
+      for (const section of answerSections) {
+        const kind = section.kind === 'pics' ? 'Tranh' : section.kind === 'words' ? 'Điền chữ' : 'Chọn đúng';
+        const cells = [
+          ['Bài / Nội dung', 'Câu', 'Đáp án'],
+          ...section.items.map((item, index) => [
+            section.heading,
+            String(index + 1),
+            section.kind === 'choose' ? item.full : item.ans.join(' / '),
+          ]),
+        ];
+        // Tách từng nhóm theo tối đa 15 câu để không xé bảng ở cuối trang.
+        for (let k = 1; k < cells.length; k += 15) {
+          const part = [cells[0], ...cells.slice(k, k + 15)];
+          const tableH = part.length * 34;
+          if (f.y + tableH > BOTTOM && f.y > TOP + 70) f.newPage();
+          f.group([{
+            id: wsUid(), kind: 'text', x: X, y: 0, w: W, h: 24,
+            text: `Bài: ${section.heading} · ${kind}`, size: 14, color: '#9a3412', bold: true, align: 'left',
+          }], 4);
+          f.group([{
+            id: wsUid(), kind: 'table', x: X, y: 0, w: W, h: tableH,
+            header: true, color: '#ffedd5', cells: part,
+          }], 10);
+        }
+      }
     }
   }
   return { id: wsUid(), title: `${sheet.title} · ${sheet.subtitle}`, pages: f.pages, updatedAt: new Date().toISOString() };
