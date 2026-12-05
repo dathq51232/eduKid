@@ -19,6 +19,7 @@ export default function WorksheetDocumentStudio({ document, title, onBack, onFre
   onDocumentChange: (html: string) => void;
 }) {
   const frame = useRef<HTMLIFrameElement>(null);
+  const originalHtml = useRef(document.html);
   const [html, setHtml] = useState(document.html);
   const [imgs, setImgs] = useState<Map<string, LoadedImage> | null>(null);
   const [selected, setSelected] = useState<{ id: string; heading: string } | null>(null);
@@ -150,7 +151,16 @@ export default function WorksheetDocumentStudio({ document, title, onBack, onFre
           </div>
           <p className="pst-document-tip">Mẹo: bấm vào nội dung của bài đang chọn để sửa chữ. Các bài khác và phần trình bày vẫn được giữ nguyên.</p>
           {dirty && <p className="pst-document-saved"><Check size={14} /> Thay đổi đang nằm trong Studio</p>}
-          <button type="button" className="pst-btn" onClick={() => { setHtml(document.html); setDirty(false); setEditing(false); selectedRef.current = null; setSelected(null); }}>Khôi phục bản gốc</button>
+          <button type="button" className="pst-btn" onClick={() => {
+            const original = originalHtml.current;
+            setHtml(original);
+            onDocumentChange(original);
+            setDirty(false);
+            setEditing(false);
+            editingRef.current = false;
+            selectedRef.current = null;
+            setSelected(null);
+          }}>Khôi phục bản gốc</button>
         </aside>
         <main className="pst-document-preview">
           {imgs ? <iframe ref={frame} title="Bản in gốc của phiếu" srcDoc={srcDoc} onLoad={onFrameLoad} /> : <div className="pst-document-loading">Đang nạp hình ảnh và dựng trang in gốc…</div>}
