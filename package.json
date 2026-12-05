@@ -41,7 +41,8 @@
     "check:chess": "tsx scripts/check-chess.ts",
     "check:xiangqi": "tsx scripts/check-xiangqi.ts",
     "check:song-ngu": "tsx scripts/check-song-ngu.ts",
-    "check:writing-fonts": "tsx scripts/check-writing-fonts.ts"
+    "check:writing-fonts": "tsx scripts/check-writing-fonts.ts",
+    "check:worksheet-canvas": "tsx scripts/check-worksheet-canvas.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.6.1",
