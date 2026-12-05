@@ -30,10 +30,33 @@ function Preview({ page, index, selectedId, onSelect }: { page: WsPage; index: n
   const t = WS_THEMES[page.theme];
   return <article style={{ position: 'relative', width: PW, height: PH, boxSizing: 'border-box', padding: 40, background: '#fff', border: '1px solid #cbd5e1', boxShadow: '0 8px 24px #0f172a18', color: '#172033' }}>
     <div style={{ position: 'absolute', inset: 12, border: '3px solid ' + t.frame, borderRadius: 18, pointerEvents: 'none' }} />
-    {page.elements.map(e => <button type="button" key={e.id} onClick={() => onSelect(e.id)} style={{ position: 'absolute', left: e.x, top: e.y, width: e.w, minHeight: e.h, whiteSpace: 'pre-wrap', lineHeight: 1.45, fontSize: e.kind === 'header' ? 23 : e.kind === 'text' ? e.size : 17, fontWeight: e.kind === 'header' || e.kind === 'prompt' || (e.kind === 'text' && e.bold) ? 700 : 400, color: e.kind === 'prompt' ? t.accent : e.kind === 'text' ? e.color : '#263449', textAlign: e.kind === 'header' ? 'center' : e.kind === 'text' ? e.align : 'left', border: selectedId === e.id ? '2px dashed #2563eb' : '1px solid transparent', background: 'transparent', padding: 2, cursor: 'pointer', zIndex: selectedId === e.id ? 2 : 1 }}>
-      {e.kind === 'prompt' ? '✦ ' + e.num + '. ' : ''}{body(e)}
-      {e.kind === 'prompt' && e.questionSource ? <small style={{ fontSize: 10, color: '#64748b' }}> · câu gốc đã liên kết</small> : null}
-    </button>)}
+    {page.elements.map(e => {
+      const prompt = e.kind === 'prompt' ? e : e.questionGroupId ? page.elements.find(x => x.kind === 'prompt' && x.questionGroupId === e.questionGroupId) as Extract<WsEl, {kind:'prompt'}> | undefined : undefined;
+      const design = prompt?.design;
+      const selected = selectedId === e.id;
+      const isPrompt = e.kind === 'prompt';
+      const bg = design?.backgroundImageUrl ? `url("${design.backgroundImageUrl}")` : design?.backgroundColor ?? 'transparent';
+      const style: React.CSSProperties = {
+        position: 'absolute', left: e.x, top: e.y, width: e.w, minHeight: e.h,
+        whiteSpace: 'pre-wrap', lineHeight: 1.45,
+        fontSize: e.kind === 'header' ? 23 : e.kind === 'text' ? e.size : 17,
+        fontWeight: e.kind === 'header' || e.kind === 'prompt' || (e.kind === 'text' && e.bold) ? 700 : 400,
+        color: e.kind === 'prompt' ? (design?.accentColor ?? t.accent) : e.kind === 'text' ? e.color : '#263449',
+        textAlign: e.kind === 'header' ? 'center' : e.kind === 'text' ? e.align : 'left',
+        border: selected ? '2px dashed #2563eb' : isPrompt && design?.displayType !== 'original' ? `1px solid ${design?.borderColor ?? '#e2e8f0'}` : '1px solid transparent',
+        borderRadius: isPrompt && design?.displayType !== 'original' ? 12 : 0,
+        background: isPrompt ? bg : design?.displayType === 'choice-cards' && e.kind === 'mcq' ? '#f8fafc' : 'transparent',
+        backgroundSize: 'cover', backgroundPosition: 'center',
+        padding: isPrompt ? 8 : design?.displayType === 'choice-cards' && e.kind === 'mcq' ? 8 : 2,
+        cursor: 'pointer', zIndex: selected ? 2 : 1,
+        display: 'block',
+      };
+      return <div key={e.id} role="button" tabIndex={0} onClick={() => onSelect(e.id)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') onSelect(e.id); }} style={style}>
+        {isPrompt && design?.illustrationUrl && (design.layout === 'image-top' || design.layout === 'image-left') ? <img src={design.illustrationUrl} alt="" style={{ display: 'block', objectFit: 'contain', width: design.imageSize === 'small' ? 64 : design.imageSize === 'large' ? 150 : 100, maxHeight: design.imageSize === 'large' ? 110 : 76, marginBottom: 5 }} /> : null}
+        {isPrompt ? '✦ ' + e.num + '. ' : ''}{body(e)}
+        {isPrompt && e.questionSource ? <small style={{ fontSize: 10, color: '#64748b' }}> · câu gốc đã liên kết</small> : null}
+      </div>;
+    })}
     <small style={{ position: 'absolute', right: 24, bottom: 18, color: '#94a3b8' }}>Trang {index + 1}</small>
   </article>;
 }
