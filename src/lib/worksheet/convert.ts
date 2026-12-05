@@ -5,7 +5,7 @@ import type { ExamMeta } from '@/lib/exams/word';
 import { answerText } from '@/lib/exams/word';
 import type { Sheet } from '@/lib/spelling/worksheet';
 import { illustrationIconSrc } from '@/lib/illustration-icons';
-import { wsUid, type MascotBadge, type WsDeck, type WsEl, type WsFrameTheme, type WsPage } from './types';
+import { wsUid, type MascotBadge, type WsDeck, type WsEl, type WsFrameTheme, type WsPage, type WsPromptEl } from './types';
 
 const X = 40;
 const W = 714;
@@ -39,7 +39,7 @@ class Flow {
   }
 }
 
-const prompt = (num: string, text: string, mascot: MascotBadge, y = 0): WsEl => ({
+const prompt = (num: string, text: string, mascot: MascotBadge, y = 0): WsPromptEl => ({
   id: wsUid(), kind: 'prompt', x: X, y, w: W, h: Math.max(34, 18 * lineCount(text, W - 50) + 14), num, mascot, text,
 });
 const text = (t: string, y: number, h?: number, extra: Partial<Extract<WsEl, { kind: 'text' }>> = {}): WsEl => ({
