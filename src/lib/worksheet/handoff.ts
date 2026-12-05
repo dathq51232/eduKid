@@ -11,9 +11,16 @@ let pending: WsDeck | null = null;
 
 export const studioHref = (classId: string) => `/giao-vien/lop/${classId}/studio-phieu`;
 
+export const STUDIO_OPEN_EVENT = 'studio-phieu:open';
+
 export function sendToStudio(deck: WsDeck) {
   pending = deck;
   try { sessionStorage.setItem(KEY, JSON.stringify(deck)); } catch { /* đầy bộ nhớ: vẫn còn bản trong bộ nhớ */ }
+  // Nếu Studio của lớp đã được mount sẵn, phát sự kiện để thay bộ phiếu ngay
+  // thay vì chờ useEffect chạy lại (Next.js có thể giữ nguyên route/component).
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent<WsDeck>(STUDIO_OPEN_EVENT, { detail: deck }));
+  }
 }
 
 /** Studio lấy bộ phiếu đang chờ (lấy một lần) */
