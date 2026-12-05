@@ -7,12 +7,12 @@ import { FileText, ClipboardList, Search, Pencil, Copy, Trash2, RefreshCw } from
 
 type DeckRow = { id: string; title: string; grade: number; updated_at: string; data: { studioType?: string; library?: { documentType?: string; subject?: string; grade?: number }; pages?: unknown[] } };
 type ExamRow = { id: string; title: string; subject: string; exam_code: string; updated_at: string };
-type Props = { classId: string; onEditExam: (id: string) => void };
+type Props = { classId: string };
 type Item = { id: string; title: string; kind: 'worksheet' | 'exam'; subject: string; grade: number; updated_at: string };
 
 const subjectName: Record<string, string> = { toan: 'Toán', 'tieng-viet': 'Tiếng Việt', 'tieng-anh': 'Tiếng Anh' };
 
-export default function WorksheetLibrary({ classId, onEditExam }: Props) {
+export default function WorksheetLibrary({ classId }: Props) {
   const router = useRouter();
   const [items, setItems] = useState<Item[]>([]);
   const [filter, setFilter] = useState<'all' | 'worksheet' | 'exam'>('all');
@@ -85,7 +85,7 @@ export default function WorksheetLibrary({ classId, onEditExam }: Props) {
           <span>{item.kind === 'worksheet' ? 'Phiếu bài tập · Studio' : 'Ma trận & đề kiểm tra'} · {subjectName[item.subject] ?? item.subject} · {item.grade ? `Khối ${item.grade} · ` : ''}{new Date(item.updated_at).toLocaleDateString('vi-VN')}</span>
         </div>
         <div className="comments-actions">
-          <button type="button" className="btn btn-primary btn-sm" onClick={() => item.kind === 'worksheet' ? router.push(`/giao-vien/lop/${classId}/phieu-bai-tap/studio/${item.id}`) : onEditExam(item.id)}><Pencil aria-hidden="true"/> {item.kind === 'worksheet' ? 'Mở Studio' : 'Chỉnh sửa đề'}</button>
+          <button type="button" className="btn btn-primary btn-sm" onClick={() => item.kind === 'worksheet' ? router.push(`/giao-vien/lop/${classId}/phieu-bai-tap/studio/${item.id}`)  : router.push(`/giao-vien/lop/${classId}/de-kiem-tra?openExam=${item.id}`)}><Pencil aria-hidden="true"/> {item.kind === 'worksheet' ? 'Mở Studio' : 'Chỉnh sửa đề'}</button>
           <button type="button" className="mini-btn" onClick={() => void duplicate(item)} aria-label={`Nhân bản ${item.title}`}><Copy aria-hidden="true"/></button>
           <button type="button" className="mini-btn" onClick={() => void remove(item)} aria-label={`Xóa ${item.title}`}><Trash2 aria-hidden="true"/></button>
         </div>
