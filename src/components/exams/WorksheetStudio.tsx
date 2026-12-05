@@ -54,12 +54,11 @@ export default function WorksheetStudio({ deckId, classId, initial }: { deckId: 
     return () => clearTimeout(timer);
   }, [deck, initial, db, deckId, classId]);
 
-  const updateElement = (id: string, patch: Partial<WsEl>) => setDeck(d => ({
+  const updateElement = (id: string, patch: Record<string, unknown>) => setDeck(d => ({
     ...d, updatedAt: new Date().toISOString(),
     pages: d.pages.map((p, pi) => pi !== active ? p : ({ ...p, elements: p.elements.map(e => {
       if (e.id !== id) return e;
-      const next = { ...e, ...patch } as WsEl;
-      return next;
+      return { ...e, ...patch } as WsEl;
     }) })),
   }));
   const theme = (v: WsPage['theme']) => setDeck(d => ({ ...d, pages: d.pages.map((p, i) => i === active ? { ...p, theme: v } : p), updatedAt: new Date().toISOString() }));
@@ -81,6 +80,14 @@ export default function WorksheetStudio({ deckId, classId, initial }: { deckId: 
     : selected.kind === 'tf_table' ? selected.rows.join('\n')
     : selected.kind === 'pills' ? selected.items.join('\n')
     : selected.kind === 'mcq' ? selected.items[0]?.opts.join('\n') ?? '' : '';
+  const answerValue = selected?.kind === 'prompt' ? JSON.stringify(selected.answerOverride ?? selected.questionSnapshot?.answer ?? {}, null, 2) : '';
+  const updateAnswer = (raw: string) => {
+    if (!selected || selected.kind !== 'prompt') return;
+    try {
+      const parsed = JSON.parse(raw) as Record<string, unknown>;
+      updateElement(selected.id, { answerOverride: parsed });
+    } catch { /* chỉ lưu JSON hợp lệ */ }
+  };
 
   return <main style={{ minHeight: '100vh', background: '#f1f5f9', color: '#0f172a' }}>
     <header style={{ position: 'sticky', top: 0, zIndex: 3, background: '#fff', borderBottom: '1px solid #e2e8f0', padding: 12, display: 'flex', gap: 12, alignItems: 'center' }}>
@@ -100,6 +107,10 @@ export default function WorksheetStudio({ deckId, classId, initial }: { deckId: 
             <textarea value={value} onChange={e => editText(e.target.value)} rows={7} style={{ display: 'block', width: '100%', marginTop: 6, padding: 8, resize: 'vertical' }} />
             <small style={{ color: '#64748b' }}>{selected.kind === 'mcq' ? 'Mỗi phương án một dòng. Các lựa chọn được lưu vào nội dung Studio.' : 'Nội dung hiển thị trên phiếu.'}</small>
           </label> : <p style={{ fontSize: 12, color: '#64748b' }}>Thành phần này hiện có thể chọn và giữ nguyên bố cục; chỉnh sửa trường chuyên biệt sẽ được bổ sung tiếp.</p>}
+          {selected.kind === 'prompt' && <label style={{ display: 'block', fontSize: 13, marginTop: 10 }}>Đáp án (JSON)
+            <textarea key={selected.id + ':answer'} defaultValue={answerValue} onBlur={e => updateAnswer(e.target.value)} rows={5} style={{ display: 'block', width: '100%', marginTop: 6, padding: 8, resize: 'vertical', fontFamily: 'monospace', fontSize: 11 }} />
+            <small style={{ color: '#64748b' }}>Đáp án ghi đè chỉ áp dụng cho phiếu này; bản đáp án gốc vẫn được giữ.</small>
+          </label>}
           {selected.kind === 'prompt' && selected.questionSource && <p style={{ fontSize: 11, color: '#64748b' }}>Nguồn: {selected.questionSource.provider} · {selected.questionSource.questionId}</p>}
         </section>}
         <button type="button" onClick={() => window.print()} style={{ width: '100%', padding: 10, marginTop: 14, background: '#2563eb', color: '#fff', border: 0, borderRadius: 8 }}>In / Lưu PDF</button>
