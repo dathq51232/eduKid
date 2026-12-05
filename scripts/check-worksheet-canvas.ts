@@ -40,5 +40,11 @@ history = redoCanvas(history);
 history = redoCanvas(history);
 assert.equal(history.present.pages[0].elements[0].x, 180);
 assert.equal(history.present.pages[0].elements[0].w, 320);
-assert.equal(history.present.pages[0].elements[0].questionSnapshot?.prompt, 'Câu hỏi kiểm thử');
+const restoredElement = history.present.pages[0].elements[0];
+assert.equal(restoredElement.kind, 'prompt');
+if (restoredElement.kind !== 'prompt') {
+  throw new Error('Expected the restored canvas element to remain a prompt.');
+}
+assert.equal(restoredElement.questionSource?.questionId, 'source-1');
+assert.equal(restoredElement.questionSnapshot?.prompt, 'Câu hỏi kiểm thử');
 console.log('Worksheet canvas regression checks passed.');
