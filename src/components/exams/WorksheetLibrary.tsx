@@ -58,7 +58,8 @@ export default function WorksheetLibrary({ classId }: Props) {
       const { data, error } = await db.from('slide_decks').select('title,grade,data').eq('id', item.id).eq('class_id', classId).single();
       if (error || !data) { setMessage('Không đọc được phiếu để nhân bản.'); return; }
       const source = data.data as Record<string, unknown>;
-      const { error: insertError } = await db.from('slide_decks').insert({ class_id: classId, title: (item.title + ' – Bản sao').slice(0, 120), grade: data.grade, data: { ...source, id: undefined, title: item.title + ' – Bản sao', updatedAt: new Date().toISOString() } });
+      const { id: _oldId, ...copyData } = source;
+      const { error: insertError } = await db.from('slide_decks').insert({ class_id: classId, title: (item.title + ' – Bản sao').slice(0, 120), grade: data.grade, data: { ...copyData, id: crypto.randomUUID(), title: item.title + ' – Bản sao', updatedAt: new Date().toISOString() } });
       if (insertError) setMessage('Chưa nhân bản được phiếu: ' + insertError.message);
     } else {
       const { data, error } = await db.rpc('teacher_get_exam', { p_exam: item.id });
