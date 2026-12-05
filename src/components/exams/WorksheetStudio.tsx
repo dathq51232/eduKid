@@ -40,7 +40,7 @@ export default function WorksheetStudio({deckId,classId,initial}:{deckId:string;
  const [deck,setDeck]=useState(initial),[active,setActive]=useState(0),[status,setStatus]=useState('Đã lưu');
  const page=deck.pages[Math.min(active,deck.pages.length-1)];
  useEffect(()=>{if(deck===initial)return;setStatus('Đang lưu…');const timer=setTimeout(async()=>{
- const {error}=await db.from('slide_decks').update({title:deck.title.slice(0,120)||'Phiếu bài tập',grade:deck.library?.grade??1,data:{...deck,studioType:'worksheet'}}).eq('id',deckId).eq('class_id',classId);
+ const {error}=await db.from('slide_decks').update({title:deck.title.slice(0,120)||'Phiếu bài tập',grade:deck.library?.grade??1,data:{...deck,studioType:'worksheet'}}).eq('id',deckId).eq('class_id',classId).select('id').single();
  setStatus(error?'Lỗi lưu — hãy thử lại':'Đã lưu');
  },700);return()=>clearTimeout(timer)},[deck,initial,db,deckId,classId]);
  const theme=(v:WsPage['theme'])=>setDeck(d=>({...d,pages:d.pages.map((p,i)=>i===active?{...p,theme:v}:p),updatedAt:new Date().toISOString()}));
@@ -53,7 +53,7 @@ export default function WorksheetStudio({deckId,classId,initial}:{deckId:string;
  <b>Thiết kế phiếu A4</b><p style={{fontSize:12,color:'#64748b',lineHeight:1.5}}>Đổi màu trang và tên phiếu. Nội dung gốc, đáp án và mã câu hỏi được lưu trong snapshot riêng; thao tác thiết kế không sửa ngân hàng.</p>
  <label style={{display:'block',fontSize:13,margin:'12px 0 6px'}}>Chủ đề trang</label><select value={page?.theme??'green'} onChange={e=>theme(e.target.value as WsPage['theme'])} style={{width:'100%',padding:8}}>{Object.entries(WS_THEMES).map(([k,v])=><option key={k} value={k}>{v.label}</option>)}</select>
  <button onClick={()=>window.print()} style={{width:'100%',padding:10,marginTop:14,background:'#2563eb',color:'#fff',border:0,borderRadius:8}}>In / Lưu PDF</button>
- <button onClick={()=>router.refresh()} style={{width:'100%',padding:10,marginTop:8}}>Tải lại dữ liệu</button>
+ <button onClick={async()=>{const {data,error}=await db.from('slide_decks').select('data').eq('id',deckId).eq('class_id',classId).single();if(error){setStatus('Không tải được dữ liệu');return;}const saved=data?.data as WsDeck&{studioType?:string};if(saved?.studioType==='worksheet'&&Array.isArray(saved.pages)){setDeck(saved);setActive(0);setStatus('Đã tải bản lưu');}}} style={{width:'100%',padding:10,marginTop:8}}>Mở lại bản đã lưu</button>
  </aside>
  <section style={{flex:1,minWidth:280,overflowX:'auto'}}>
  <nav style={{display:'flex',gap:8,marginBottom:12}}>{deck.pages.map((p,i)=><button key={p.id} onClick={()=>setActive(i)} style={{padding:8,border:i===active?'2px solid #2563eb':'1px solid #cbd5e1',background:'#fff',borderRadius:8}}>Trang {i+1}</button>)}</nav>
