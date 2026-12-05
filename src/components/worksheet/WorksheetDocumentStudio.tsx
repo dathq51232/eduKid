@@ -11,11 +11,12 @@ const withSrc = (html: string, imgs: Map<string, LoadedImage>) =>
   html.replace(/data-img="([^"]+)"/g, (m, key: string) => imgs.get(key) ? `${m} src="${imgs.get(key)!.url}"` : m);
 const stripBlobSrc = (html: string) => html.replace(/\s+src="blob:[^"]*"/g, '');
 
-export default function WorksheetDocumentStudio({ document, title, onBack, onFreeform }: {
+export default function WorksheetDocumentStudio({ document, title, onBack, onFreeform, onDocumentChange }: {
   document: PrintDocument;
   title: string;
   onBack: () => void;
   onFreeform: () => void;
+  onDocumentChange: (html: string) => void;
 }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const [html, setHtml] = useState(document.html);
@@ -52,8 +53,9 @@ export default function WorksheetDocumentStudio({ document, title, onBack, onFre
     const next = html.replace(/<body[^>]*>[\s\S]*<\/body>/i, `<body>${stripBlobSrc(body.innerHTML)}</body>`);
     d.head.insertAdjacentHTML('beforeend', screen);
     setHtml(next);
+    onDocumentChange(next);
     setDirty(true);
-  }, [html, screen]);
+  }, [html, screen, onDocumentChange]);
 
   const selectExercise = (id: string, heading: string) => {
     const d = frame.current?.contentDocument;
@@ -73,9 +75,12 @@ export default function WorksheetDocumentStudio({ document, title, onBack, onFre
       const target = event.target as HTMLElement | null;
       const section = target?.closest<HTMLElement>('[data-ws-exercise]');
       if (!section) return;
+      const id = section.dataset.wsExercise ?? '';
+      if (editing && selected?.id === id) return;
       event.preventDefault();
       event.stopPropagation();
-      selectExercise(section.dataset.wsExercise ?? '', section.dataset.wsHeading ?? `Bài ${section.dataset.wsExercise}`);
+      if (editing) { capture(); setEditing(false); }
+      selectExercise(id, section.dataset.wsHeading ?? `Bài ${id}`);
     }, true);
     d.querySelectorAll<HTMLElement>('[data-ws-exercise]').forEach((el) => { el.style.cursor = 'pointer'; });
     const first = d.querySelector<HTMLElement>('[data-ws-exercise]');
