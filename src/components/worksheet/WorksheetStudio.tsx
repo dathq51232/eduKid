@@ -396,6 +396,11 @@ export default function WorksheetStudio({ classId, className }: { classId: strin
       title={deck.title}
       onBack={() => router.push(`/giao-vien/lop/${classId}`)}
       onFreeform={() => { const next = { ...deck, document: undefined }; commit(next); flash('Đã chuyển sang bố cục thiết kế tự do.'); }}
+      onDocumentChange={(html) => {
+        const current = deckRef.current;
+        if (!current.document || current.document.html === html) return;
+        commit({ ...current, document: { ...current.document, html } });
+      }}
     />;
   }
   if (!page) return null;
