@@ -15,8 +15,10 @@ export default function ExamTabs({ classId, className, grade }: { classId: strin
   useEffect(() => {
     const exam = params.get('openExam');
     const matrix = params.get('openMatrix');
+    const library = params.get('openLibrary');
     if (exam) { setOpenExamId(exam); setTab('de'); }
     if (matrix) { setOpenMatrixId(matrix); setTab('mach'); }
+    if (library) setTab('library');
   }, [params]);
   return <>
     <div className="mx-tabs no-print" role="tablist" aria-label="Công cụ phiếu và đề">
