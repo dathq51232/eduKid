@@ -90,6 +90,8 @@ export type WsPromptEl = WsElBase & {
   /** Liên kết về câu hỏi gốc và bản chụp bất biến tại thời điểm nhập. */
   questionSource?: WsQuestionSource;
   questionSnapshot?: WsQuestionSnapshot;
+  /** Đáp án chỉnh riêng trong tài liệu Studio; không ghi ngược vào ngân hàng. */
+  answerOverride?: Record<string, unknown>;
 };
 
 /** 4. Trắc nghiệm A B C D (có thể kèm hình minh họa) */
