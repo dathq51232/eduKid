@@ -132,9 +132,9 @@ const picSrc = (name: string) => (name.startsWith('/') ? name : illustrationIcon
 const gapWord = (it: Sheet['sections'][number]['items'][number]) => it.parts.map((p) => (p.ans ? '….' : p.text)).join('');
 
 /** Phiếu chính tả → studio */
-export function spellingToDeck(sheet: Sheet, info: { school?: string; className?: string } = {}): WsDeck {
+export function spellingToDeck(sheet: Sheet, info: { school?: string; className?: string; teacher?: string; withKey?: boolean } = {}): WsDeck {
   const f = new Flow('coral');
-  const sub = [info.school, info.className ? `Lớp ${info.className}` : '', sheet.subtitle, sheet.scope ? `Ôn: ${sheet.scope}` : ''].filter(Boolean).join(' · ');
+  const sub = [info.school, info.className ? `Lớp ${info.className}` : '', info.teacher ? `GV: ${info.teacher}` : '', sheet.subtitle, sheet.scope ? `Ôn: ${sheet.scope}` : ''].filter(Boolean).join(' · ');
   f.group([head(sheet.title.toUpperCase(), sub, true)], 12);
   if (sheet.rules.length) {
     const t = `💡 Ghi nhớ: ${sheet.rules.join(' ')}`;
@@ -163,5 +163,26 @@ export function spellingToDeck(sheet: Sheet, info: { school?: string; className?
     const rows = Math.min(8, Math.max(2, Math.ceil(lineCount(t, W) * 1.5)));
     f.group([p, text(t, y, undefined, { size: 16, italic: true }), { id: wsUid(), kind: 'lines', x: X + 10, y: y + 22 * lineCount(t, W - 30) + 16, w: W - 10, h: rows * 44, style: 'oli', rows, color: '#93c5fd' }], 12);
   });
+  // Giữ trang đáp án trong Studio đúng theo lựa chọn ở phiếu gốc.
+  // Chia 18 dòng/trang để bảng không vượt vùng in A4.
+  if (info.withKey) {
+    const answers = sheet.sections.flatMap((section, si) =>
+      section.items.map((item, ii) => ({
+        section: section.heading,
+        kind: section.kind === 'pics' ? 'Tranh' : section.kind === 'words' ? 'Điền chữ' : section.kind === 'choose' ? 'Chọn đúng' : 'Tập chép',
+        answer: section.kind === 'copy'
+          ? (section.sentences ?? [item.full]).join(' ')
+          : section.kind === 'choose' ? item.full : item.ans.join(' / '),
+        no: `${si + 1}.${ii + 1}`,
+      })),
+    );
+    for (let k = 0; k < answers.length; k += 18) {
+      f.newPage();
+      f.group([head('ĐÁP ÁN PHIẾU CHÍNH TẢ', [sheet.subtitle, sheet.scope ? `Ôn: ${sheet.scope}` : ''].filter(Boolean).join(' · '), false)], 12);
+      const part = answers.slice(k, k + 18);
+      const cells = [['Bài', 'Dạng bài', 'Câu', 'Đáp án'], ...part.map((a) => [a.section, a.kind, a.no, a.answer])];
+      f.group([{ id: wsUid(), kind: 'table', x: X, y: 0, w: W, h: cells.length * 38, header: true, color: '#ffedd5', cells }]);
+    }
+  }
   return { id: wsUid(), title: `${sheet.title} · ${sheet.subtitle}`, pages: f.pages, updatedAt: new Date().toISOString() };
 }
