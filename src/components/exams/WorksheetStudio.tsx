@@ -59,7 +59,6 @@ export default function WorksheetStudio({ deckId, classId, initial }: { deckId: 
     pages: d.pages.map((p, pi) => pi !== active ? p : ({ ...p, elements: p.elements.map(e => {
       if (e.id !== id) return e;
       const next = { ...e, ...patch } as WsEl;
-      if (next.kind === 'prompt' && e.kind === 'prompt' && patch.text !== undefined && next.questionSnapshot) next.questionSnapshot = { ...next.questionSnapshot, prompt: patch.text as string };
       return next;
     }) })),
   }));
