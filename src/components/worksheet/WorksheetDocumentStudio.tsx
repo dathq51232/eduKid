@@ -25,6 +25,8 @@ export default function WorksheetDocumentStudio({ document, title, onBack, onFre
   const [editing, setEditing] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
+  const editingRef = useRef(false);
+  useEffect(() => { editingRef.current = editing; }, [editing]);
   const keys = useMemo(() => imageKeys(html), [html]);
   const screen = document.screenCss
     ? `<style id="studio-screen">${document.screenCss}</style>`
@@ -60,7 +62,7 @@ export default function WorksheetDocumentStudio({ document, title, onBack, onFre
     d.querySelectorAll<HTMLElement>('[data-ws-exercise]').forEach((el) => {
       el.style.outline = el.dataset.wsExercise === id ? '2px solid #2563eb' : '';
       el.style.outlineOffset = el.dataset.wsExercise === id ? '4px' : '';
-      el.contentEditable = el.dataset.wsExercise === id && editing ? 'true' : 'false';
+      el.contentEditable = el.dataset.wsExercise === id && editingRef.current ? 'true' : 'false';
     });
     setSelected({ id, heading });
   };
@@ -90,6 +92,14 @@ export default function WorksheetDocumentStudio({ document, title, onBack, onFre
     });
     if (!next) capture();
   };
+
+  useEffect(() => {
+    const d = frame.current?.contentDocument;
+    if (!d) return;
+    d.querySelectorAll<HTMLElement>('[data-ws-exercise]').forEach((el) => {
+      el.contentEditable = editing && el.dataset.wsExercise === selected?.id ? 'true' : 'false';
+    });
+  }, [editing, selected]);
 
   const print = () => {
     const d = frame.current?.contentDocument;
