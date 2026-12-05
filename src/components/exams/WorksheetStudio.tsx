@@ -58,7 +58,7 @@ export default function WorksheetStudio({deckId,classId,initial}:{deckId:string;
  };
  const move=(ev:PointerEvent<HTMLDivElement>)=>{const d=dragRef.current;if(!d)return;const r=canvasRef.current?.getBoundingClientRect();if(!r)return;
   const s=r.width/PW,x=(ev.clientX-r.left)/s,y=(ev.clientY-r.top)/s;
-  setDeck(cur=>updateElement(cur,d.pageId,d.id,e=>d.mode==='move'?moveElement(e,x-d.dx,y-d.dy):resizeElement(e,x-e.x,y-e.y)));
+  setDeck(cur=>{const next=updateElement(cur,d.pageId,d.id,e=>d.mode==='move'?moveElement(e,x-d.dx,y-d.dy):resizeElement(e,x-e.x,y-e.y));deckRef.current=next;return next;});
  };
  const end=()=>{const d=dragRef.current;if(!d)return;dragRef.current=null;const finalDeck=deckRef.current;setHistory(h=>({...h,past:[...h.past,d.start].slice(-h.limit),present:structuredClone(finalDeck),future:[]}));};
  const load=async()=>{setStatus('Đang tải…');const {data,error}=await db.from('slide_decks').select('data').eq('id',deckId).eq('class_id',classId).single();if(error){setStatus('Không tải được dữ liệu');return;}
