@@ -34,7 +34,7 @@ export default function WorksheetStudio({deckId,classId,initial}:{deckId:string;
  const [deck,setDeck]=useState(initial),[active,setActive]=useState(0),[selected,setSelected]=useState<string|null>(null);
  const [status,setStatus]=useState('Đã lưu'),[zoom,setZoom]=useState(75),[grid,setGrid]=useState(true);
  const [history,setHistory]=useState<CanvasHistory<WsDeck>>(()=>createCanvasHistory(initial));
- const canvasRef=useRef<HTMLDivElement|null>(null),dragRef=useRef<Drag|null>(null),mounted=useRef(false);
+ const canvasRef=useRef<HTMLDivElement|null>(null),dragRef=useRef<Drag|null>(null),mounted=useRef(false),deckRef=useRef(deck);\n deckRef.current=deck;
  const page=deck.pages[Math.min(active,deck.pages.length-1)];
  const picked=page?.elements.find(e=>e.id===selected)??null;
  const commit=useCallback((next:WsDeck)=>{setHistory(h=>pushCanvasHistory(h,deck));setDeck(next);},[deck]);
@@ -59,7 +59,7 @@ export default function WorksheetStudio({deckId,classId,initial}:{deckId:string;
   const s=r.width/PW,x=(ev.clientX-r.left)/s,y=(ev.clientY-r.top)/s;
   setDeck(cur=>updateElement(cur,d.pageId,d.id,e=>d.mode==='move'?moveElement(e,x-d.dx,y-d.dy):resizeElement(e,x-e.x,y-e.y)));
  };
- const end=()=>{const d=dragRef.current;if(!d)return;dragRef.current=null;setHistory(h=>pushCanvasHistory(h,d.start));};
+ const end=()=>{const d=dragRef.current;if(!d)return;dragRef.current=null;const finalDeck=deckRef.current;setHistory(h=>({...h,past:[...h.past,d.start].slice(-h.limit),present:structuredClone(finalDeck),future:[]}));};
  const load=async()=>{setStatus('Đang tải…');const {data,error}=await db.from('slide_decks').select('data').eq('id',deckId).eq('class_id',classId).single();if(error){setStatus('Không tải được dữ liệu');return;}
   const saved=data?.data as WsDeck&{studioType?:string};if(saved?.studioType==='worksheet'&&Array.isArray(saved.pages)){setDeck(saved);setHistory(createCanvasHistory(saved));setActive(0);setSelected(null);setStatus('Đã tải bản lưu');}else setStatus('Bản lưu không đúng định dạng');};
  const add=()=>{const n=addPage(deck,page?.id);commit(n);setActive(n.pages.findIndex(p=>!deck.pages.some(old=>old.id===p.id)));setSelected(null);};
@@ -88,7 +88,7 @@ export default function WorksheetStudio({deckId,classId,initial}:{deckId:string;
    </div>
    <nav style={{display:'flex',gap:6,marginBottom:10}}>{deck.pages.map((p,i)=><button key={p.id} style={{...button,background:i===active?'#287a42':'#fff',color:i===active?'#fff':'#31543a'}} onClick={()=>{setActive(i);setSelected(null)}}>Trang {i+1}</button>)}</nav>
    {page&&<div style={{overflow:'auto',padding:10,background:'#e4eee5',borderRadius:14,minHeight:500}}>
-    <div ref={canvasRef} onPointerDown={()=>setSelected(null)} style={{position:'relative',width:PW,height:PH,transformOrigin:'top center',transform:'scale('+zoom/100+')',margin:'0 auto '+(PH*(zoom/100-1))+'px',boxSizing:'border-box',padding:40,backgroundColor:'#fff',border:'1px solid #cbd5e1',boxShadow:'0 10px 28px #17332120',backgroundImage:grid?'linear-gradient(#2f8a4b0a 1px,transparent 1px),linear-gradient(90deg,#2f8a4b0a 1px,transparent 1px)':'none',backgroundSize:'20px 20px'}}>
+    <div ref={canvasRef} onPointerDown={()=>setSelected(null)} style={{position:'relative',width:PW,height:PH,transformOrigin:'top center',transform:'scale('+(zoom/100)+')',margin:'0 auto '+(PH*(zoom/100-1))+'px',boxSizing:'border-box',padding:40,backgroundColor:'#fff',border:'1px solid #cbd5e1',boxShadow:'0 10px 28px #17332120',backgroundImage:grid?'linear-gradient(#2f8a4b0a 1px,transparent 1px),linear-gradient(90deg,#2f8a4b0a 1px,transparent 1px)':'none',backgroundSize:'20px 20px'}}>
      <div style={{position:'absolute',inset:12,border:'3px solid '+(WS_THEMES[page.theme]?.frame??'#76B947'),borderRadius:18,pointerEvents:'none'}}/>
      {page.elements.map(el=><div key={el.id} onPointerDown={ev=>start(ev,el,'move')} onPointerMove={move} onPointerUp={end} onPointerCancel={end}
       style={{position:'absolute',left:el.x,top:el.y,width:el.w,height:el.h,boxSizing:'border-box',overflow:'hidden',padding:4,cursor:el.lock?'default':'grab',touchAction:'none',userSelect:'none',whiteSpace:'pre-wrap',lineHeight:1.45,fontSize:el.kind==='header'?23:el.kind==='text'?el.size:17,fontWeight:el.kind==='header'||el.kind==='prompt'||(el.kind==='text'&&el.bold)?700:400,color:el.kind==='prompt'?(WS_THEMES[page.theme]?.accent??'#2e7d32'):el.kind==='text'?el.color:'#263449',textAlign:el.kind==='header'?'center':el.kind==='text'?el.align:'left',outline:selected===el.id?'2px solid #27934b':'1px solid transparent',background:selected===el.id?'#eaf6ec66':'transparent'}}>
