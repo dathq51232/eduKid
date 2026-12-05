@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { FileDown, FilePenLine, Library, RefreshCw, Shuffle } from 'lucide-react';
 import MyBankPanel from './MyBankPanel';
+import StudioWorkspace from '@/components/worksheet-studio/StudioWorkspace';
 import { useMyBank } from './useMyBank';
 import AssignPaperForm from '@/components/classroom/AssignPaperForm';
 import type { ExamItem } from '@/lib/classroom/assignments';
@@ -100,6 +101,7 @@ export default function WorksheetBuilder({ classId, className, grade, presetLess
   };
 
   const editOnPage = useEditOnPage();
+  const [studioOpen, setStudioOpen] = useState(false);
   const download = (parts: { papers: boolean; keys: boolean }, suffix: string) => {
     if (!matrix) return;
     const meta = { school, title, subjectName: SUBJECT_NAME[subject], grade, className, yearLabel: '', minutes: 0, worksheet: true, topic };
@@ -188,7 +190,8 @@ export default function WorksheetBuilder({ classId, className, grade, presetLess
           <div className="dash-card-head">
             <h2>Phiếu đã tạo</h2>
             <div className="comments-actions">
-              <button type="button" className="btn btn-primary btn-sm" onClick={() => download({ papers: true, keys: true }, 'kem-dap-an')}><FileDown aria-hidden="true" /> Tải Word (phiếu + đáp án)</button>
+              <button type="button" className="btn btn-primary btn-sm" onClick={() => setStudioOpen(true)}>Mở Studio thiết kế</button>
+              <button type="button" className="btn btn-outline btn-sm" onClick={() => download({ papers: true, keys: true }, 'kem-dap-an')}><FileDown aria-hidden="true" /> Tải Word (phiếu + đáp án)</button>
               <button type="button" className="btn btn-outline btn-sm" onClick={() => download({ papers: true, keys: false }, 'phieu')}><FileDown aria-hidden="true" /> Chỉ phiếu</button>
               <button type="button" className="btn btn-outline btn-sm" onClick={() => download({ papers: false, keys: true }, 'dap-an')}><FileDown aria-hidden="true" /> Chỉ đáp án</button>
               {editOnPage && <button type="button" className="btn btn-outline btn-sm" onClick={() => download({ papers: true, keys: true }, 'sua')} title="Mở phiếu và đáp án trong trình soạn văn bản để sửa trực tiếp như Word"><FilePenLine aria-hidden="true" /> Sửa trên trang &amp; cấu hình in</button>}
@@ -222,6 +225,10 @@ export default function WorksheetBuilder({ classId, className, grade, presetLess
           </div>
         </section>
       )}
+      {studioOpen && matrix && papers.length > 0 && <StudioWorkspace
+        documentType="worksheet" title={title} school={school} subjectName={SUBJECT_NAME[subject]}
+        grade={grade} className={className} topic={topic} papers={papers} onClose={() => setStudioOpen(false)}
+      />}
     </div>
   );
 }
