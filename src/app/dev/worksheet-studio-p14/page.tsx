@@ -2,11 +2,10 @@
 
 import { useMemo, useState } from 'react';
 import {
-  ArrowLeft, ArrowDownToLine, Check, ChevronDown, ChevronLeft, ChevronRight,
-  CircleHelp, Copy, FileImage, FilePlus2, FolderOpen, Grid2X2, Hand, Image,
-  Layers, LayoutTemplate, Lock, MoreHorizontal, MousePointer2, Plus, Redo2,
-  Search, Settings2, Shapes, Sparkles, Type, Undo2, Upload, ZoomIn, ZoomOut,
-  AlignCenter, AlignLeft, AlignRight, Bold, Italic, Underline, Trash2, Eye,
+  ArrowLeft, ArrowDownToLine, ChevronDown, ChevronRight, CircleHelp,
+  Grid2X2, Hand, Layers, LayoutTemplate, Lock, MoreHorizontal, MousePointer2,
+  Plus, Redo2, Search, Settings2, Shapes, Sparkles, Type, Undo2, Upload,
+  ZoomIn, ZoomOut, AlignCenter, AlignLeft, AlignRight, Bold, Italic, Underline, Trash2,
 } from 'lucide-react';
 
 type Tool = 'templates' | 'questions' | 'elements' | 'uploads' | 'text';
