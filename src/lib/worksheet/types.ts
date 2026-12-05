@@ -201,8 +201,12 @@ export type WsPage = {
   elements: WsEl[];
 };
 
+export type WsPrintDocument = { html: string; screenCss?: string; filename?: string };
+
 export type WsDeck = {
   id: string;
+  /** Tài liệu in gốc: khi có, Studio hiển thị/chỉnh sửa trực tiếp HTML thay vì dựng lại các khối tự do. */
+  document?: WsPrintDocument;
   title: string;
   pages: WsPage[];
   updatedAt: string;
