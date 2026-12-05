@@ -121,6 +121,8 @@ export function papersToDeck(meta: ExamMeta, papers: Paper[], opt: { points?: Ma
         };
       }
       const body = questionBody(s.q, p.h + 4);
+      p.questionGroupId = p.id;
+      for (const element of body) element.questionGroupId = p.id;
       f.group([p, ...body], 12);
     });
     if (meta.worksheet) f.group([text(`Em làm đúng: ……… / ${paper.slots.length} câu.`, 0, 30, { italic: true, color: '#475569' })]);
