@@ -42,7 +42,7 @@ export default function WorksheetLibrary({ classId }: Props) {
 
   useEffect(() => { void load(); }, [load]);
 
-  const visible = items.filter((item) => (filter === 'all' || item.kind === filter) && item.title.toLocaleLowerCase('vi').includes(query.toLocaleLowerCase('vi')));
+  const visible = items.filter((item) => (filter === 'all' || (filter === 'worksheet' ? item.kind === 'worksheet' : item.kind !== 'worksheet')) && item.title.toLocaleLowerCase('vi').includes(query.toLocaleLowerCase('vi')));
   const remove = async (item: Item) => {
     if (!window.confirm(`Xóa "${item.title}" khỏi kho lưu trữ? Thao tác này không thể hoàn tác.`)) return;
     const db = createClient();
@@ -86,7 +86,7 @@ export default function WorksheetLibrary({ classId }: Props) {
           <span>{item.kind === 'worksheet' ? 'Phiếu bài tập · Studio' : item.kind === 'matrix' ? 'Ma trận theo mạch' : 'Đề kiểm tra'} · {subjectName[item.subject] ?? item.subject} · {item.grade ? `Khối ${item.grade} · ` : ''}{new Date(item.updated_at).toLocaleDateString('vi-VN')}</span>
         </div>
         <div className="comments-actions">
-          <button type="button" className="btn btn-primary btn-sm" onClick={() => item.kind === 'worksheet' ? router.push(`/giao-vien/lop/${classId}/phieu-bai-tap/studio/${item.id}`)  : router.push(`/giao-vien/lop/${classId}/de-kiem-tra?openExam=${item.id}`)}><Pencil aria-hidden="true"/> {item.kind === 'worksheet' ? 'Mở Studio' : item.kind === 'matrix' ? 'Chỉnh sửa ma trận' : 'Chỉnh sửa đề'}</button>
+          <button type="button" className="btn btn-primary btn-sm" onClick={() => item.kind === 'worksheet' ? router.push(`/giao-vien/lop/${classId}/phieu-bai-tap/studio/${item.id}`) : router.push(`/giao-vien/lop/${classId}/de-kiem-tra?${item.kind === 'matrix' ? 'openMatrix' : 'openExam'}=${item.id}`)}><Pencil aria-hidden="true"/> {item.kind === 'worksheet' ? 'Mở Studio' : item.kind === 'matrix' ? 'Chỉnh sửa ma trận' : 'Chỉnh sửa đề'}</button>
           <button type="button" className="mini-btn" onClick={() => void duplicate(item)} aria-label={`Nhân bản ${item.title}`}><Copy aria-hidden="true"/></button>
           <button type="button" className="mini-btn" onClick={() => void remove(item)} aria-label={`Xóa ${item.title}`}><Trash2 aria-hidden="true"/></button>
         </div>
