@@ -272,7 +272,7 @@ export default function SpellingPart({ grade, lessonIds, className: defaultClass
           extra={<>
             <button type="button" className="btn btn-outline btn-sm" onClick={() => setSeed(newSeed())}><RefreshCw aria-hidden="true" /> Phiếu khác</button>
             {openStudio && <button type="button" className="btn btn-outline btn-sm" title="Mở phiếu thành trang A4 có khung màu — kéo thả, sửa chữ, thêm tranh, In / PDF"
-              onClick={() => openStudio(async () => (await import('@/lib/worksheet/convert')).spellingToDeck(sheet, { school, className, teacher, withKey }))}><Palette aria-hidden="true" /> Thiết kế trong Studio</button>}
+              onClick={() => openStudio(async () => (await import('@/lib/worksheet/convert')).spellingToDeck(sheet, { school, className, teacher, withKey }, { html, screenCss: SCREEN, filename: name }))}><Palette aria-hidden="true" /> Thiết kế trong Studio</button>}
           </>} />
       )}
     </div>
