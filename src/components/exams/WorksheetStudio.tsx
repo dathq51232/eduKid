@@ -29,8 +29,8 @@ const button:CSSProperties={padding:'8px 10px',border:'1px solid #d4e4d5',border
 const panel:CSSProperties={background:'#fff',padding:14,borderRadius:12,border:'1px solid #dce8dd'};
 const hint:CSSProperties={fontSize:12,color:'#718477',lineHeight:1.55};
 const field:CSSProperties={display:'block',width:'100%',boxSizing:'border-box',padding:8,border:'1px solid #dce8dd',borderRadius:7,marginTop:4,color:'#173321',background:'#fff'};
-export default function WorksheetStudio({deckId,classId,initial}:{deckId:string;classId:string;initial:WsDeck}) {
- const router=useRouter(),db=useMemo(()=>createClient(),[]);
+export default function WorksheetStudio({deckId,classId,initial,demoMode=false}:{deckId:string;classId:string;initial:WsDeck;demoMode?:boolean}) {
+ const router=useRouter(),db=useMemo(()=>demoMode?null:createClient(),[demoMode]);
  const [deck,setDeck]=useState(initial),[active,setActive]=useState(0),[selected,setSelected]=useState<string|null>(null);
  const [status,setStatus]=useState('Đã lưu'),[zoom,setZoom]=useState(75),[grid,setGrid]=useState(true);
  const [history,setHistory]=useState<CanvasHistory<WsDeck>>(()=>createCanvasHistory(initial));
@@ -40,11 +40,11 @@ export default function WorksheetStudio({deckId,classId,initial}:{deckId:string;
  const picked=page?.elements.find(e=>e.id===selected)??null;
  const commit=useCallback((next:WsDeck)=>{setHistory(h=>pushCanvasHistory(h,next));setDeck(next);deckRef.current=next;},[]);
  const edit=(id:string,fn:(e:WsEl)=>WsEl)=>commit(updateElement(deck,page.id,id,fn));
- useEffect(()=>{if(!mounted.current){mounted.current=true;return;}const key='educhain:worksheet-draft:'+deckId;const snapshot=JSON.stringify({...deck,studioType:'worksheet'});try{localStorage.setItem(key,snapshot);}catch{setStatus('Không tạo được bản dự phòng cục bộ');}setStatus('Đang lưu…');const timer=setTimeout(async()=>{
+ useEffect(()=>{if(!mounted.current){mounted.current=true;return;}const key='educhain:worksheet-draft:'+deckId;const snapshot=JSON.stringify({...deck,studioType:'worksheet'});try{localStorage.setItem(key,snapshot);}catch{setStatus('Không tạo được bản dự phòng cục bộ');}if(demoMode){setStatus('Demo — bản nháp lưu trên trình duyệt, không đồng bộ Supabase');return;}if(!db){setStatus('Chưa cấu hình Supabase');return;}setStatus('Đang lưu…');const timer=setTimeout(async()=>{
   const {error}=await db.from('slide_decks').update({title:deck.title.slice(0,120)||'Phiếu bài tập',grade:deck.library?.grade??1,data:{...deck,studioType:'worksheet'}}).eq('id',deckId).eq('class_id',classId).select('id').single();
   if(error){setStatus('Lỗi lưu — bản nháp vẫn được giữ trên thiết bị');return;}
   try{if(localStorage.getItem(key)===snapshot)localStorage.removeItem(key);}catch{}setStatus('Đã lưu');
- },650);return()=>clearTimeout(timer)},[deck,db,deckId,classId]);
+ },650);return()=>clearTimeout(timer)},[deck,db,deckId,classId,demoMode]);
  useEffect(()=>{const key='educhain:worksheet-draft:'+deckId;try{const raw=localStorage.getItem(key);if(raw){const backup=JSON.parse(raw) as WsDeck&{studioType?:string};if(backup.studioType==='worksheet'&&Array.isArray(backup.pages)&&String(backup.updatedAt??'')>String(initial.updatedAt??'')){setDeck(backup);setHistory(createCanvasHistory(backup));setStatus('Đã khôi phục bản nháp trên thiết bị — chưa đồng bộ');}}}catch{setStatus('Không đọc được bản nháp cục bộ');}},[deckId,initial]);
  useEffect(()=>{const warn=(ev:BeforeUnloadEvent)=>{if(status==='Đang lưu…'||status.startsWith('Lỗi lưu')){ev.preventDefault();ev.returnValue='';}};window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn)},[status]);
  const undo=useCallback(()=>{setHistory(h=>{const n=undoCanvas(h);if(n!==h)setDeck(n.present);return n;});setSelected(null);},[]);
@@ -64,17 +64,17 @@ export default function WorksheetStudio({deckId,classId,initial}:{deckId:string;
   setDeck(cur=>{const next=updateElement(cur,d.pageId,d.id,e=>d.mode==='move'?moveElement(e,x-d.offsetX,y-d.offsetY):resizeElement(e,d.startW+(x-d.pointerX),d.startH+(y-d.pointerY)));deckRef.current=next;return next;});
  };
  const end=()=>{const d=dragRef.current;if(!d)return;dragRef.current=null;const finalDeck=deckRef.current;setHistory(h=>({...h,past:[...h.past,d.start].slice(-h.limit),present:structuredClone(finalDeck),future:[]}));};
- const load=async()=>{setStatus('Đang tải…');const {data,error}=await db.from('slide_decks').select('data').eq('id',deckId).eq('class_id',classId).single();if(error){setStatus('Không tải được dữ liệu');return;}
+ const load=async()=>{if(demoMode||!db){setStatus('Chế độ demo không tải dữ liệu Supabase');return;}setStatus('Đang tải…');const {data,error}=await db.from('slide_decks').select('data').eq('id',deckId).eq('class_id',classId).single();if(error){setStatus('Không tải được dữ liệu');return;}
   const saved=data?.data as WsDeck&{studioType?:string};if(saved?.studioType==='worksheet'&&Array.isArray(saved.pages)){setDeck(saved);setHistory(createCanvasHistory(saved));setActive(0);setSelected(null);try{localStorage.removeItem('educhain:worksheet-draft:'+deckId);}catch{}setStatus('Đã tải bản lưu');}else setStatus('Bản lưu không đúng định dạng');};
  const add=()=>{const n=addPage(deck,page?.id);commit(n);setActive(n.pages.findIndex(p=>!deck.pages.some(old=>old.id===p.id)));setSelected(null);};
  const bound=(k:'x'|'y'|'w'|'h',v:number)=>{if(picked&&!picked.lock)edit(picked.id,e=>({...e,[k]:v} as WsEl));};
  return <main style={{minHeight:'100vh',background:'#f0f7f1',color:'#173321',fontFamily:'Inter,system-ui,sans-serif'}}>
  <header style={{position:'sticky',top:0,zIndex:5,background:'#fff',borderBottom:'1px solid #d7e8d8',padding:10,display:'flex',gap:9,alignItems:'center',flexWrap:'wrap'}}>
-  <button style={button} onClick={()=>router.back()}>← Quay lại</button><b style={{color:'#287a42'}}>EduChain Kids / Studio phiếu</b>
+  <button style={button} onClick={()=>router.back()}>← Quay lại</button><b style={{color:'#287a42'}}>EduChain Kids / Studio phiếu</b>{demoMode&&<small style={{background:'#fff7d6',padding:'5px 8px',borderRadius:7,color:'#8a5a00'}}>DEMO · Không ghi dữ liệu thật</small>}
   <input aria-label="Tên phiếu" value={deck.title} onChange={e=>setDeck(d=>({...d,title:e.target.value,updatedAt:new Date().toISOString()}))} style={{flex:1,minWidth:100,fontSize:17,fontWeight:700,border:0,outline:'none'}}/>
   <small style={{color:status.startsWith('Lỗi')?'#b91c1c':'#64816a'}}>{status}</small>
   <button style={button} disabled={!history.past.length} onClick={undo}>↶ Hoàn tác</button><button style={button} disabled={!history.future.length} onClick={redo}>↷ Làm lại</button>
-  <button style={button} onClick={load}>Mở bản lưu</button><button style={{...button,background:'#287a42',color:'#fff'}} onClick={()=>window.print()}>In / PDF</button>
+  <button style={button} onClick={load} disabled={demoMode}>Mở bản lưu</button><button style={{...button,background:'#287a42',color:'#fff'}} onClick={()=>window.print()}>In / PDF</button>
  </header>
  <div className="ws-p1-layout" style={{display:'grid',gridTemplateColumns:'210px minmax(420px,1fr) 230px',gap:14,padding:14,alignItems:'start'}}>
   <aside style={panel}><b style={{color:'#287a42'}}>Thư viện & trang</b><p style={hint}>Mỗi khối trên trang là một bản thể hiện riêng. Chỉnh sửa tại đây không ghi ngược vào ngân hàng câu hỏi.</p>
