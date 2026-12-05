@@ -36,8 +36,10 @@ function Preview({ page, index, selectedId, onSelect }: { page: WsPage; index: n
       const selected = selectedId === e.id;
       const isPrompt = e.kind === 'prompt';
       const bg = design?.backgroundImageUrl ? `url("${design.backgroundImageUrl}")` : design?.backgroundColor ?? 'transparent';
+      const groupHeight = isPrompt ? Math.max(e.h, ...page.elements.filter(x => x.questionGroupId === e.id).map(x => x.y + x.h - e.y)) : e.h;
+      const choiceCards = design?.displayType === 'choice-cards' || design?.displayType === 'picture-choice';
       const style: React.CSSProperties = {
-        position: 'absolute', left: e.x, top: e.y, width: e.w, minHeight: e.h,
+        position: 'absolute', left: e.x, top: e.y, width: e.w, minHeight: groupHeight,
         whiteSpace: 'pre-wrap', lineHeight: 1.45,
         fontSize: e.kind === 'header' ? 23 : e.kind === 'text' ? e.size : 17,
         fontWeight: e.kind === 'header' || e.kind === 'prompt' || (e.kind === 'text' && e.bold) ? 700 : 400,
@@ -45,15 +47,16 @@ function Preview({ page, index, selectedId, onSelect }: { page: WsPage; index: n
         textAlign: e.kind === 'header' ? 'center' : e.kind === 'text' ? e.align : 'left',
         border: selected ? '2px dashed #2563eb' : isPrompt && design?.displayType !== 'original' ? `1px solid ${design?.borderColor ?? '#e2e8f0'}` : '1px solid transparent',
         borderRadius: isPrompt && design?.displayType !== 'original' ? 12 : 0,
-        background: isPrompt ? bg : design?.displayType === 'choice-cards' && e.kind === 'mcq' ? '#f8fafc' : 'transparent',
+        background: isPrompt ? bg : choiceCards && e.kind === 'mcq' ? 'transparent' : 'transparent',
         backgroundSize: 'cover', backgroundPosition: 'center',
-        padding: isPrompt ? 8 : design?.displayType === 'choice-cards' && e.kind === 'mcq' ? 8 : 2,
+        padding: isPrompt ? 8 : choiceCards && e.kind === 'mcq' ? 4 : 2,
         cursor: 'pointer', zIndex: selected ? 2 : 1,
         display: 'block',
       };
       return <div key={e.id} role="button" tabIndex={0} onClick={() => onSelect(e.id)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') onSelect(e.id); }} style={style}>
-        {isPrompt && design?.illustrationUrl && (design.layout === 'image-top' || design.layout === 'image-left') ? <img src={design.illustrationUrl} alt="" style={{ display: 'block', objectFit: 'contain', width: design.imageSize === 'small' ? 64 : design.imageSize === 'large' ? 150 : 100, maxHeight: design.imageSize === 'large' ? 110 : 76, marginBottom: 5 }} /> : null}
-        {isPrompt ? '✦ ' + e.num + '. ' : ''}{body(e)}
+        {isPrompt && design?.illustrationUrl && (design.layout === 'image-top' || design.layout === 'image-left') ? <img src={design.illustrationUrl} alt="Hình minh họa câu hỏi" style={{ display: 'block', objectFit: 'contain', width: design.imageSize === 'small' ? 64 : design.imageSize === 'large' ? 150 : 100, maxHeight: design.imageSize === 'large' ? 110 : 76, margin: design.layout === 'image-left' ? '0 10px 5px 0' : '0 auto 5px', float: design.layout === 'image-left' ? 'left' : 'none' }} /> : null}
+        {isPrompt ? '✦ ' + e.num + '. ' : ''}
+        {isPrompt && design?.displayType === 'fill-blank' ? <span>{e.text.replace(/[?？]?$/, '')}　……………………</span> : e.kind === 'mcq' && choiceCards ? <span style={{ display: 'grid', gridTemplateColumns: design?.displayType === 'picture-choice' ? 'repeat(2,minmax(0,1fr))' : 'repeat(4,minmax(0,1fr))', gap: 7 }}>{e.items.flatMap(item => item.opts).map((option, i) => <span key={i} style={{ display: 'block', padding: '7px 5px', textAlign: 'center', border: `1px solid ${design?.borderColor ?? '#cbd5e1'}`, borderRadius: 9, background: design?.displayType === 'picture-choice' ? '#fff' : '#f8fafc', color: '#263449' }}>{option}</span>)}</span> : e.kind === 'mcq' && design?.displayType === 'ordering' ? <span>{e.items.flatMap(item => item.opts).map((option, i) => <span key={i} style={{ display: 'inline-block', margin: 4, padding: 8, border: '1px dashed #94a3b8', borderRadius: 8 }}>☐ {option}</span>)}</span> : body(e)}
         {isPrompt && e.questionSource ? <small style={{ fontSize: 10, color: '#64748b' }}> · câu gốc đã liên kết</small> : null}
       </div>;
     })}
