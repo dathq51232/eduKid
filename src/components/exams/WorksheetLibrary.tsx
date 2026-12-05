@@ -4,11 +4,12 @@ import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { FileText, ClipboardList, Search, Pencil, Copy, Trash2, RefreshCw } from 'lucide-react';
+import { isSmTitle } from '@/lib/exams/strand-matrix';
 
 type DeckRow = { id: string; title: string; grade: number; updated_at: string; data: { studioType?: string; library?: { documentType?: string; subject?: string; grade?: number }; pages?: unknown[] } };
 type ExamRow = { id: string; title: string; subject: string; exam_code: string; updated_at: string };
 type Props = { classId: string };
-type Item = { id: string; title: string; kind: 'worksheet' | 'exam'; subject: string; grade: number; updated_at: string };
+type Item = { id: string; title: string; kind: 'worksheet' | 'exam' | 'matrix'; subject: string; grade: number; updated_at: string };
 
 const subjectName: Record<string, string> = { toan: 'Toán', 'tieng-viet': 'Tiếng Việt', 'tieng-anh': 'Tiếng Anh' };
 
@@ -31,7 +32,7 @@ export default function WorksheetLibrary({ classId }: Props) {
       .filter((r) => r.data?.studioType === 'worksheet' && Array.isArray(r.data.pages))
       .map((r) => ({ id: r.id, title: r.title, kind: 'worksheet', subject: r.data.library?.subject ?? '', grade: r.grade ?? r.data.library?.grade ?? 1, updated_at: r.updated_at }));
     const examItems: Item[] = ((exams.data ?? []) as ExamRow[])
-      .map((r) => ({ id: r.id, title: r.title, kind: 'exam', subject: r.subject, grade: 0, updated_at: r.updated_at }));
+      .map((r) => ({ id: r.id, title: r.title, kind: isSmTitle(r.title) ? 'matrix' as const : 'exam' as const, subject: r.subject, grade: 0, updated_at: r.updated_at }));
     setItems([...deckItems, ...examItems].sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at)));
     if (decks.error) setMessage('Không tải được kho phiếu Studio: ' + decks.error.message);
     else if (exams.error) setMessage('Chưa tải được danh sách đề kiểm tra. Kiểm tra migration 0015_exam_papers.sql.');
@@ -82,10 +83,10 @@ export default function WorksheetLibrary({ classId }: Props) {
       {visible.map(item => <li key={item.kind + item.id}>
         <div className="exam-saved-open" style={{cursor:'default'}}>
           <strong>{item.title}</strong>
-          <span>{item.kind === 'worksheet' ? 'Phiếu bài tập · Studio' : 'Ma trận & đề kiểm tra'} · {subjectName[item.subject] ?? item.subject} · {item.grade ? `Khối ${item.grade} · ` : ''}{new Date(item.updated_at).toLocaleDateString('vi-VN')}</span>
+          <span>{item.kind === 'worksheet' ? 'Phiếu bài tập · Studio' : item.kind === 'matrix' ? 'Ma trận theo mạch' : 'Đề kiểm tra'} · {subjectName[item.subject] ?? item.subject} · {item.grade ? `Khối ${item.grade} · ` : ''}{new Date(item.updated_at).toLocaleDateString('vi-VN')}</span>
         </div>
         <div className="comments-actions">
-          <button type="button" className="btn btn-primary btn-sm" onClick={() => item.kind === 'worksheet' ? router.push(`/giao-vien/lop/${classId}/phieu-bai-tap/studio/${item.id}`)  : router.push(`/giao-vien/lop/${classId}/de-kiem-tra?openExam=${item.id}`)}><Pencil aria-hidden="true"/> {item.kind === 'worksheet' ? 'Mở Studio' : 'Chỉnh sửa đề'}</button>
+          <button type="button" className="btn btn-primary btn-sm" onClick={() => item.kind === 'worksheet' ? router.push(`/giao-vien/lop/${classId}/phieu-bai-tap/studio/${item.id}`)  : router.push(`/giao-vien/lop/${classId}/de-kiem-tra?openExam=${item.id}`)}><Pencil aria-hidden="true"/> {item.kind === 'worksheet' ? 'Mở Studio' : item.kind === 'matrix' ? 'Chỉnh sửa ma trận' : 'Chỉnh sửa đề'}</button>
           <button type="button" className="mini-btn" onClick={() => void duplicate(item)} aria-label={`Nhân bản ${item.title}`}><Copy aria-hidden="true"/></button>
           <button type="button" className="mini-btn" onClick={() => void remove(item)} aria-label={`Xóa ${item.title}`}><Trash2 aria-hidden="true"/></button>
         </div>
