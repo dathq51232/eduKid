@@ -37,6 +37,8 @@ export type ExamQuestion = {
   lessonTitle: string;
   /** mã yêu cầu cần đạt của câu (để lọc theo YCCĐ) */
   outcome?: string;
+  /** Nguồn gốc câu hỏi; giữ nguyên qua trộn đề và chuyển sang Studio. */
+  source?: { provider: 'app' | 'teacher' | 'generated' | 'imported'; questionId: string; lessonId?: string; version?: number };
 };
 
 /** Một hàng của ma trận = một chủ đề (unit) gồm các bài đã chọn */
@@ -75,10 +77,11 @@ const printable = (q: PracticeQuestion) => !q.figure && !q.optionFigures;
 const sigOf = (q: { prompt: string; options?: string[]; blanks?: string[]; statements?: string[] }) =>
   [q.prompt, (q.blanks ?? []).join('|'), (q.statements ?? []).join('|')].join('#');
 
-function toExam(q: PracticeQuestion, lessonTitle: string): ExamQuestion {
+function toExam(q: PracticeQuestion, lessonTitle: string, source: NonNullable<ExamQuestion['source']>): ExamQuestion {
   return {
     key: sigOf(q), muc: mucOf(q.level), type: q.type, prompt: q.prompt, options: q.options ?? [], left: q.left,
     blanks: q.blanks, statements: q.statements, answer: q.key, explanation: q.explanation, lessonTitle, outcome: q.outcome,
+    source,
   };
 }
 
@@ -100,19 +103,25 @@ export function lessonPool(lessonId: string): ExamQuestion[] {
   const out: ExamQuestion[] = [];
   const seen = new Set<string>();
   const mineP = new Set((CUSTOM.get(lessonId) ?? []).map((q) => q.prompt.trim().toLowerCase()));
-  const add = (q: PracticeQuestion | null) => {
+  const add = (q: PracticeQuestion | null, provider: 'app' | 'generated', questionId: string) => {
     if (!q || !printable(q)) return;
     const k = sigOf(q);
     if (seen.has(k) || mineP.has(q.prompt.trim().toLowerCase())) return; // câu cô đã lưu lại vào ngân hàng riêng: không lấy trùng
     seen.add(k);
-    out.push(toExam(q, lesson.title));
+    out.push(toExam(q, lesson.title, { provider, questionId, lessonId }));
   };
   for (const q of CUSTOM.get(lessonId) ?? []) if (!seen.has(q.key)) { seen.add(q.key); out.push(q); }
-  for (const q of lesson.questions as PracticeQuestion[]) add(q);
+  (lesson.questions as PracticeQuestion[]).forEach((q, index) => {
+    const signature = sigOf(q);
+    add(q, 'app', `app:${lessonId}:${index}:${hashStr(signature).toString(36)}`);
+  });
   const gen = practiceIdFor(lessonId);
   if (gen) {
     for (const level of [1, 2, 3, 4, 5] as Level[]) {
-      for (let s = 1; s <= 24; s++) add(generateOne(gen, (s * 7919 + level * 104729 + hashStr(lessonId)) >>> 0, level));
+      for (let s = 1; s <= 24; s++) {
+        const seed = (s * 7919 + level * 104729 + hashStr(lessonId)) >>> 0;
+        add(generateOne(gen, seed, level), 'generated', `generated:${lessonId}:L${level}:S${s}`);
+      }
     }
   }
   poolCache.set(lessonId, out);

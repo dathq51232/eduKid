@@ -1,9 +1,0 @@
-/* Thanh quản lý mẫu (TemplateManager) — dùng chung cho Thư khen và Nhãn vở */
-.tm-bar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px; margin: 8px 0 4px; }
-.tm-bar .mini-btn { display: inline-flex; align-items: center; gap: 4px; }
-.tm-bar .mini-btn svg { width: 15px; height: 15px; }
-.tm-bar .tm-del { color: #b42318; }
-.tm-bar .tm-del:disabled { opacity: .45; cursor: not-allowed; }
-.tm-bar .tm-ok { border-color: var(--blue); color: var(--blue); }
-.tm-name { display: grid; gap: 3px; flex: 1 1 220px; min-width: 0; font-size: 13px; font-weight: 700; }
-.tm-name input { min-height: 34px; }
