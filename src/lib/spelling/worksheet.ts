@@ -231,6 +231,7 @@ export function sheetHtml(sheet: Sheet, opts: { withKey?: boolean; school?: stri
     n++;
     const badge = `<span style="background:${BADGE[i % BADGE.length]};color:#fff;font-weight:bold;padding:1pt 8pt;border-radius:10px">Bài ${n}</span>`;
     const h = `<p style="margin:6pt 0 3pt;font-size:13pt">${badge} <b>${esc(s.heading)}</b></p>`;
+    const wrapExercise = (content: string) => `<section data-ws-exercise="${i + 1}" data-ws-heading="${esc(s.heading)}" style="break-inside:avoid;page-break-inside:avoid">${content}</section>`;
     if (s.kind === 'pics') {
       const cols = picCols(s.items.length), wd = Math.round(100 / cols), pic = big ? (cols >= 5 ? 72 : 86) : cols >= 5 ? 44 : 50;
       const rows: string[] = [];
@@ -241,7 +242,7 @@ export function sheetHtml(sheet: Sheet, opts: { withKey?: boolean; school?: stri
         while (cells.length < cols) cells.push(`<td width="${wd}%" style="border:0"></td>`);
         rows.push(`<tr>${cells.join('')}</tr>`);
       }
-      return h + `<table width="100%" border="1" cellspacing="0" cellpadding="4" style="width:100%;border-collapse:collapse">${rows.join('')}</table>`;
+      return wrapExercise(h + `<table width="100%" border="1" cellspacing="0" cellpadding="4" style="width:100%;border-collapse:collapse">${rows.join('')}</table>`);
     }
     if (s.kind === 'words') {
       const cols = 4;
@@ -251,7 +252,7 @@ export function sheetHtml(sheet: Sheet, opts: { withKey?: boolean; school?: stri
         while (cells.length < cols) cells.push('<td width="25%"></td>');
         rows.push(`<tr>${cells.join('')}</tr>`);
       }
-      return h + `<table width="100%" cellspacing="0" cellpadding="3" style="width:100%;border:1.5px dashed ${BADGE[i % BADGE.length]};border-radius:10px">${rows.join('')}</table>`;
+      return wrapExercise(h + `<table width="100%" cellspacing="0" cellpadding="3" style="width:100%;border:1.5px dashed ${BADGE[i % BADGE.length]};border-radius:10px">${rows.join('')}</table>`);
     }
     if (s.kind === 'choose') {
       // khoanh từ viết đúng: "vẽ tranh / vẻ tranh"; trang đáp án khoanh sẵn từ đúng
@@ -267,7 +268,7 @@ export function sheetHtml(sheet: Sheet, opts: { withKey?: boolean; school?: stri
     // tập chép: câu mẫu + dòng kẻ ô li
     const lines = (s.sentences ?? []).map((t) => `<p class="ws-hand" style="margin:0;font-size:${Math.round((big ? 18 : 16) * hand.k)}pt;color:#1a237e">${esc(t)}</p>`).join('');
     const ruled = answers || look.copyRows <= 0 ? '' : oliRows(look.paper, Math.min(10, look.copyRows));
-    return h + lines + ruled;
+    return wrapExercise(h + lines + ruled);
   };
 
   body.push(head(false));
