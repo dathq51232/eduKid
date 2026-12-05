@@ -57,7 +57,7 @@ function defaultRange(lessons: BookLesson[], kind: ExamKind): [string, string] {
   return [list[0]?.id ?? '', list[list.length - 1]?.id ?? ''];
 }
 
-export default function ExamBuilder({ classId, className, grade }: { classId: string; className: string; grade: number }) {
+export default function ExamBuilder({ classId, className, grade, openSavedId }: { classId: string; className: string; grade: number; openSavedId?: string | null }) {
   const year = useMemo(() => schoolYearOf(), []);
   const kinds: ExamKind[] = [...examsFor(grade), 'khac'];
   const subjects = (['toan', 'tieng-viet', 'tieng-anh'] as SubjectCode[]).filter((s) => bookLessons(s, grade).length > 0);
@@ -257,6 +257,8 @@ export default function ExamBuilder({ classId, className, grade }: { classId: st
     setTotal(row.data.total ?? 10); setNPapers(row.data.nPapers ?? 1); setMode(row.data.mode ?? 'khac'); setMatrix(row.data.matrix); setPapers(row.data.papers ?? []);
     setMsg({ kind: 'info', text: `Đã mở "${row.title}".` });
   };
+
+  useEffect(() => { if (openSavedId) void open(openSavedId); }, [openSavedId]);
 
   const remove = async (s: Saved) => {
     if (!window.confirm(`Xoá đề "${s.title}"?`)) return;
