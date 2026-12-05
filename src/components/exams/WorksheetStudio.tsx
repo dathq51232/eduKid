@@ -24,7 +24,7 @@ function elementText(e:WsEl):string {
  case 'img':return e.svgKind?'◇ Hình minh họa':'';
  }
 }
-type Drag={pageId:string;id:string;mode:'move'|'resize';start:WsDeck;dx:number;dy:number};
+type Drag={pageId:string;id:string;mode:'move'|'resize';start:WsDeck;pointerX:number;pointerY:number;offsetX:number;offsetY:number;startW:number;startH:number};
 const button:CSSProperties={padding:'8px 10px',border:'1px solid #d4e4d5',borderRadius:8,background:'#fff',color:'#31543a',fontSize:12,cursor:'pointer'};
 const panel:CSSProperties={background:'#fff',padding:14,borderRadius:12,border:'1px solid #dce8dd'};
 const hint:CSSProperties={fontSize:12,color:'#718477',lineHeight:1.55};
@@ -54,11 +54,11 @@ export default function WorksheetStudio({deckId,classId,initial}:{deckId:string;
  useEffect(()=>{window.addEventListener('keydown',onKey);return()=>window.removeEventListener('keydown',onKey)},[onKey]);
  const start=(ev:PointerEvent<HTMLDivElement>,el:WsEl,mode:'move'|'resize')=>{ev.stopPropagation();setSelected(el.id);if(el.lock)return;
   const r=canvasRef.current?.getBoundingClientRect();if(!r)return;const s=r.width/PW,x=(ev.clientX-r.left)/s,y=(ev.clientY-r.top)/s;
-  dragRef.current={pageId:page.id,id:el.id,mode,start:deck,dx:x-el.x,dy:y-el.y};ev.currentTarget.setPointerCapture(ev.pointerId);
+  dragRef.current={pageId:page.id,id:el.id,mode,start:deck,pointerX:x,pointerY:y,offsetX:x-el.x,offsetY:y-el.y,startW:el.w,startH:el.h};ev.currentTarget.setPointerCapture(ev.pointerId);
  };
  const move=(ev:PointerEvent<HTMLDivElement>)=>{const d=dragRef.current;if(!d)return;const r=canvasRef.current?.getBoundingClientRect();if(!r)return;
   const s=r.width/PW,x=(ev.clientX-r.left)/s,y=(ev.clientY-r.top)/s;
-  setDeck(cur=>{const next=updateElement(cur,d.pageId,d.id,e=>d.mode==='move'?moveElement(e,x-d.dx,y-d.dy):resizeElement(e,x-e.x,y-e.y));deckRef.current=next;return next;});
+  setDeck(cur=>{const next=updateElement(cur,d.pageId,d.id,e=>d.mode==='move'?moveElement(e,x-d.offsetX,y-d.offsetY):resizeElement(e,d.startW+(x-d.pointerX),d.startH+(y-d.pointerY)));deckRef.current=next;return next;});
  };
  const end=()=>{const d=dragRef.current;if(!d)return;dragRef.current=null;const finalDeck=deckRef.current;setHistory(h=>({...h,past:[...h.past,d.start].slice(-h.limit),present:structuredClone(finalDeck),future:[]}));};
  const load=async()=>{setStatus('Đang tải…');const {data,error}=await db.from('slide_decks').select('data').eq('id',deckId).eq('class_id',classId).single();if(error){setStatus('Không tải được dữ liệu');return;}
