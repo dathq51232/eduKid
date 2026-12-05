@@ -156,6 +156,9 @@ export default function WorksheetBuilder({ classId, className, grade, presetLess
           <p className="dash-kicker">Lớp {className} · Khối {grade}</p>
           <h1><ToolIcon k="phieu-bai-tap" /> Phiếu bài tập</h1>
           <p className="dash-muted">Chọn bài đang học, số câu và độ khó — máy chọn câu từ ngân hàng câu hỏi tự soạn của EduChain Kids, đáp án in ở trang riêng. Dùng cho giờ luyện tập trên lớp hoặc lớp chưa đủ máy; cũng có thể giao làm trên app. Môn Tiếng Việt có thêm <b>Phiếu chính tả</b> (chọn ở ô Loại phiếu).</p>
+          <div className="comments-actions" style={{ marginTop: 10 }}>
+            <button type="button" className="btn btn-outline btn-sm" onClick={() => router.push(`/giao-vien/lop/${classId}/de-kiem-tra?openLibrary=1`)}><Library aria-hidden="true" /> Kho lưu trữ phiếu &amp; đề</button>
+          </div>
         </div>
       </header>
 
