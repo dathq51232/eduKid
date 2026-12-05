@@ -11,9 +11,12 @@ export default function ExamTabs({ classId, className, grade }: { classId: strin
   const params = useSearchParams();
   const [tab, setTab] = useState<'de' | 'mach' | 'library'>('de');
   const [openExamId, setOpenExamId] = useState<string | null>(null);
+  const [openMatrixId, setOpenMatrixId] = useState<string | null>(null);
   useEffect(() => {
-    const id = params.get('openExam');
-    if (id) { setOpenExamId(id); setTab('de'); }
+    const exam = params.get('openExam');
+    const matrix = params.get('openMatrix');
+    if (exam) { setOpenExamId(exam); setTab('de'); }
+    if (matrix) { setOpenMatrixId(matrix); setTab('mach'); }
   }, [params]);
   return <>
     <div className="mx-tabs no-print" role="tablist" aria-label="Công cụ phiếu và đề">
@@ -21,6 +24,6 @@ export default function ExamTabs({ classId, className, grade }: { classId: strin
       <button type="button" role="tab" aria-selected={tab === 'mach'} className={tab === 'mach' ? 'is-on' : ''} onClick={() => setTab('mach')}>Ma trận theo mạch (mẫu nhà trường)</button>
       <button type="button" role="tab" aria-selected={tab === 'library'} className={tab === 'library' ? 'is-on' : ''} onClick={() => setTab('library')}>Kho lưu trữ</button>
     </div>
-    {tab === 'de' ? <ExamBuilder key={openExamId ?? 'new'} classId={classId} className={className} grade={grade} openSavedId={openExamId} /> : tab === 'mach' ? <StrandMatrixStudio classId={classId} grade={grade} /> : <WorksheetLibrary classId={classId} />}
+    {tab === 'de' ? <ExamBuilder key={openExamId ?? 'new'} classId={classId} className={className} grade={grade} openSavedId={openExamId} /> : tab === 'mach' ? <StrandMatrixStudio key={openMatrixId ?? 'matrix'} classId={classId} grade={grade} openSavedId={openMatrixId} /> : <WorksheetLibrary classId={classId} />}
   </>;
 }
