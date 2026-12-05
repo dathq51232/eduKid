@@ -1,0 +1,40 @@
+name: Studio P1.4 checks
+
+on:
+  pull_request:
+    branches:
+      - feat/studio-p1-3-regression-hardening
+    paths:
+      - "src/app/dev/worksheet-studio-p14/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/studio-p14-checks.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: studio-p14-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Typecheck, lint and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: TypeScript
+        run: npm run typecheck
+      - name: ESLint
+        run: npm run lint
+      - name: Production build
+        run: npm run build
